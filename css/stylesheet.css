@@ -1658,6 +1658,11 @@ p {
     touch-action: pan-x;
   }
 
+  .wheel-row.is-animating {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
   .wheel-row::-webkit-scrollbar {
     display: none;
   }
@@ -1673,9 +1678,7 @@ p {
     align-items: center;
     gap: var(--wheel-gap);
     animation: none !important;
-    transform: none !important;
-    translate: none !important;
-    will-change: auto;
+    will-change: transform;
   }
 
   .wheel-card {
@@ -2024,9 +2027,7 @@ p {
   .wheel-track {
     width: max-content;
     animation: none !important;
-    transform: none !important;
-    translate: none !important;
-    will-change: auto !important;
+    will-change: transform;
   }
 
   .external-scroll-animation .fixed,
