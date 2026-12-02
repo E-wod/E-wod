@@ -43,7 +43,9 @@ function applyImageReady(scope = document) {
 /* HOMEPAGE IMAGE WHEEL */
 function startImageWheels() {
   const wheelRows = Array.from(document.querySelectorAll(".wheel-row"));
-  if (!wheelRows.length) return;
+  if (!wheelRows.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const supportsHover = window.matchMedia("(hover: hover)");
 
   const wheelState = [];
   let animationId = null;
@@ -90,6 +92,7 @@ function startImageWheels() {
       const direction = built.track.dataset.direction === "right" ? 1 : -1;
       const startOffset = direction === 1 ? -built.cycleWidth : 0;
 
+      row.classList.add("is-animating");
       built.track.style.transform = `translate3d(${startOffset}px, 0, 0)`;
 
       wheelState.push({
@@ -110,7 +113,7 @@ function startImageWheels() {
     scrollBoost += (1 - scrollBoost) * 0.035;
 
     wheelState.forEach((item) => {
-      const paused = item.row.matches(":hover");
+      const paused = supportsHover.matches && item.row.matches(":hover");
       const speed = paused ? 0 : item.speed * scrollBoost;
       const movement = item.direction * speed * delta;
 
