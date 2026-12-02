@@ -1,7 +1,8 @@
 name: Apply portfolio watermark
 on:
-  push:
-    branches: [codex/run-portfolio-watermark]
+  pull_request:
+    branches: [codex/portfolio-watermark-base]
+    types: [opened, synchronize, reopened]
 permissions:
   contents: write
 jobs:
