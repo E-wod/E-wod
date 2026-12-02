@@ -47,9 +47,7 @@
     body.index-page .header { position: sticky; }
     body.index-page .landingContent { height: auto; overflow: visible; }
     .home-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
-    .home-actions a, .home-grid a { color: inherit; text-decoration: none; }
-    .home-grid > a { display: block; }
-    .home-grid a:hover { color: #74e5ff; }
+    .home-actions a { color: inherit; text-decoration: none; }
     .home-hero {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -57,12 +55,11 @@
       gap: clamp(1.75rem, 5vw, 4.5rem);
       padding-block: clamp(2.75rem, 7vw, 6rem);
     }
-    .home-hero, .home-featured, .home-main #gallery-title {
+    .home-hero, .home-main #gallery-title {
       background: rgba(8, 11, 18, .92);
       padding-inline: clamp(.75rem, 3vw, 2rem);
       border-radius: var(--radius-md);
     }
-    .home-featured { padding-block: 1.25rem; }
     .home-main h1, .home-main h2 {
       display: block;
       color: inherit;
@@ -88,16 +85,16 @@
     .home-actions a:first-child, .home-actions a:hover { background: #74e5ff; color: #08111b; }
     .home-actions a:first-child:hover { background: #b6f2ff; }
     .home-main a:focus-visible { outline: 2px solid #74e5ff; outline-offset: 4px; }
-    .home-hero > *, .home-grid > * { min-width: 0; }
+    .home-hero > * { min-width: 0; }
     .home-hero figure { position: static; display: block; width: 100%; margin: 0; }
-    .home-hero figcaption, .home-grid strong, .home-grid span {
+    .home-hero figcaption {
       position: static;
       display: block;
       max-width: 100%;
       white-space: normal;
       overflow-wrap: anywhere;
     }
-    .home-hero img, .home-grid img {
+    .home-hero img {
       display: block;
       width: 100%;
       height: auto;
@@ -105,20 +102,16 @@
       object-fit: cover;
       border-radius: .65rem;
     }
-    .home-hero figcaption, .home-grid span { color: #aebccc; font-size: .9rem; }
+    .home-hero figcaption { color: #aebccc; font-size: .9rem; }
     .home-hero figcaption { margin-top: .65rem; }
-    .home-featured { margin-bottom: clamp(3rem, 7vw, 6rem); }
-    .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-    .home-grid strong { margin: .7rem 0 .2rem; }
     .home-main #gallery-title { width: min(1180px, calc(100% - 2.5rem)); }
     .home-main .wheels-section { padding-top: .5rem; }
-    .splash-screen { animation-duration: 4s; }
+    .splash-screen { animation-duration: 3.5s; }
     @media (prefers-reduced-motion: reduce) {
       .splash-screen { display: none; }
     }
     @media (max-width: 740px) {
       .home-hero { grid-template-columns: 1fr; }
-      .home-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -185,23 +178,6 @@
         <img src="img/carConcept2.jpg" alt="Purple concept car on a coastal road" fetchpriority="high" decoding="async">
         <figcaption>Automotive Concept</figcaption>
       </figure>
-    </section>
-    <section id="selected-work" class="home-featured home-width" aria-labelledby="work-title">
-      <h2 id="work-title">Selected Work</h2>
-      <div class="home-grid">
-        <a href="img/4kVel.jpg">
-          <img src="img/4kVel.jpg" alt="Blue Veluran creature close-up" loading="lazy" decoding="async">
-          <strong>Veluran</strong><span>3D character art</span>
-        </a>
-        <a href="img/carConcept2.jpg">
-          <img src="img/carConcept2.jpg" alt="Purple concept car" loading="lazy" decoding="async">
-          <strong>Automotive Concept</strong><span>Automotive visualization</span>
-        </a>
-        <a href="img/RetroHarpoon.png">
-          <img src="img/RetroHarpoon.png" alt="Retro Harpoon Art Co. artwork with a sunset and grid" loading="lazy" decoding="async">
-          <strong>Harpoon Art Co.</strong><span>Graphic design</span>
-        </a>
-      </div>
     </section>
     <h2 class="home-width" id="gallery-title">More Work</h2>
     <section
