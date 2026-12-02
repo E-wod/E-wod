@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Artist in New Bedford Massachusetts Eric Souza, 3D Printing, Rapid Prototyping, 3D Modeling, CAD, Photographer, Videographer, Custom Fabricator, Robotics, Information Technology, Web Design">
+  <meta name="description" content="Eric Souza creates 3D models, animation, and graphic design through Black Beard Graphics in New Bedford, Massachusetts.">
   <meta name="robots" content="index, follow">
   <meta name="googlebot" content="index, follow">
   <meta property="og:title" content="Black Beard Graphics">
-  <meta property="og:description" content="Artist in New Bedford Massachusetts Eric Souza, 3D Printing, Rapid Prototyping, 3D Modeling, CAD, Photographer, Videographer, Custom Fabricator, Robotics, Information Technology, Web Design">
+  <meta property="og:description" content="Eric Souza creates 3D models, animation, and graphic design through Black Beard Graphics in New Bedford, Massachusetts.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/">
   <title>Black Beard Graphics</title>
@@ -18,87 +18,153 @@
   <link rel="icon" href="img/ESD48.ico" sizes="48x48" type="image/x-icon">
   <link rel="icon" href="img/ESD180.ico" sizes="180x180" type="image/x-icon">
   <link rel="icon" href="img/ESD256.ico" sizes="256x256" type="image/x-icon">
-  <link rel="preload" href="img/flow-background.svg" as="image">
-  <link rel="preload" href="img/ESD-motion-logo-clean.svg" as="image">
-  <link rel="preload" href="img/ESD-spaceship-nav-animated.svg" as="image">
-  <link rel="preload" href="img/ESD-splash-screen.svg" as="image">
-  <link rel="preload" href="img/Portfolio7.jpg" as="image">
-  <link rel="preload" href="img/StormBW.jpg" as="image">
-  <link rel="preload" href="img/facebookphotogood.jpg" as="image">
-  <link rel="preload" href="main.js" as="script">
   <script defer src="main.js"></script>
   <script
     defer
     src="https://cdn.jsdelivr.net/npm/lazyload@2.0.0-rc.2/lazyload.js">
   </script>
+  <style>
+    body.index-page {
+      margin: 0;
+      height: auto;
+      min-height: 100svh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: #080b12;
+      color: #f4f7fb;
+      font-family: system-ui, sans-serif;
+    }
+    .home-width { width: min(1180px, calc(100% - 2.5rem)); margin-inline: auto; }
+    .home-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem 2rem;
+      padding-block: 1.25rem;
+      border-bottom: 1px solid #293746;
+    }
+    .home-header nav, .home-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+    .home-header a, .home-actions a, .home-grid a { color: inherit; text-decoration: none; }
+    .home-header a { display: inline-flex; align-items: center; min-height: 44px; }
+    .home-brand { font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .home-header a:hover, .home-grid a:hover { color: #74e5ff; }
+    .home-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: clamp(1.75rem, 5vw, 4.5rem);
+      padding-block: clamp(2.75rem, 7vw, 6rem);
+    }
+    .home-main h1, .home-main h2 {
+      display: block;
+      color: inherit;
+      font-family: inherit;
+      line-height: 1.08;
+      text-align: left;
+      text-shadow: none;
+    }
+    .home-main h1 { margin: .6rem 0 1rem; font-size: clamp(2.35rem, 5vw, 4.6rem); }
+    .home-main h2 { margin-block: 0 1.25rem; font-size: clamp(1.65rem, 3vw, 2.4rem); }
+    .home-byline { color: #74e5ff; font-weight: 650; }
+    .home-intro { max-width: 42ch; color: #c4cede; line-height: 1.65; }
+    .home-actions { margin-top: 1.5rem; }
+    .home-actions a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: .65rem 1rem;
+      border: 1px solid #74e5ff;
+      border-radius: .45rem;
+      font-weight: 650;
+    }
+    .home-actions a:first-child, .home-actions a:hover { background: #74e5ff; color: #08111b; }
+    .home-actions a:first-child:hover { background: #b6f2ff; }
+    .home-header a:focus-visible, .home-main a:focus-visible { outline: 2px solid #74e5ff; outline-offset: 4px; }
+    .home-hero figure { margin: 0; }
+    .home-hero img, .home-grid img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: .65rem;
+    }
+    .home-hero figcaption, .home-grid span { color: #aebccc; font-size: .9rem; }
+    .home-hero figcaption { margin-top: .65rem; }
+    .home-featured { margin-bottom: clamp(3rem, 7vw, 6rem); }
+    .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .home-grid strong, .home-grid span { display: block; }
+    .home-grid strong { margin: .7rem 0 .2rem; }
+    .home-main #gallery-title { width: min(1180px, calc(100% - 2.5rem)); }
+    .home-main .wheels-section { padding-top: .5rem; }
+    @media (max-width: 740px) {
+      .home-hero { grid-template-columns: 1fr; }
+      .home-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body class="index-page">
-  <!-- SPLASH SCREEN -->
-  <div class="splash-screen" aria-hidden="true">
-    <object class="splash-tron-overlay" type="image/svg+xml" 
-      data="img/ESD-splash-screen.svg">
-    </object>
-  </div>
-  <!-- WALLPAPER -->
-  <div class="wallPaper" aria-hidden="true"></div>
-  <!-- HEADER -->
-  <header class="header">
-    <div class="brandCluster">
-      <div class="navLogo">
-        <a href="index.html" class="nav-logo">
-          <img
-            src="img/ESD-motion-logo-clean.svg"
-            alt="ESD Logo">
+  <header class="home-header home-width">
+    <a class="home-brand" href="index.html">Black Beard Graphics</a>
+    <nav aria-label="Primary navigation">
+      <a href="#selected-work">Work</a>
+      <a href="about.html">About</a>
+      <a href="services.html">Services</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main class="home-main">
+    <section class="home-hero home-width" aria-labelledby="home-title">
+      <div>
+        <p class="home-byline">Eric Souza · 3D Artist &amp; Designer</p>
+        <h1 id="home-title">3D Modeling, Animation &amp; Graphic Design</h1>
+        <p class="home-intro">I create characters, automotive concepts, and brand visuals for games, video, and digital campaigns.</p>
+        <div class="home-actions">
+          <a href="#selected-work">View My Work</a>
+          <a href="contact.html">Discuss a Project</a>
+        </div>
+      </div>
+      <figure>
+        <img src="img/carConcept2.jpg" alt="Purple concept car on a coastal road" fetchpriority="high" decoding="async">
+        <figcaption>Automotive Concept</figcaption>
+      </figure>
+    </section>
+    <section id="selected-work" class="home-featured home-width" aria-labelledby="work-title">
+      <h2 id="work-title">Selected Work</h2>
+      <div class="home-grid">
+        <a href="img/4kVel.jpg">
+          <img src="img/4kVel.jpg" alt="Blue Veluran creature close-up" loading="lazy" decoding="async">
+          <strong>Veluran</strong><span>3D character art</span>
+        </a>
+        <a href="img/carConcept2.jpg">
+          <img src="img/carConcept2.jpg" alt="Purple concept car" loading="lazy" decoding="async">
+          <strong>Automotive Concept</strong><span>Automotive visualization</span>
+        </a>
+        <a href="img/RetroHarpoon.png">
+          <img src="img/RetroHarpoon.png" alt="Retro Harpoon Art Co. artwork with a sunset and grid" loading="lazy" decoding="async">
+          <strong>Harpoon Art Co.</strong><span>Graphic design</span>
         </a>
       </div>
-      <div class="designWorksHeader">
-        <img
-          src="img/designworks-graffiti-chaos.svg"
-          alt="Design Works">
-      </div>
-    </div>
-    <div class="beNook navBannerFrame">
-      <nav class="navBar" aria-label="Primary navigation">
-        <ul class="nav-menu">
-          <li class="nav-item">
-            <a href="about.html" style="--i:1;">
-              About
-            </a>
-          </li>
-          <li class="nav-item">
-            <a href="services.html" style="--i:2;">
-              Services
-            </a>
-          </li>
-          <li class="nav-item">
-            <a href="contact.html" style="--i:3;">
-              Contact
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-  <!-- MAIN -->
-  <main class="landingContent">
+    </section>
+    <h2 class="home-width" id="gallery-title">More Work</h2>
     <section
       class="wheels-section"
-      aria-label="Portfolio wheels">
+      aria-labelledby="gallery-title">
       <div class="wheel-stack">
         <!-- ROW 1 -->
         <div class="wheel-row offset-left">
           <div class="wheel-track" data-speed="0.035" data-direction="left">
             <div class="wheel-card">
-              <img src="img/AzulaWide.jpg" alt="Azula Wide" loading="eager" decoding="async" fetchpriority="high">
+              <img src="img/AzulaWide.jpg" alt="Azula Wide" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/Roundhill.jpg" alt="Round Hill" loading="eager" decoding="async" fetchpriority="high">
+              <img src="img/Roundhill.jpg" alt="Round Hill" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/HarpoonBanner3.png" alt="Harpoon Banner 3" loading="eager" decoding="async" fetchpriority="high">
+              <img src="img/HarpoonBanner3.png" alt="Harpoon Banner 3" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/WerewolfRender3.jpg" alt="Werewolf Render 3" loading="eager" decoding="async">
+              <img src="img/WerewolfRender3.jpg" alt="Werewolf Render 3" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
               <img src="img/StormBW.jpg" alt="Storm" loading="lazy" decoding="async">
@@ -118,13 +184,13 @@
         <div class="wheel-row offset-right">
           <div class="wheel-track" data-speed="0.06" data-direction="right">
             <div class="wheel-card">
-              <img src="img/RetroHarpoon.png" alt="Retro Harpoon" loading="eager" decoding="async">
+              <img src="img/RetroHarpoon.png" alt="Retro Harpoon" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/4kVel.jpg" alt="4K Veluran" loading="eager" decoding="async">
+              <img src="img/4kVel.jpg" alt="4K Veluran" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/bull.jpg" alt="Bull Design" loading="eager" decoding="async">
+              <img src="img/bull.jpg" alt="Bull Design" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
               <img src="img/jasmine1.jpg" alt="Jasmine 3D Model" loading="lazy" decoding="async">
@@ -141,16 +207,16 @@
         <div class="wheel-row offset-left">
           <div class="wheel-track" data-speed="0.052" data-direction="left">
             <div class="wheel-card">
-              <img src="img/whaleSunrise.jpg" alt="Whale Sunrise" loading="eager" decoding="async">
+              <img src="img/whaleSunrise.jpg" alt="Whale Sunrise" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/carConcept2.jpg" alt="Concept Car 2" loading="eager" decoding="async">
+              <img src="img/carConcept2.jpg" alt="Concept Car 2" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/driftAway.jpg" alt="Drift Away" loading="eager" decoding="async">
+              <img src="img/driftAway.jpg" alt="Drift Away" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
-              <img src="img/Dragonfly 1.jpg" alt="Dragonfly" loading="eager"decoding="async">
+              <img src="img/Dragonfly 1.jpg" alt="Dragonfly" loading="lazy" decoding="async">
             </div>
             <div class="wheel-card">
               <img src="img/mtmonroe.jpg" alt="Mount Monroe" loading="lazy" decoding="async">
