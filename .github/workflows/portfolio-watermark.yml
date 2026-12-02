@@ -1,0 +1,101 @@
+name: Apply portfolio watermark
+on:
+  push:
+    branches: [codex/run-portfolio-watermark]
+permissions:
+  contents: write
+jobs:
+  watermark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          lfs: true
+      - name: Install media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg inkscape python3-pil
+      - name: Watermark portfolio media and push it for review
+        run: |
+          git switch --create codex/portfolio-home-logo-watermarks HEAD^
+          /usr/bin/python3 - <<'PYTHON'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          from PIL import Image, ImageChops, ImageOps, ImageSequence
+          
+          paths = ["img/3eyeOwl.jpg","img/4kVel.jpg","img/Abu_Artwork.JPG","img/AmethystBayAd.jpg","img/Animated Eric.gif","img/AzulaWide.jpg","img/Batmanrender1.jpg","img/Batmanrender2.jpg","img/Batmanrender4.jpg","img/Batmanrender5.jpg","img/Bird at Beach.jpg","img/Concept art Veluran.jpg","img/Copperhead.jpg","img/Dragonfly 1.jpg","img/Finaltabletent.png","img/HESY3042.JPG","img/HarpoonArtCoSticker.png","img/HarpoonBanner.png","img/HarpoonBanner3.png","img/HarpoonPoster.png","img/HorrorHarpoon.png","img/IMG-6549.png","img/Little Guppies8.PNG","img/Magazine1.jpg","img/Portfolio11.jpg","img/Portfolio14.gif","img/Portfolio16_1.gif","img/Portfolio18.jpg","img/Portfolio24.jpg","img/Portfolio7.jpg","img/RetroHarpoon.png","img/RocksBeach.jpg","img/Roundhill.jpg","img/Seagull Crab.jpg","img/Showcase4_.jpg","img/Singer.jpg","img/Souzas bulldogs copy.jpg","img/StormBW.jpg","img/Strawberrymoon.jpg","img/Tabor2.jpg","img/Tabor4.jpg","img/TheSparrowandtheBeetle.jpg","img/TimmyNo.jpg","img/TownMenuIn.jpg","img/TownMenuOut.jpg","img/TypographicalPortrait.jpg","img/Veluran Render.jpg","img/Veluran_Elements of Infinity_ UV view.jpg","img/Vern week 7-8.JPG","img/WerewolfRender1.jpg","img/WerewolfRender3.jpg","img/WerewolfRender4.jpg","img/WerewolfRender5.jpg","img/WerewolfRender6.jpg","img/WerewolfRender7.jpg","img/WileECoyoteRender.jpg","img/WileECoyoteRender2.jpg","img/Yellow Butterfly saturated.jpg","img/avyDowntown2.jpg","img/beach.jpg","img/bull.jpg","img/carConcept.jpg","img/carConcept2.jpg","img/carConcept3.jpg","img/carConcept4.jpg","img/carConcept5.jpg","img/concept colors.jpg","img/darkHorse.jpg","img/deathBunny.jpg","img/dragonVsTiger.jpg","img/dresser.jpg","img/driftAway.jpg","img/environment with food.jpg","img/environmentwithcreatures.jpg","img/envirorender2.jpg","img/etherealBunny.jpg","img/facebookcoverad.jpg","img/facebookphotogood.jpg","img/flower card.jpg","img/flowerKingQueen.jpg","img/geese color.jpg","img/glowElephant.jpg","img/goldElephant.jpg","img/guy1.jpg","img/harborGirl.jpg","img/harpoonlogodraft.png","img/heyPeach.jpg","img/hulk.jpg","img/jas.jpg","img/jasmine1.jpg","img/lillypadcolor.jpg","img/lionDen.jpg","img/lochy.jpg","img/loveLanguage.jpg","img/me.jpg","img/mechaHawk2.jpg","img/misty woods.jpg","img/mouseGame.jpg","img/mtmonroe.jpg","img/oldShit.jpg","img/oldTravelers.jpg","img/outdoors.png","img/owls.jpg","img/pierseagull.png","img/prettyEye2.jpg","img/roaring20.jpg","img/royal.jpg","img/shady hill.jpg","img/sharky.jpg","img/shipOffice.jpg","img/shooter.jpg","img/singing bird.jpg","img/slow shutter beach.jpg","img/spaceflight.jpg","img/sparrow perch.jpg","img/tradingCard.jpg","img/trex.jpg","img/troll1.jpg","img/troll2.jpg","img/troll3.jpg","img/troll4.jpg","img/troll5.jpg","img/truckAdventure.jpg","img/vern textureskin.png","img/whaleSunrise.jpg","video/720pvideo.mp4","video/CarHype1.mp4","video/CarHype2.mp4","video/Comp 1 720p.mp4","video/Logo Animation 720p.mp4","video/MayaJump.mp4","video/MayaWalk.mp4","video/Music Video_1.mp4","video/Pog_720p.mp4","video/TITAN.mp4","video/VeluranTurntable720p.mp4","video/Vern 4K Turntable 720p.mp4","video/animationharpoon 720p.mp4","video/avlanchefiilms720.mp4","video/billTurnTable_small.mp4","video/eatsleepawesome720p.mp4","video/shapeanimation2_720p.mp4"]
+          with tempfile.TemporaryDirectory() as temp_dir:
+              temp = Path(temp_dir)
+              logo_png = temp / "logo.png"
+              subprocess.run(["inkscape", "img/ESD-motion-logo-clean.svg", "--export-width=800", "--export-filename=" + str(logo_png)], check=True)
+              logo = Image.open(logo_png).convert("RGBA")
+              logo = logo.crop(logo.getchannel("A").getbbox())
+              logo.putalpha(logo.getchannel("A").point(lambda alpha: round(alpha * .72)))
+          
+              def stamp(width, height):
+                  short_edge = min(width, height)
+                  mark = logo.copy()
+                  mark.thumbnail((max(1, round(short_edge * .102)), max(1, round(short_edge * .102))), Image.Resampling.LANCZOS)
+                  return mark, max(1, round(short_edge * .028)), max(1, round(short_edge * .023))
+          
+              def composite(frame):
+                  frame = frame.convert("RGBA")
+                  mark, right, bottom = stamp(*frame.size)
+                  frame.alpha_composite(mark, (frame.width - mark.width - right, frame.height - mark.height - bottom))
+                  return frame
+          
+              def video_info(path):
+                  result = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", "-of", "json", str(path)])
+                  return json.loads(result)["streams"][0]
+          
+              for name in paths:
+                  path = Path(name)
+                  output = temp / path.name
+                  if path.suffix.lower() == ".mp4":
+                      original = video_info(path)
+                      size = original["width"], original["height"]
+                      mark, right, bottom = stamp(*size)
+                      mark_png = temp / "mark.png"
+                      mark.save(mark_png)
+                      subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(path), "-i", str(mark_png), "-filter_complex", f"[0:v:0][1:v:0]overlay=W-w-{right}:H-h-{bottom}[v]", "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-c:a", "copy", "-movflags", "+faststart", str(output)], check=True)
+                      actual = video_info(output)
+                      assert (actual["width"], actual["height"]) == size, name
+                  else:
+                      with Image.open(path) as source:
+                          size = source.size
+                          fmt = source.format
+                          profile = source.info.get("icc_profile")
+                          if fmt == "GIF":
+                              frames, durations = [], []
+                              for frame in ImageSequence.Iterator(source):
+                                  durations.append(frame.info.get("duration", 0))
+                                  frames.append(composite(frame))
+                              settings = {"save_all": True, "append_images": frames[1:], "duration": durations, "disposal": 2, "optimize": False}
+                              if "loop" in source.info:
+                                  settings["loop"] = source.info["loop"]
+                              frames[0].save(output, format=fmt, **settings)
+                              with Image.open(output) as check:
+                                  assert check.n_frames == len(frames), name
+                          else:
+                              marked = composite(source)
+                              settings = {"icc_profile": profile} if profile else {}
+                              if fmt == "JPEG":
+                                  marked = marked.convert("RGB")
+                                  settings.update(quality=95, subsampling=0)
+                                  if source.getexif().get(274, 1) != 1:
+                                      settings["exif"] = source.info["exif"]
+                              marked.save(output, format=fmt, **settings)
+                      with Image.open(output) as check:
+                          assert check.size == size, name
+                  if output.stat().st_size > 100 * 1024 * 1024:
+                      raise ValueError(f"GitHub file limit exceeded: {name}")
+                  output.replace(path)
+                  print(f"Watermarked {name} at {size[0]} × {size[1]}", flush=True)
+          PYTHON
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- img video
+          git commit -m "Watermark portfolio media with the homepage logo"
+          git push origin HEAD:refs/heads/codex/portfolio-home-logo-watermarks
