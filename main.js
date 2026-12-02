@@ -379,7 +379,9 @@ function animateExternalStartPanel(gsap, section) {
 
 function animateExternalArticles(gsap, articles) {
   articles.forEach((article, index) => {
-    animateArticleFixedLayer(gsap, article, index);
+    if (index !== articles.length - 1 || !article.closest(".services-page")) {
+      animateArticleFixedLayer(gsap, article, index);
+    }
     animateArticleImage(gsap, article, index);
     animateArticleTitle(gsap, article, index);
   });
@@ -788,6 +790,8 @@ function animateFinalArticle(gsap, article) {
 
   if (!fixed) return;
 
+  const isServices = Boolean(article.closest(".services-page"));
+
   gsap.set(finalText, {
     opacity: 0,
     filter: "blur(2rem)",
@@ -819,9 +823,9 @@ function animateFinalArticle(gsap, article) {
       immediateRender: false,
       scrollTrigger: {
         trigger: article,
-        start: "top 80%",
-        end: "top 20%",
-        scrub: 0.5
+        start: isServices ? "top 90%" : "top 80%",
+        end: isServices ? "top 30%" : "top 20%",
+        scrub: isServices ? 0.3 : 0.5
       }
     }
   );
