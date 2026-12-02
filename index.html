@@ -113,6 +113,17 @@
     @media (max-width: 740px) {
       .home-hero { grid-template-columns: 1fr; }
     }
+    .hold-photo-preview {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      padding: 1rem;
+      background: rgba(0, 0, 0, .9);
+      pointer-events: none;
+    }
+    .hold-photo-preview:not([hidden]) { display: grid; place-items: center; }
+    .hold-photo-preview img { max-width: 100%; max-height: calc(100dvh - 2rem); object-fit: contain; }
+    .index-page .wheel-card { cursor: zoom-in; user-select: none; }
   </style>
 </head>
 <body class="index-page">
@@ -262,5 +273,36 @@
       </div>
     </section>
   </main>
+  <div class="hold-photo-preview" aria-hidden="true" hidden><img alt=""></div>
+  <script>
+    const gallery = document.querySelector(".wheels-section");
+    const preview = document.querySelector(".hold-photo-preview");
+    const previewImage = preview.querySelector("img");
+    let heldPointer = null;
+
+    function closeGalleryPreview() {
+      heldPointer = null;
+      preview.hidden = true;
+    }
+
+    gallery.addEventListener("pointerdown", (event) => {
+      const image = event.target.closest(".wheel-card")?.querySelector("img");
+      if (!image || event.button !== 0 || !event.isPrimary || heldPointer !== null) return;
+
+      gallery.setPointerCapture(event.pointerId);
+      heldPointer = event.pointerId;
+      previewImage.src = image.currentSrc || image.src;
+      preview.hidden = false;
+    });
+
+    for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      gallery.addEventListener(eventName, (event) => {
+        if (heldPointer === event.pointerId) closeGalleryPreview();
+      });
+    }
+
+    gallery.addEventListener("dragstart", (event) => event.preventDefault());
+    window.addEventListener("blur", closeGalleryPreview);
+  </script>
 </body>
 </html>
