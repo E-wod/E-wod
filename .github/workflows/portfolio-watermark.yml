@@ -78,7 +78,10 @@ jobs:
                                   settings["loop"] = source.info["loop"]
                               frames[0].save(output, format=fmt, **settings)
                               with Image.open(output) as check:
-                                  assert check.n_frames == len(frames), name
+                                  assert check.is_animated == (len(frames) > 1), name
+                                  assert check.info.get("loop") == settings.get("loop"), name
+                                  actual_duration = sum(frame.info.get("duration", 0) for frame in ImageSequence.Iterator(check))
+                                  assert actual_duration == sum(durations), (name, actual_duration, sum(durations))
                           else:
                               marked = composite(source)
                               settings = {"icc_profile": profile} if profile else {}
