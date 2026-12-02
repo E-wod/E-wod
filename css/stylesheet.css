@@ -1774,6 +1774,10 @@ p {
 }
 
 @media (max-width: 600px) {
+  body.contact-page .wallPaper img {
+    object-position: right bottom;
+  }
+
   .header {
     grid-template-columns:
       clamp(165px, 48vw, 235px)
