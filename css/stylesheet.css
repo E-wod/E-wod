@@ -2128,27 +2128,32 @@ p {
   height: auto;
 }
 .header .navBannerFrame .nav-menu {
-  --tab-gap: .4rem;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
   justify-content: center;
   align-items: stretch;
-  gap: var(--tab-gap);
-  width: 100%;
-  min-width: 0;
+  gap: 6px;
   padding: 0;
+}
+.header .navBannerFrame .nav-menu:not(:has(> :nth-child(3))) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
 }
 .header .navBannerFrame .nav-item {
   display: flex;
   min-width: 0;
-  flex: 0 0 calc((100% + var(--tab-gap)) / 3 - var(--tab-gap));
+  margin: 0;
 }
 .header .navBannerFrame .navBar a {
   display: flex;
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: .4rem .3rem;
+  min-height: 33px;
+  padding: .15em .55em;
   font-size: var(--portfolio-tab-size, .875rem);
   line-height: 1.15;
   white-space: normal;
@@ -2190,4 +2195,43 @@ p {
 .home-main .home-actions a:hover {
   background-color: rgba(29, 116, 136, .55);
   border-color: #aff4ff;
+}
+
+.header .brandCluster {
+  justify-content: center;
+  height: auto;
+}
+.portfolio-logo {
+  position: relative;
+  display: block;
+  width: clamp(108px, 16vw, 216px);
+  aspect-ratio: 1 / .598;
+  animation: portfolio-logo-float 4s ease-in-out infinite;
+}
+.portfolio-logo img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  opacity: 1;
+}
+/* Account for the transparent margins inside both original SVGs.
+   The painted ES emblem overlaps the wordmark by 8% of the emblem height. */
+.portfolio-logo .portfolio-logo-es {
+  width: 55%;
+  left: 23.8%;
+  top: -22.2%;
+  z-index: 1;
+}
+.portfolio-logo .portfolio-logo-wordmark {
+  width: 100%;
+  left: -.55%;
+  top: 24.9%;
+}
+@keyframes portfolio-logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-logo { animation: none; }
 }
