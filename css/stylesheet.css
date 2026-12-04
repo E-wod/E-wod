@@ -2114,3 +2114,64 @@ p {
     transition: none !important;
   }
 }
+
+/* Shared portfolio tabs: short menus stay centered; longer menus wrap. */
+.header .navBannerFrame {
+  height: auto;
+  padding-block: .5rem;
+}
+.header .navBannerFrame .navBar {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: min(100%, 43rem);
+  height: auto;
+}
+.header .navBannerFrame .nav-menu {
+  --tab-gap: .4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--tab-gap);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.header .navBannerFrame .nav-item {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 calc((100% + var(--tab-gap)) / 3 - var(--tab-gap));
+}
+.header .navBannerFrame .navBar a {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: .4rem .3rem;
+  font: 650 var(--portfolio-tab-size, .875rem)/1.15 system-ui, sans-serif;
+  color: #dcfbff;
+  background: #07151b;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 1;
+}
+.header .navBar a:focus-visible { outline: 2px solid #74e5ff; outline-offset: 2px; }
+@media (max-width: 1024px) {
+  .header { grid-template-columns: auto minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .header .brandCluster { height: 52px; }
+  .header .brandCluster :is(.navLogo, .nav-logo, .designWorksHeader) { height: 52px; }
+  .header .navBannerFrame { min-height: 0; }
+}
+@media (min-width: 640px) {
+  .header { --portfolio-tab-size: 1rem; }
+}
+@media (min-width: 1025px) {
+  .header { --portfolio-tab-size: 1.125rem; }
+}
