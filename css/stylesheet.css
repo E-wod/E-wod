@@ -1,10 +1,6 @@
 @charset "utf-8";
 
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
 :root {
-  --portfolio-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --portfolio-body: "Space Grotesk", system-ui, sans-serif;
   --accent: #03999e;
   --accent-bright: #1fdde4;
   --text: #ffffff;
@@ -49,7 +45,6 @@
 
 html,
 body {
-  font-family: var(--portfolio-body);
   width: 100%;
   min-height: 100%;
   background: #000;
@@ -423,7 +418,7 @@ body.index-page .header {
   padding: 0;
   color: var(--accent);
   font-size: clamp(0.9rem, 1.15vw, 1.3rem);
-  font-family: var(--portfolio-display);
+  font-family: Lobster, "Kristen ITC", Script;
 }
 
 .navBannerFrame .navBar a,
@@ -439,7 +434,7 @@ body.index-page .header {
   color: var(--accent-bright);
   font-size: clamp(0.56rem, 0.76vw, 0.95rem);
   letter-spacing: 0.01em;
-  font-family: var(--portfolio-display);
+  font-family: Lobster, "Kristen ITC", Script;
   line-height: 1.05;
   opacity: 0;
   overflow: hidden;
@@ -552,7 +547,7 @@ body.index-page .header {
   text-align: center;
   text-transform: uppercase;
   font-size: clamp(1.5rem, 2.5vw, 3rem);
-  font-family: var(--portfolio-display);
+  font-family: "sofachrome", sans-serif;
   background-image: var(--text-gradient);
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -645,7 +640,7 @@ h2 {
   display: flex;
   justify-content: center;
   color: var(--accent);
-  font-family: var(--portfolio-display);
+  font-family: Lobster, "Kristen ITC", Script;
   text-shadow: 1px 0 1px #000;
   text-align: center;
   animation: pAnim 1s ease forwards;
@@ -663,7 +658,7 @@ h3 {
   width: 100%;
   display: flex;
   justify-content: center;
-  font-family: var(--portfolio-display);
+  font-family: "sofachrome", sans-serif;
 }
 
 p {
@@ -673,7 +668,7 @@ p {
   padding: 10px 2px;
   color: var(--text);
   font-size: clamp(0.9rem, 1vw, 1.1rem);
-  font-family: var(--portfolio-body);
+  font-family: open sans, sans-serif;
   text-shadow: 1px 0 1px #000;
   background-color: var(--panel);
   animation: pAnim 1s ease forwards;
@@ -719,7 +714,7 @@ p {
   justify-content: center;
   color: var(--accent);
   font-size: clamp(1rem, 1.4vw, 1.45rem);
-  font-family: var(--portfolio-display);
+  font-family: "sofachrome", sans-serif;
   border-radius: var(--radius-md);
   padding: 0.45rem 0.85rem;
   position: relative;
@@ -1045,7 +1040,7 @@ p {
   display: block;
   margin: 0;
   color: var(--accent-bright);
-  font-family: var(--portfolio-display);
+  font-family: "sofachrome", sans-serif;
   font-weight: 40;
   font-size: clamp(1.2rem, 3vw, 2.55rem);
   letter-spacing: -0.03ch;
@@ -1233,7 +1228,7 @@ p {
 .external-scroll-animation .text-blocks p {
   display: inline-block;
   margin: 0;
-  font-family: var(--portfolio-body);
+  font-family: "sofachrome", sans-serif;
   font-size: clamp(1.5rem, 1.75vw, 1.5rem);
   font-weight: 120;
   line-height: 1.14;
@@ -2133,30 +2128,32 @@ p {
   height: auto;
 }
 .header .navBannerFrame .nav-menu {
-  --tab-gap: .4rem;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
   justify-content: center;
   align-items: stretch;
-  gap: var(--tab-gap);
-  width: 100%;
-  min-width: 0;
+  gap: 6px;
   padding: 0;
+}
+.header .navBannerFrame .nav-menu:not(:has(> :nth-child(3))) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
 }
 .header .navBannerFrame .nav-item {
   display: flex;
   min-width: 0;
-  justify-content: center;
-  flex: 0 0 calc((100% + var(--tab-gap)) / 3 - var(--tab-gap));
+  margin: 0;
 }
 .header .navBannerFrame .navBar a {
   display: flex;
-  flex: 0 1 auto;
-  max-width: 100%;
+  flex: 1;
   min-width: 0;
   min-height: 33px;
   padding: .15em .55em;
-  font-weight: 600;
   font-size: var(--portfolio-tab-size, .875rem);
   line-height: 1.15;
   white-space: normal;
