@@ -24,7 +24,46 @@
   <link rel="preload" href="main.js" as="script">
 
   <script defer src="main.js"></script>
+  <style>
+    .services-page .header {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
 
+    .services-page .navBannerFrame {
+      --banner-width: 100%;
+      --banner-nav-width: 100%;
+    }
+
+    .services-page .navBannerFrame .navBar {
+      position: relative;
+      inset: auto;
+      transform: none;
+      height: auto;
+    }
+
+    .services-page .navBannerFrame .nav-menu {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .25rem;
+      padding-inline: .25rem;
+    }
+
+    @media (max-width: 600px) {
+      .services-page .navBannerFrame {
+        height: auto;
+        min-height: 0;
+        padding-block: .5rem;
+      }
+
+      .services-page .navBannerFrame .navBar a {
+        font-size: .66rem;
+        padding: .25rem .35rem;
+      }
+    }
+  </style>
 </head>
 <body class="services-page">
   <div class="wallPaper" aria-hidden="true"></div>
@@ -40,10 +79,10 @@
 		<nav class="navBar" aria-label="Primary navigation">
 	      <ul class="nav-menu">
 	        <li class="nav-item"><a href="about.html" style="--i:1;">About</a></li>
-	        <li class="nav-item"><a href="graphics.html" style="--i:2;">Graphics and Digital Art</a></li>
+	        <li class="nav-item"><a href="graphics.html" style="--i:2;">Graphics&nbsp;and&nbsp;Digital&nbsp;Art</a></li>
 	        <li class="nav-item"><a href="photo.html" style="--i:3;">Photography</a></li>
-	        <li class="nav-item"><a href="3-d-modeling.html" style="--i:4;">3D Modeling</a></li>
-	        <li class="nav-item"><a href="animation-video.html" style="--i:5;">Animation and Video</a></li>
+	        <li class="nav-item"><a href="3-d-modeling.html" style="--i:4;">3D&nbsp;Modeling</a></li>
+	        <li class="nav-item"><a href="animation-video.html" style="--i:5;">Animation&nbsp;and&nbsp;Video</a></li>
 	        <li class="nav-item"><a href="contact.html" style="--i:6;">Contact</a></li>
 	      </ul>
 	    </nav>
