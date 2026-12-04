@@ -41,7 +41,7 @@
       overflow-y: auto;
       background: #080b12;
       color: #f4f7fb;
-      font-family: system-ui, sans-serif;
+      font-family: var(--portfolio-reading);
     }
     .home-width { width: min(1180px, calc(100% - 2.5rem)); margin-inline: auto; }
     body.index-page .header { position: sticky; }
@@ -64,25 +64,17 @@
     .home-main h1, .home-main h2 {
       display: block;
       color: inherit;
-      font-family: inherit;
+      font-family: var(--portfolio-display);
       line-height: 1.08;
       text-align: left;
       text-shadow: none;
     }
-    .home-main h1 { margin: .6rem 0 1rem; font-size: clamp(1.95rem, 4.3vw, 3.85rem); }
+    .home-main h1 { margin: .6rem 0 1rem; font-size: clamp(1.55rem, 3.15vw, 2.9rem); }
     .home-main h2 { margin-block: 0 1.25rem; font-size: clamp(1.65rem, 3vw, 2.4rem); }
     .home-hero p { background: transparent; padding: 0; text-align: left; }
     .home-byline { color: #74e5ff; font-weight: 650; }
     .home-intro { max-width: 42ch; color: #c4cede; line-height: 1.65; }
     .home-actions { margin-top: 1.5rem; }
-    .home-actions a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: .65rem 1rem;
-      border-radius: .45rem;
-      font-weight: 650;
-    }
     .home-main a:focus-visible { outline: 2px solid #74e5ff; outline-offset: 4px; }
     .home-hero > * { min-width: 0; }
     .home-hero figure { position: static; display: block; width: 100%; margin: 0; }
@@ -181,7 +173,7 @@
         <p class="home-intro">I create characters, automotive concepts, and brand visuals for games, video, and digital campaigns.</p>
         <div class="home-actions">
           <a href="services.html">View My Work</a>
-          <a href="contact.html">Discuss a Project</a>
+          <a href="contact.html">Talk About a Project</a>
         </div>
       </div>
       <figure>
