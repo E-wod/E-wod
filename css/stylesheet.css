@@ -1,6 +1,10 @@
 @charset "utf-8";
 
 :root {
+  --portfolio-display: "sofachrome", "Trebuchet MS", sans-serif;
+  --portfolio-reading: "begum", Georgia, serif;
+  --portfolio-menu: Lobster, "Kristen ITC", Script;
+
   --accent: #03999e;
   --accent-bright: #1fdde4;
   --text: #ffffff;
@@ -45,6 +49,7 @@
 
 html,
 body {
+  font-family: var(--portfolio-reading);
   width: 100%;
   min-height: 100%;
   background: #000;
@@ -418,7 +423,7 @@ body.index-page .header {
   padding: 0;
   color: var(--accent);
   font-size: clamp(0.9rem, 1.15vw, 1.3rem);
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-menu);
 }
 
 .navBannerFrame .navBar a,
@@ -434,7 +439,7 @@ body.index-page .header {
   color: var(--accent-bright);
   font-size: clamp(0.56rem, 0.76vw, 0.95rem);
   letter-spacing: 0.01em;
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-menu);
   line-height: 1.05;
   opacity: 0;
   overflow: hidden;
@@ -547,7 +552,7 @@ body.index-page .header {
   text-align: center;
   text-transform: uppercase;
   font-size: clamp(1.5rem, 2.5vw, 3rem);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   background-image: var(--text-gradient);
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -640,7 +645,7 @@ h2 {
   display: flex;
   justify-content: center;
   color: var(--accent);
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-display);
   text-shadow: 1px 0 1px #000;
   text-align: center;
   animation: pAnim 1s ease forwards;
@@ -658,7 +663,7 @@ h3 {
   width: 100%;
   display: flex;
   justify-content: center;
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
 }
 
 p {
@@ -668,7 +673,7 @@ p {
   padding: 10px 2px;
   color: var(--text);
   font-size: clamp(0.9rem, 1vw, 1.1rem);
-  font-family: open sans, sans-serif;
+  font-family: var(--portfolio-reading);
   text-shadow: 1px 0 1px #000;
   background-color: var(--panel);
   animation: pAnim 1s ease forwards;
@@ -714,7 +719,7 @@ p {
   justify-content: center;
   color: var(--accent);
   font-size: clamp(1rem, 1.4vw, 1.45rem);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   border-radius: var(--radius-md);
   padding: 0.45rem 0.85rem;
   position: relative;
@@ -1040,7 +1045,7 @@ p {
   display: block;
   margin: 0;
   color: var(--accent-bright);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   font-weight: 40;
   font-size: clamp(1.2rem, 3vw, 2.55rem);
   letter-spacing: -0.03ch;
@@ -1228,7 +1233,7 @@ p {
 .external-scroll-animation .text-blocks p {
   display: inline-block;
   margin: 0;
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-reading);
   font-size: clamp(1.5rem, 1.75vw, 1.5rem);
   font-weight: 120;
   line-height: 1.14;
@@ -2147,10 +2152,6 @@ p {
   display: flex;
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: .4rem .3rem;
-  font-size: var(--portfolio-tab-size, .875rem);
-  line-height: 1.15;
   white-space: normal;
   overflow-wrap: anywhere;
   opacity: 1;
@@ -2169,18 +2170,28 @@ p {
   .header .navBannerFrame { min-height: 0; }
 }
 @media (min-width: 640px) {
-  .header { --portfolio-tab-size: 1rem; }
+  :root { --portfolio-tab-size: 1rem; }
 }
 @media (min-width: 1025px) {
-  .header { --portfolio-tab-size: 1.125rem; }
+  :root { --portfolio-tab-size: 1.125rem; }
 }
 
 /* A translucent tint and top reflection keep the glass visible over dark art. */
 .header .navBannerFrame .navBar a,
 .home-main .home-actions a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: .32rem .65rem;
+  border-radius: var(--radius-md);
+  font: 400 var(--portfolio-tab-size, .875rem)/1.15 var(--portfolio-menu);
+  letter-spacing: .01em;
+  text-align: center;
   color: #effdff;
   border: 1px solid rgba(141, 232, 248, .65);
-  background: linear-gradient(155deg, rgba(182, 245, 255, .24), rgba(18, 82, 100, .26) 48%, rgba(9, 37, 50, .68));
+  background: linear-gradient(155deg, rgba(182, 245, 255, .20), rgba(18, 82, 100, .22) 48%, rgba(9, 37, 50, .57));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 3px 12px rgba(0, 0, 0, .28);
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
@@ -2188,6 +2199,6 @@ p {
 }
 .header .navBannerFrame .navBar a:hover,
 .home-main .home-actions a:hover {
-  background-color: rgba(29, 116, 136, .55);
+  background-color: rgba(29, 116, 136, .47);
   border-color: #aff4ff;
 }
