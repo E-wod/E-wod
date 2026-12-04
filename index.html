@@ -41,7 +41,7 @@
       overflow-y: auto;
       background: #080b12;
       color: #f4f7fb;
-      font-family: system-ui, sans-serif;
+      font-family: var(--portfolio-body);
     }
     .home-width { width: min(1180px, calc(100% - 2.5rem)); margin-inline: auto; }
     body.index-page .header { position: sticky; }
@@ -64,7 +64,7 @@
     .home-main h1, .home-main h2 {
       display: block;
       color: inherit;
-      font-family: inherit;
+      font-family: var(--portfolio-display);
       line-height: 1.08;
       text-align: left;
       text-shadow: none;
@@ -137,18 +137,10 @@
   <!-- HEADER -->
   <header class="header">
     <div class="brandCluster">
-      <div class="navLogo">
-        <a href="index.html" class="nav-logo">
-          <img
-            src="img/ESD-motion-logo-clean.svg"
-            alt="ESD Logo">
-        </a>
-      </div>
-      <div class="designWorksHeader">
-        <img
-          src="img/designworks-graffiti-chaos.svg"
-          alt="Design Works">
-      </div>
+      <a class="portfolio-logo" href="index.html" aria-label="ES Design Works home">
+        <img class="portfolio-logo-es" src="img/ESD-motion-logo-clean.svg" alt="">
+        <img class="portfolio-logo-wordmark" src="img/designworks-graffiti-chaos.svg" alt="">
+      </a>
     </div>
     <div class="beNook navBannerFrame">
       <nav class="navBar" aria-label="Primary navigation">

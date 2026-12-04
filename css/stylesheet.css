@@ -1,6 +1,10 @@
 @charset "utf-8";
 
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
 :root {
+  --portfolio-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --portfolio-body: "Space Grotesk", system-ui, sans-serif;
   --accent: #03999e;
   --accent-bright: #1fdde4;
   --text: #ffffff;
@@ -45,6 +49,7 @@
 
 html,
 body {
+  font-family: var(--portfolio-body);
   width: 100%;
   min-height: 100%;
   background: #000;
@@ -418,7 +423,7 @@ body.index-page .header {
   padding: 0;
   color: var(--accent);
   font-size: clamp(0.9rem, 1.15vw, 1.3rem);
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-display);
 }
 
 .navBannerFrame .navBar a,
@@ -434,7 +439,7 @@ body.index-page .header {
   color: var(--accent-bright);
   font-size: clamp(0.56rem, 0.76vw, 0.95rem);
   letter-spacing: 0.01em;
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-display);
   line-height: 1.05;
   opacity: 0;
   overflow: hidden;
@@ -547,7 +552,7 @@ body.index-page .header {
   text-align: center;
   text-transform: uppercase;
   font-size: clamp(1.5rem, 2.5vw, 3rem);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   background-image: var(--text-gradient);
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -640,7 +645,7 @@ h2 {
   display: flex;
   justify-content: center;
   color: var(--accent);
-  font-family: Lobster, "Kristen ITC", Script;
+  font-family: var(--portfolio-display);
   text-shadow: 1px 0 1px #000;
   text-align: center;
   animation: pAnim 1s ease forwards;
@@ -658,7 +663,7 @@ h3 {
   width: 100%;
   display: flex;
   justify-content: center;
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
 }
 
 p {
@@ -668,7 +673,7 @@ p {
   padding: 10px 2px;
   color: var(--text);
   font-size: clamp(0.9rem, 1vw, 1.1rem);
-  font-family: open sans, sans-serif;
+  font-family: var(--portfolio-body);
   text-shadow: 1px 0 1px #000;
   background-color: var(--panel);
   animation: pAnim 1s ease forwards;
@@ -714,7 +719,7 @@ p {
   justify-content: center;
   color: var(--accent);
   font-size: clamp(1rem, 1.4vw, 1.45rem);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   border-radius: var(--radius-md);
   padding: 0.45rem 0.85rem;
   position: relative;
@@ -1040,7 +1045,7 @@ p {
   display: block;
   margin: 0;
   color: var(--accent-bright);
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-display);
   font-weight: 40;
   font-size: clamp(1.2rem, 3vw, 2.55rem);
   letter-spacing: -0.03ch;
@@ -1228,7 +1233,7 @@ p {
 .external-scroll-animation .text-blocks p {
   display: inline-block;
   margin: 0;
-  font-family: "sofachrome", sans-serif;
+  font-family: var(--portfolio-body);
   font-size: clamp(1.5rem, 1.75vw, 1.5rem);
   font-weight: 120;
   line-height: 1.14;
@@ -2141,14 +2146,17 @@ p {
 .header .navBannerFrame .nav-item {
   display: flex;
   min-width: 0;
+  justify-content: center;
   flex: 0 0 calc((100% + var(--tab-gap)) / 3 - var(--tab-gap));
 }
 .header .navBannerFrame .navBar a {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: .4rem .3rem;
+  min-height: 33px;
+  padding: .15em .55em;
+  font-weight: 600;
   font-size: var(--portfolio-tab-size, .875rem);
   line-height: 1.15;
   white-space: normal;
@@ -2190,4 +2198,43 @@ p {
 .home-main .home-actions a:hover {
   background-color: rgba(29, 116, 136, .55);
   border-color: #aff4ff;
+}
+
+.header .brandCluster {
+  justify-content: center;
+  height: auto;
+}
+.portfolio-logo {
+  position: relative;
+  display: block;
+  width: clamp(108px, 16vw, 216px);
+  aspect-ratio: 1 / .598;
+  animation: portfolio-logo-float 4s ease-in-out infinite;
+}
+.portfolio-logo img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  opacity: 1;
+}
+/* Account for the transparent margins inside both original SVGs.
+   The painted ES emblem overlaps the wordmark by 8% of the emblem height. */
+.portfolio-logo .portfolio-logo-es {
+  width: 55%;
+  left: 23.8%;
+  top: -22.2%;
+  z-index: 1;
+}
+.portfolio-logo .portfolio-logo-wordmark {
+  width: 100%;
+  left: -.55%;
+  top: 24.9%;
+}
+@keyframes portfolio-logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-logo { animation: none; }
 }
