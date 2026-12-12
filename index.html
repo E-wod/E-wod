@@ -116,11 +116,13 @@
   <!-- SPLASH SCREEN -->
   <div class="splash-screen" aria-hidden="true">
     <video muted playsinline disablepictureinpicture></video>
+    <div class="aurora-pirate"></div>
   </div>
   <script>
     (() => {
       const splash = document.querySelector('.splash-screen');
-      const pirate = splash.querySelector('video');
+      const ocean = splash.querySelector('video');
+      const pirate = splash.querySelector('.aurora-pirate');
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         splash.remove();
         return;
@@ -128,21 +130,39 @@
 
       // Skip the intro if playback is blocked or the connection stalls.
       let timeout = setTimeout(dismiss, 1500);
+      let frame;
       function dismiss() {
+        if (!splash.isConnected) return;
+        cancelAnimationFrame(frame);
+        ocean.pause();
         clearTimeout(timeout);
         splash.remove();
         document.dispatchEvent(new Event('splashcomplete'));
       }
-      pirate.addEventListener('playing', () => clearTimeout(timeout));
-      pirate.addEventListener('waiting', () => {
-        if (pirate.currentTime > 0) {
+      // Tie the light sweep to playback, including pauses on slow connections.
+      function paint() {
+        const time = ocean.currentTime;
+        const fade = Math.max(0, Math.min(1, time / 0.46, (2.967 - time) / 0.62));
+        pirate.style.opacity = fade * fade * (3 - 2 * fade);
+        const sweep = Math.max(0, Math.min(1, (time - 0.63) / 1.94));
+        pirate.style.setProperty('--sweep', (1 - sweep) * 100 + '%');
+        if (!ocean.paused) frame = requestAnimationFrame(paint);
+      }
+      ocean.addEventListener('playing', () => {
+        clearTimeout(timeout);
+        cancelAnimationFrame(frame);
+        paint();
+      });
+      ocean.addEventListener('waiting', () => {
+        if (ocean.currentTime > 0) {
           clearTimeout(timeout);
           timeout = setTimeout(dismiss, 500);
         }
       });
-      pirate.addEventListener('error', dismiss);
-      // The video finishes on black. Reveal the page only after the full laugh.
-      pirate.addEventListener('ended', () => {
+      ocean.addEventListener('error', dismiss);
+      ocean.addEventListener('ended', () => {
+        cancelAnimationFrame(frame);
+        pirate.style.opacity = 0;
         clearTimeout(timeout);
         const reveal = splash.animate(
           [{ opacity: 1 }, { opacity: 0 }],
@@ -150,8 +170,8 @@
         );
         reveal.finished.then(dismiss, dismiss);
       });
-      pirate.src = 'img/blackbeard-pirate.mp4?v=76f';
-      pirate.play().catch(dismiss);
+      ocean.src = 'img/aurora.mp4';
+      ocean.play().catch(dismiss);
     })();
   </script>
   <!-- WALLPAPER -->
