@@ -143,12 +143,22 @@
         clearTimeout(timeout);
         splash.remove();
       }
-      pirate.addEventListener('playing', () => {
+      pirate.addEventListener('playing', () => clearTimeout(timeout));
+      pirate.addEventListener('waiting', () => {
         clearTimeout(timeout);
-        timeout = setTimeout(dismiss, 5500);
-      }, { once: true });
+        timeout = setTimeout(dismiss, 2500);
+      });
       pirate.addEventListener('error', dismiss);
-      pirate.addEventListener('ended', dismiss);
+      // The video finishes on black. Reveal the page only after the full laugh.
+      pirate.addEventListener('ended', () => {
+        clearTimeout(timeout);
+        pirate.remove();
+        const reveal = splash.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 1667, fill: 'forwards' }
+        );
+        reveal.finished.then(dismiss, dismiss);
+      });
       pirate.src = 'img/blackbeard-pirate.mp4';
       pirate.play().catch(dismiss);
     })();
