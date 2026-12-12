@@ -2199,8 +2199,9 @@ p {
   background: #040710;
 }
 .index-page .splash-tron-overlay {
-  position: relative;
-  inset: auto;
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: min(88vw, 920px);
   height: auto;
   max-height: 75vh;
