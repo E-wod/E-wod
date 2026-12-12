@@ -21,7 +21,6 @@
   <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="img/blackbeard-header.webp" as="image">
   <link rel="preload" href="img/ESD-spaceship-nav-animated.svg" as="image">
-  <link rel="preload" href="img/ESD-splash-screen.svg" as="image">
   <link rel="preload" href="img/Portfolio7.jpg" as="image">
   <link rel="preload" href="img/StormBW.jpg" as="image">
   <link rel="preload" href="img/facebookphotogood.jpg" as="image">
@@ -105,7 +104,6 @@
     .home-hero figcaption { margin-top: .65rem; }
     .home-main #gallery-title { width: min(1180px, calc(100% - 2.5rem)); }
     .home-main .wheels-section { padding-top: .5rem; }
-    .splash-screen { animation-duration: 4s; }
     @media (prefers-reduced-motion: reduce) {
       .splash-screen { display: none; }
     }
@@ -127,11 +125,31 @@
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
-  <div class="splash-screen" aria-hidden="true">
-    <object class="splash-tron-overlay" type="image/svg+xml" 
-      data="img/ESD-splash-screen.svg">
-    </object>
-  </div>
+  <video class="splash-screen" aria-hidden="true" muted playsinline disablepictureinpicture></video>
+  <script>
+    (() => {
+      const splash = document.querySelector('.splash-screen');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        splash.remove();
+        return;
+      }
+
+      // Skip the intro if playback is blocked or the connection stalls.
+      const timeout = setTimeout(dismiss, 1500);
+      function dismiss() {
+        clearTimeout(timeout);
+        splash.remove();
+      }
+      splash.addEventListener('playing', () => {
+        clearTimeout(timeout);
+        splash.classList.add('playing');
+      }, { once: true });
+      splash.addEventListener('error', dismiss);
+      splash.addEventListener('animationend', dismiss);
+      splash.src = 'img/blackbeard-splash.mp4';
+      splash.play().catch(dismiss);
+    })();
+  </script>
   <!-- WALLPAPER -->
   <div class="wallPaper" aria-hidden="true"></div>
   <!-- HEADER -->
