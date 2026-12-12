@@ -123,24 +123,8 @@ li {
 }
 
 @keyframes splashscreen {
-  0% {
-    opacity: 1;
-    background-color: #fff;
-    transform: scale(1);
-  }
-  50%,
-  90% {
-    opacity: 1;
-    background-color: #fff;
-  }
-  99% {
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0);
-  }
+  0%, 88% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
 }
 
 @keyframes textclip {
@@ -2215,6 +2199,8 @@ p {
   background: #040710;
 }
 .index-page .splash-tron-overlay {
+  position: relative;
+  inset: auto;
   width: min(88vw, 920px);
   height: auto;
   max-height: 75vh;
