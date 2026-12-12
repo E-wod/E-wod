@@ -1,5 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Keep the original file available when a resized image cannot be served.
+  const responsiveImages = 'img[srcset*="/.netlify/images?"]';
+  document.addEventListener("error", event => {
+    if (event.target instanceof HTMLImageElement && event.target.matches(responsiveImages)) {
+      event.target.removeAttribute("srcset");
+    }
+  }, true);
+  document.querySelectorAll(responsiveImages).forEach(image => {
+    if (image.complete && !image.naturalWidth) image.removeAttribute("srcset");
+  });
   applyImageReady();
+  observeVideoPreviews();
   function startPageMotion() {
     const logo = document.querySelector(".portfolio-logo img[data-animation]");
     if (logo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -52,6 +63,29 @@ function applyImageReady(scope = document) {
   });
 }
 
+function observeVideoPreviews() {
+  const videos = document.querySelectorAll("video[data-loop-preview]");
+  if (!videos.length) return;
+
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    videos.forEach(video => { video.controls = true; });
+    return;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    for (const { target: video, isIntersecting } of entries) {
+      if (!isIntersecting) {
+        video.pause();
+      } else {
+        video.play().catch(error => {
+          if (error.name !== "AbortError") video.controls = true;
+        });
+      }
+    }
+  });
+  videos.forEach(video => observer.observe(video));
+}
+
 /* HOMEPAGE IMAGE WHEEL */
 function startImageWheels() {
   const wheelRows = Array.from(document.querySelectorAll(".wheel-row"));
@@ -59,6 +93,7 @@ function startImageWheels() {
 
   const supportsHover = window.matchMedia("(hover: hover)");
 
+  const visibleRows = new Set();
   const wheelState = [];
   let animationId = null;
   let resizeTimer = null;
@@ -70,25 +105,23 @@ function startImageWheels() {
     const track = row.querySelector(".wheel-track");
     if (!track) return null;
 
-    if (!track.dataset.originalHtml) {
-      track.dataset.originalHtml = track.innerHTML;
+    track.querySelectorAll("[data-copy]").forEach(copy => copy.remove());
+    const originals = Array.from(track.children);
+    if (!originals.length) return null;
+
+    // Repeat just enough cards to cover the visible width after one full cycle.
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const cycleWidth = track.getBoundingClientRect().width + gap;
+    if (!cycleWidth) return null;
+    const extraCards = Math.ceil(row.clientWidth * originals.length / cycleWidth) + 1;
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < extraCards; i++) {
+      const copy = originals[i % originals.length].cloneNode(true);
+      copy.dataset.copy = "";
+      copy.setAttribute("aria-hidden", "true");
+      fragment.appendChild(copy);
     }
-
-    track.innerHTML = track.dataset.originalHtml;
-
-    const originals = Array.from(track.children).map((card) => card.cloneNode(true));
-    const targetWidth = row.offsetWidth * 3.5;
-    let loops = 0;
-
-    while (track.scrollWidth < targetWidth && loops < 24) {
-      originals.forEach((card) => track.appendChild(card.cloneNode(true)));
-      loops++;
-    }
-
-    const cycleWidth = track.scrollWidth;
-    originals.forEach((card) => track.appendChild(card.cloneNode(true)));
-
-    applyImageReady(track);
+    track.appendChild(fragment);
 
     return { row, track, cycleWidth };
   };
@@ -125,6 +158,7 @@ function startImageWheels() {
     scrollBoost += (1 - scrollBoost) * 0.035;
 
     wheelState.forEach((item) => {
+      if (!visibleRows.has(item.row)) return;
       const paused = supportsHover.matches && item.row.matches(":hover");
       const speed = paused ? 0 : item.speed * scrollBoost;
       const movement = item.direction * speed * delta;
@@ -146,7 +180,8 @@ function startImageWheels() {
   };
 
   const restartWheels = () => {
-    initializeWheels();
+    if (!active) return;
+    if (!wheelState.length) initializeWheels();
 
     if (animationId) {
       cancelAnimationFrame(animationId);
@@ -175,6 +210,7 @@ function startImageWheels() {
         if (Math.abs(currentWidth - lastWindowWidth) < 40) return;
 
         lastWindowWidth = currentWidth;
+        wheelState.length = 0;
         restartWheels();
 
         if (window.ScrollTrigger) {
@@ -185,7 +221,30 @@ function startImageWheels() {
     { passive: true }
   );
 
-  restartWheels();
+  let active = false;
+  const updateVisibility = visible => {
+    if (active === visible) return;
+    active = visible;
+    if (active) {
+      restartWheels();
+    } else {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+  };
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visibleRows.add(entry.target);
+        else visibleRows.delete(entry.target);
+      }
+      updateVisibility(visibleRows.size > 0);
+    });
+    wheelRows.forEach(row => observer.observe(row));
+  } else {
+    wheelRows.forEach(row => visibleRows.add(row));
+    updateVisibility(true);
+  }
 }
 
 /* EXTERNAL SCROLL ANIMATION */
