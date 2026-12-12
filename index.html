@@ -125,10 +125,13 @@
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
-  <video class="splash-screen" aria-hidden="true" muted playsinline disablepictureinpicture></video>
+  <div class="splash-screen" aria-hidden="true">
+    <video muted playsinline disablepictureinpicture></video>
+  </div>
   <script>
     (() => {
       const splash = document.querySelector('.splash-screen');
+      const pirate = splash.querySelector('video');
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         splash.remove();
         return;
@@ -140,14 +143,14 @@
         clearTimeout(timeout);
         splash.remove();
       }
-      splash.addEventListener('playing', () => {
+      pirate.addEventListener('playing', () => {
         clearTimeout(timeout);
         splash.classList.add('playing');
       }, { once: true });
-      splash.addEventListener('error', dismiss);
+      pirate.addEventListener('error', dismiss);
       splash.addEventListener('animationend', dismiss);
-      splash.src = 'img/blackbeard-splash.mp4';
-      splash.play().catch(dismiss);
+      pirate.src = 'img/blackbeard-pirate.mp4';
+      pirate.play().catch(dismiss);
     })();
   </script>
   <!-- WALLPAPER -->
