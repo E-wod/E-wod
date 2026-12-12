@@ -2162,7 +2162,7 @@ p {
 }
 .header .navBar a:focus-visible { outline: 2px solid #74e5ff; outline-offset: 2px; }
 @media (max-width: 1024px) {
-  .header { grid-template-columns: clamp(180px, 25vw, 256px) minmax(0, 1fr); }
+  .header { grid-template-columns: clamp(198px, 26vw, 267px) minmax(0, 1fr); }
 }
 @media (max-width: 639px) {
   .header {
@@ -2203,7 +2203,7 @@ p {
 }
 .portfolio-logo {
   display: block;
-  width: min(100%, clamp(180px, 23vw, 300px), 46svh);
+  width: min(100%, clamp(198px, 25.5vw, 336px), 51svh);
 }
 .portfolio-logo img {
   display: block;
