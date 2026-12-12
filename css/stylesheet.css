@@ -2202,36 +2202,25 @@ p {
   height: auto;
 }
 .portfolio-logo {
-  position: relative;
   display: block;
-  width: clamp(108px, 16vw, 216px);
-  aspect-ratio: 1 / .598;
-  animation: portfolio-logo-float 4s ease-in-out infinite;
+  width: min(100%, clamp(200px, 28vw, 380px));
 }
 .portfolio-logo img {
-  position: absolute;
+  display: block;
+  width: 100%;
   height: auto;
-  max-width: none;
-  pointer-events: none;
   opacity: 1;
 }
-/* Account for the transparent margins inside both original SVGs.
-   The painted ES emblem overlaps the wordmark by 8% of the emblem height. */
-.portfolio-logo .portfolio-logo-es {
-  width: 55%;
-  left: 23.8%;
-  top: -22.2%;
-  z-index: 1;
+.index-page .splash-screen {
+  background: #040710;
 }
-.portfolio-logo .portfolio-logo-wordmark {
-  width: 100%;
-  left: -.55%;
-  top: 24.9%;
+.index-page .splash-tron-overlay {
+  width: min(88vw, 920px);
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+  padding: 0;
 }
-@keyframes portfolio-logo-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .portfolio-logo { animation: none; }
+@media (max-width: 639px) {
+  .portfolio-logo { width: min(64vw, 245px); }
 }
