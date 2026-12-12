@@ -138,17 +138,17 @@
       }
 
       // Skip the intro if playback is blocked or the connection stalls.
-      const timeout = setTimeout(dismiss, 1500);
+      let timeout = setTimeout(dismiss, 1500);
       function dismiss() {
         clearTimeout(timeout);
         splash.remove();
       }
       pirate.addEventListener('playing', () => {
         clearTimeout(timeout);
-        splash.classList.add('playing');
+        timeout = setTimeout(dismiss, 5500);
       }, { once: true });
       pirate.addEventListener('error', dismiss);
-      splash.addEventListener('animationend', dismiss);
+      pirate.addEventListener('ended', dismiss);
       pirate.src = 'img/blackbeard-pirate.mp4';
       pirate.play().catch(dismiss);
     })();

@@ -122,11 +122,6 @@ li {
   }
 }
 
-@keyframes splashscreen {
-  0%, 62.5% { opacity: 1; }
-  100% { opacity: 0; visibility: hidden; }
-}
-
 @keyframes textclip {
   to {
     background-position: 200% center;
@@ -499,10 +494,6 @@ body.index-page .header {
   width: min(100vw, 100dvh);
   height: auto;
   object-fit: contain;
-}
-
-.splash-screen.playing {
-  animation: splashscreen 4s ease-in-out forwards;
 }
 
 .animate-text {
