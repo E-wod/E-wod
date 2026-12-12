@@ -19,11 +19,6 @@
   <link rel="icon" href="img/ESD180.ico" sizes="180x180" type="image/x-icon">
   <link rel="icon" href="img/ESD256.ico" sizes="256x256" type="image/x-icon">
   <link rel="preload" href="img/flow-background.svg" as="image">
-  <link rel="preload" href="img/blackbeard-header.webp?v=graphics" as="image">
-  <link rel="preload" href="img/ESD-spaceship-nav-animated.svg" as="image">
-  <link rel="preload" href="img/Portfolio7.jpg" as="image">
-  <link rel="preload" href="img/StormBW.jpg" as="image">
-  <link rel="preload" href="img/facebookphotogood.jpg" as="image">
   <link rel="preload" href="main.js" as="script">
 
   <script defer src="main.js"></script>
@@ -103,6 +98,7 @@
     .home-hero figcaption { color: #aebccc; font-size: .9rem; }
     .home-hero figcaption { margin-top: .65rem; }
     .home-main #gallery-title { width: min(1180px, calc(100% - 2.5rem)); }
+    .splash-screen ~ .home-main .wheels-section { display: none; }
     .home-main .wheels-section { padding-top: .5rem; }
     @media (prefers-reduced-motion: reduce) {
       .splash-screen { display: none; }
@@ -142,24 +138,26 @@
       function dismiss() {
         clearTimeout(timeout);
         splash.remove();
+        document.dispatchEvent(new Event('splashcomplete'));
       }
       pirate.addEventListener('playing', () => clearTimeout(timeout));
       pirate.addEventListener('waiting', () => {
-        clearTimeout(timeout);
-        timeout = setTimeout(dismiss, 2500);
+        if (pirate.currentTime > 0) {
+          clearTimeout(timeout);
+          timeout = setTimeout(dismiss, 500);
+        }
       });
       pirate.addEventListener('error', dismiss);
       // The video finishes on black. Reveal the page only after the full laugh.
       pirate.addEventListener('ended', () => {
         clearTimeout(timeout);
-        pirate.remove();
         const reveal = splash.animate(
           [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 1667, fill: 'forwards' }
+          { duration: 875, fill: 'forwards' }
         );
         reveal.finished.then(dismiss, dismiss);
       });
-      pirate.src = 'img/blackbeard-pirate.mp4';
+      pirate.src = 'img/blackbeard-pirate.mp4?v=light';
       pirate.play().catch(dismiss);
     })();
   </script>
@@ -169,7 +167,7 @@
   <header class="header">
     <div class="brandCluster">
       <a class="portfolio-logo" href="index.html" aria-label="Blackbeard Graphics home">
-        <img src="img/blackbeard-header.webp?v=graphics" width="600" height="323" alt="Blackbeard Graphics">
+        <img src="img/blackbeard-still.webp" data-animation="img/blackbeard-header.webp?v=graphics" width="600" height="323" alt="Blackbeard Graphics">
       </a>
     </div>
     <div class="beNook navBannerFrame">
@@ -207,7 +205,7 @@
         </div>
       </div>
       <figure>
-        <img src="img/carConcept2.jpg" alt="Purple concept car on a coastal road" fetchpriority="high" decoding="async">
+        <img src="img/carConcept2.jpg" alt="Purple concept car on a coastal road" fetchpriority="low" decoding="async">
         <figcaption>Automotive Concept</figcaption>
       </figure>
     </section>
