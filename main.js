@@ -1,6 +1,18 @@
 document.addEventListener("DOMContentLoaded", () => {
   applyImageReady();
-  startImageWheels();
+  function startPageMotion() {
+    const logo = document.querySelector(".portfolio-logo img[data-animation]");
+    if (logo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      logo.src = logo.dataset.animation;
+    }
+    startImageWheels();
+  }
+
+  if (document.querySelector(".splash-screen")) {
+    document.addEventListener("splashcomplete", startPageMotion, { once: true });
+  } else {
+    startPageMotion();
+  }
   initExternalScrollAnimation();
   initLoopToTopOnBottom();
 });
