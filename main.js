@@ -1,6 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
   applyImageReady();
-  startImageWheels();
+  // Defer gallery cloning and scrolling until the splash has cleared.
+  if (document.querySelector(".splash-screen")) {
+    document.addEventListener("splashcomplete", startImageWheels, { once: true });
+  } else {
+    startImageWheels();
+  }
   initExternalScrollAnimation();
   initLoopToTopOnBottom();
 });
