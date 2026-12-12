@@ -802,7 +802,13 @@ p {
   isolation: isolate;
 }
 
+.picFrame video[data-loop-preview] {
+  aspect-ratio: auto 16 / 9;
+  height: auto;
+}
+
 .wheel-stack {
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   z-index: 25;
   width: 100%;
