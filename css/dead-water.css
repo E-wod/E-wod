@@ -126,9 +126,3 @@ body.services-page {
     display: none;
   }
 }
-.playing .voyage-stage {
-  transition: opacity 400ms ease-in-out;
-}
-.playing.returning .voyage-stage {
-  opacity: 0;
-}

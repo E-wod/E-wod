@@ -99,17 +99,6 @@
       ctx.globalAlpha = (1 - life) * power;
       ctx.fillRect(x, -life * height * 1.5, 1.8 * d + 0.5, 2 + c * 4);
     }
-    for (let i = 0; i < 70; i++) {
-      const y = i * 3;
-      glow(
-        sin(i * 34 + t * 2) * y * 0.16,
-        reflection + y,
-        16 + noise(i, t) * 46,
-        "#ff750a",
-        power * (1 - i / 70) * noise(i, t * 4) * 0.86,
-        0.055,
-      );
-    }
     ctx.restore();
   }
   const sweepSeconds = 3.76;
@@ -168,21 +157,19 @@
     }
     ctx.restore();
   }
-  const camp = [271, 582],
-    reflection = 67,
-    lamp = [255, 229];
+  const camp = [273, 589],
+    lamp = [223, 132];
   const canvas = voyage.querySelector(".voyage-view"),
     ctx = canvas.getContext("2d", { alpha: false });
-  const art = [];
   const atlas = new Image();
   atlas.src = "img/dead-water.webp";
-  const sea = document.createElement("video");
-  sea.muted = true;
-  sea.loop = true;
-  sea.playsInline = true;
-  sea.preload = "auto";
-  sea.src = "img/dead-water.mp4";
-  const water = surface();
+  const film = document.createElement("video");
+  film.muted = true;
+  film.loop = true;
+  film.playsInline = true;
+  film.preload = "auto";
+  film.src = "img/dead-water.mp4";
+
   const mist = surface(480, 125);
   for (let y = 0; y < 125; y++)
     for (let x = 0; x < 480; x++) {
@@ -198,43 +185,11 @@
         ")";
       mist.fillRect(x, y, 1, 1);
     }
-  // Composite the simulated ocean below the fixed ship, island or lighthouse.
-  function ocean(scene, t) {
-    ctx.drawImage(art[scene], 0, 0);
-    const top = [670, 642, 783][scene];
-    const fade = water.createLinearGradient(0, top, 0, top + 76);
-    fade.addColorStop(0, "#0000");
-    fade.addColorStop(1, "#000");
-    water.clearRect(0, 0, W, H);
-    if (sea.readyState < 2) return;
-    water.drawImage(
-      sea,
-      0,
-      43,
-      506,
-      scene === 2 ? 177 : 249,
-      0,
-      top,
-      W,
-      H - top,
-    );
-    water.globalCompositeOperation = "destination-in";
-    water.fillStyle = fade;
-    water.fillRect(0, top, W, H - top);
-    water.globalCompositeOperation = "source-over";
-    if (scene === 1) {
-      const path = water.createLinearGradient(154, 0, 386, 0);
-      path.addColorStop(0, "#0000");
-      path.addColorStop(0.52, "#ff6010dd");
-      path.addColorStop(1, "#0000");
-      water.globalCompositeOperation = "source-atop";
-      water.globalAlpha = 0.28;
-      water.fillStyle = path;
-      water.fillRect(0, top, W, H - top);
-      water.globalAlpha = 1;
-      water.globalCompositeOperation = "source-over";
-    }
-    ctx.drawImage(water.canvas, 0, 0);
+  // Each third of the film contains a complete synchronized scene.
+  function drawScene(scene, t) {
+    const source = film.readyState >= 2 ? film : atlas;
+    ctx.drawImage(source, scene * W, 0, W, H, 0, 0, W, H);
+    const top = [710, 690, 752][scene];
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     ctx.globalAlpha = 0.23;
@@ -266,7 +221,7 @@
       const age = (t * (0.33 + 0.07 * d) + a * 0.19 + 0.44 * b) % 1;
       const life = age / (0.33 + c * 0.35);
       if (life >= 1) continue;
-      const x = 121 + (b - 0.5) * 77 - (43 + 87 * d) * life;
+      const x = 100 + (b - 0.5) * 77 - (43 + 87 * d) * life;
       const y = 611 + 42 * (a - 0.5) - (55 + 128 * c) * 4 * life * (1 - life);
       const size = 0.35 + 0.89 * d;
       ctx.globalAlpha = 0.58 * sin(PI * life) * (1 - life);
@@ -275,18 +230,21 @@
     ctx.restore();
   }
   function sceneLayer(i, t, boost) {
-    ocean(i, t);
+    drawScene(i, t);
     if (i === 0) {
-      crash(t, 383, 715, 102, 77, 8 / 3, 0.49);
-      crash(t + 0.4, 112, 687, 90, 42, 4 / 3, -0.67);
+      crash(t, 375, 725, 102, 77, 8 / 3, 0.49);
+      crash(t + 0.4, 112, 711, 90, 42, 4 / 3, -0.67);
     } else if (i === 1) {
       fire(t, boost);
       ctx.save();
       ctx.globalCompositeOperation = "screen";
-      for (const x of [190, 348])
+      for (const [x, y] of [
+        [167, 243],
+        [374, 232],
+      ])
         glow(
           x,
-          275,
+          y,
           38,
           "#ff2810",
           0.12 + boost * 0.37 + 0.07 * sin(4 * t),
@@ -296,7 +254,7 @@
     } else {
       beam(t);
       windSpray(t);
-      crash(t, 382, 815, 127, 84, 2.5, 0.49);
+      crash(t, 312, 753, 127, 84, 2.5, 0.49);
     }
     const shade = ctx.createLinearGradient(0, 773, 0, 1024);
     shade.addColorStop(0, "#01081500");
@@ -360,11 +318,6 @@
 
   async function start() {
     await atlas.decode();
-    for (const x of [1, 513, 1026]) {
-      const plate = surface();
-      plate.drawImage(atlas, x, 0, W, H, 0, 0, W, H);
-      art.push(plate.canvas);
-    }
     const cue = voyage.querySelector(".voyage-cue");
     const backdrop = voyage.querySelector(".voyage-backdrop");
     const background = backdrop.getContext("2d");
@@ -372,8 +325,7 @@
     let last = 0,
       boost = 0,
       previous = 0,
-      request,
-      endTime;
+      request;
     let startedAt = null;
 
     function paint(progress, seconds) {
@@ -382,15 +334,22 @@
         background.drawImage(canvas, 0, 0, backdrop.width, backdrop.height);
     }
 
-    function cancelReturn() {
-      endTime = null;
-      voyage.classList.remove("returning");
+    function onScroll() {
+      if (!voyage.classList.contains("playing")) return;
+      const distance = document.documentElement.scrollHeight - innerHeight;
+      if (distance > 0 && scrollY >= distance - 1) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        last = boost = 0;
+        paint(0, (performance.now() - startedAt) / 1000);
+      }
+      voyage.classList.toggle("started", scrollY > 0);
     }
 
     function tick(ms) {
       if (ms - previous >= 15) {
         const distance = document.documentElement.scrollHeight - innerHeight;
-        const target = 2 * clamp(scrollY / Math.max(1, distance));
+        // Leave the final stretch of scrolling for the lighthouse.
+        const target = 2 * clamp(scrollY / Math.max(1, distance * 0.77));
         // Limit the speed of the wave even when a flick crosses an entire scene.
         const elapsed = Math.min(64, ms - previous);
         const gap = target - last;
@@ -400,23 +359,6 @@
         );
         const progress =
           Math.abs(gap) < 0.001 ? target : last + Math.sign(gap) * step;
-        if (progress === 0) {
-          last = 0;
-          update();
-          return;
-        }
-        if (progress >= 1.88 && distance > 0 && scrollY >= distance - 2) {
-          endTime ??= ms + sweepSeconds * 1000;
-          if (ms >= endTime) voyage.classList.add("returning");
-          if (ms >= endTime + 400) {
-            window.scrollTo({ top: 0, behavior: "instant" });
-            last = 0;
-            update();
-            return;
-          }
-        } else if (endTime != null) {
-          cancelReturn();
-        }
         boost = Math.min(
           1,
           boost * Math.exp(-(ms - previous) / 530) +
@@ -429,29 +371,29 @@
       request = requestAnimationFrame(tick);
     }
 
+    function playFilm() {
+      if (!document.hidden && !reduced.matches && film.paused)
+        film.play().catch(() => {});
+    }
+
     function update() {
-      const enabled = !reduced.matches;
-      voyage.classList.toggle("playing", enabled);
-      if (!enabled || document.hidden || (scrollY <= 0 && last === 0)) {
-        cancelAnimationFrame(request);
-        cancelReturn();
-        sea.pause();
-        startedAt = null;
-        boost = last = previous = 0;
-        voyage.classList.remove("started");
-        if (enabled && !document.hidden) paint(0, 0);
-      } else if (startedAt === null) {
-        startedAt = previous = performance.now();
-        voyage.classList.add("started");
-        sea.play().catch(() => {});
-        request = requestAnimationFrame(tick);
+      voyage.classList.toggle("playing", !reduced.matches);
+      cancelAnimationFrame(request);
+      if (document.hidden || reduced.matches) {
+        film.pause();
+        return;
       }
+      startedAt ??= performance.now();
+      previous = performance.now();
+      onScroll();
+      playFilm();
+      request = requestAnimationFrame(tick);
     }
     cue.addEventListener("click", () =>
-      window.scrollBy({ top: innerHeight * 0.95, behavior: "smooth" }),
+      window.scrollBy({ top: innerHeight * 0.77, behavior: "smooth" }),
     );
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    voyage.addEventListener("pointerdown", playFilm, { passive: true });
     document.addEventListener("visibilitychange", update);
     reduced.addEventListener("change", update);
     update();
