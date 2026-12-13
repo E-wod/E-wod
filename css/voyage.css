@@ -1,0 +1,146 @@
+body.services-page {
+  height: auto;
+  background: #020912;
+  overflow-x: hidden;
+}
+.services-page .header {
+  position: sticky;
+  top: 0;
+  background: #030d16;
+}
+#voyage {
+  color: #fff;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+.sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.stage {
+  position: relative;
+}
+.stage canvas,
+.hint,
+.progress,
+.restart {
+  display: none;
+}
+.scene {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding-bottom: 3rem;
+  text-decoration: none;
+  color: white;
+}
+.scene img {
+  width: min(100%, 500px);
+  max-height: 70vh;
+  object-fit: cover;
+}
+.scene strong {
+  font:
+    italic 900 clamp(1.75rem, min(10vw, 9vh), 6rem)/1.1 Arial,
+    sans-serif;
+  letter-spacing: -0.055em;
+  text-shadow: 0 2px 18px #000;
+}
+.scene span,
+.stage .hint,
+.stage .restart {
+  font:
+    650 clamp(0.63rem, 1.45vw, 0.85rem)/1.5 system-ui,
+    sans-serif;
+  color: #9af9fb;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.scene:hover span,
+.scene:focus-visible span {
+  text-decoration: underline;
+}
+.services-page:has(#voyage.active) .header { position: fixed; left: 0; right: 0; }
+#voyage.active {
+  height: 460svh;
+}
+.active .stage {
+  position: fixed;
+  inset: var(--header-height) 0 0;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.active canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.active .scene {
+  position: absolute;
+  bottom: 12%;
+  width: 100%;
+  padding: 0;
+  transform: translateY(var(--lift, 0));
+}
+.active .scene:not(.finale) img {
+  display: none;
+}
+.active .finale {
+  inset: 0;
+  align-content: center;
+}
+.active .finale img {
+  width: min(76vw, 64vh, 540px);
+  height: auto;
+  max-height: 36vh;
+  max-height: 36dvh;
+  object-fit: contain;
+}
+.active .hint,
+.active .restart:not([hidden]) {
+  display: block;
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  padding: 0.35em;
+}
+.active .progress {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  background: #76f7ff;
+}
+@media (min-aspect-ratio: 1/1) {
+  .active .scene:not(.finale) {
+    left: 5%;
+    bottom: 30%;
+    width: 46%;
+    justify-items: start;
+    text-align: left;
+  }
+  .active .scene strong {
+    font-size: min(6.5vw, 10vh);
+  }
+}
+@media (max-height: 540px) {
+  .services-page .header {
+    min-height: 0;
+  }
+  .services-page .portfolio-logo {
+    width: min(20vw, 32vh);
+  }
+  .active .scene {
+    gap: 0.25rem;
+  }
+  .active .finale img {
+    max-height: 26dvh;
+  }
+}
