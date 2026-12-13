@@ -112,8 +112,9 @@
     }
     ctx.restore();
   }
+  const sweepSeconds = 3.76;
   function beam(t) {
-    const angle = (t * PI) / 1.88,
+    const angle = (t * 2 * PI) / sweepSeconds,
       front = sin(angle),
       side = cos(angle);
     const flash = Math.max(0, front) ** 44;
@@ -170,7 +171,7 @@
   const camp = [271, 582],
     reflection = 67,
     lamp = [255, 229];
-  const canvas = voyage.querySelector("canvas"),
+  const canvas = voyage.querySelector(".voyage-view"),
     ctx = canvas.getContext("2d", { alpha: false });
   const art = [];
   const atlas = new Image();
@@ -351,11 +352,7 @@
     ctx.font = "bold 12px Arial,sans-serif";
     ctx.letterSpacing = "3px";
     ctx.fillStyle = "#ffffffce";
-    ctx.fillText(
-      p < 0.3 ? "SCROLL  ↓" : p > 1.88 ? "BLACKBEARD GRAPHICS" : "",
-      253,
-      992,
-    );
+    ctx.fillText(p > 1.88 ? "BLACKBEARD GRAPHICS" : "", 253, 992);
     ctx.letterSpacing = "0px";
     ctx.fillStyle = "#bbd8dc";
     ctx.fillRect(0, H - 3, (W * p) / 2, 3);
@@ -368,42 +365,80 @@
       plate.drawImage(atlas, x, 0, W, H, 0, 0, W, H);
       art.push(plate.canvas);
     }
+    const cue = voyage.querySelector(".voyage-cue");
+    const backdrop = voyage.querySelector(".voyage-backdrop");
+    const background = backdrop.getContext("2d");
+    const wide = matchMedia("(min-aspect-ratio: 54/100)");
     let last = 0,
       boost = 0,
       previous = 0,
-      request;
+      request,
+      endTime;
+    let startedAt = null;
+
+    function paint(progress, seconds) {
+      render(progress, seconds, boost);
+      if (wide.matches)
+        background.drawImage(canvas, 0, 0, backdrop.width, backdrop.height);
+    }
+
+    function cancelReturn() {
+      endTime = null;
+      voyage.classList.remove("returning");
+    }
+
     function tick(ms) {
       if (ms - previous >= 31) {
-        const bounds = voyage.getBoundingClientRect();
-        const progress =
-          2 * clamp(-bounds.top / Math.max(1, bounds.height - innerHeight));
+        const distance = document.documentElement.scrollHeight - innerHeight;
+        const progress = 2 * clamp(scrollY / Math.max(1, distance));
+        if (distance > 0 && scrollY >= distance - 2) {
+          endTime ??= ms + sweepSeconds * 1000;
+          if (ms >= endTime) voyage.classList.add("returning");
+          if (ms >= endTime + 400) {
+            window.scrollTo({ top: 0, behavior: "instant" });
+            update();
+            return;
+          }
+        } else if (endTime != null) {
+          cancelReturn();
+        }
         boost = Math.min(
           1,
           boost * Math.exp(-(ms - previous) / 530) +
             Math.abs(progress - last) * 6,
         );
-        render(progress, ms / 1000, boost);
+        paint(progress, (ms - startedAt) / 1000);
         previous = ms;
         last = progress;
       }
       request = requestAnimationFrame(tick);
     }
-    function resume() {
-      if (!document.hidden && !reduced.matches) sea.play().catch(() => {});
-    }
+
     function update() {
-      cancelAnimationFrame(request);
-      voyage.classList.toggle("playing", !reduced.matches);
-      if (document.hidden || reduced.matches) {
+      const enabled = !reduced.matches;
+      voyage.classList.toggle("playing", enabled);
+      if (!enabled || document.hidden || scrollY <= 0) {
+        cancelAnimationFrame(request);
+        cancelReturn();
         sea.pause();
-        return;
+        startedAt = null;
+        boost = last = previous = 0;
+        voyage.classList.remove("started");
+        if (enabled && !document.hidden) paint(0, 0);
+      } else if (startedAt === null) {
+        startedAt = performance.now();
+        voyage.classList.add("started");
+        sea.play().catch(() => {});
+        request = requestAnimationFrame(tick);
       }
-      resume();
-      request = requestAnimationFrame(tick);
     }
+    cue.addEventListener("click", () =>
+      window.scrollBy({ top: innerHeight * 0.45, behavior: "smooth" }),
+    );
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     document.addEventListener("visibilitychange", update);
     reduced.addEventListener("change", update);
-    voyage.addEventListener("pointerdown", resume, { once: true });
     update();
   }
   start().catch(() => voyage.classList.remove("playing"));
