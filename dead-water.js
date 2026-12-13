@@ -211,24 +211,6 @@
     "CHARACTERS   /   ENVIRONMENTS",
     "MOTION GRAPHICS   /   EDITING",
   ];
-  function windSpray(t) {
-    ctx.save();
-    ctx.fillStyle = "#e3f3ff";
-    ctx.beginPath();
-    ctx.rect(0, 395, 169, 295);
-    ctx.clip();
-    for (const [a, b, c, d] of particles) {
-      const age = (t * (0.33 + 0.07 * d) + a * 0.19 + 0.44 * b) % 1;
-      const life = age / (0.33 + c * 0.35);
-      if (life >= 1) continue;
-      const x = 100 + (b - 0.5) * 77 - (43 + 87 * d) * life;
-      const y = 611 + 42 * (a - 0.5) - (55 + 128 * c) * 4 * life * (1 - life);
-      const size = 0.35 + 0.89 * d;
-      ctx.globalAlpha = 0.58 * sin(PI * life) * (1 - life);
-      ctx.fillRect(x, y, size, size * (1 + 0.75 * Math.abs(1 - 2 * life)));
-    }
-    ctx.restore();
-  }
   function sceneLayer(i, t, boost) {
     drawScene(i, t);
     if (i === 0) {
@@ -253,8 +235,6 @@
       ctx.restore();
     } else {
       beam(t);
-      windSpray(t);
-      crash(t, 312, 753, 127, 84, 2.5, 0.49);
     }
     const shade = ctx.createLinearGradient(0, 773, 0, 1024);
     shade.addColorStop(0, "#01081500");
