@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="preload" href="img/blackbeard-header.webp?v=480" as="image">
-  <link rel="preload" href="img/dead-water.webp" as="image">
+  <link rel="preload" href="img/black-tide.jpg" as="image">
   <link rel="preload" href="main.js" as="script">
 
   <link rel="stylesheet" href="css/dead-water.css">
@@ -46,8 +46,10 @@
 
   <main id="voyage" aria-label="Services">
     <div class="voyage-stage">
-      <button class="voyage-cue" type="button">Scroll down</button>
-      <canvas class="voyage-view" width="506" height="1024" aria-hidden="true"></canvas>
+      <button class="voyage-cue" type="button">Scroll to begin</button>
+      <video class="voyage-view" muted playsinline preload="none" poster="img/black-tide.jpg"
+             aria-label="A pirate ship approaches through a storm. A captain watches as lightning reveals a skull-shaped island. Through its cavern a lighthouse sweeps the sea."></video>
+      <div class="voyage-progress" aria-hidden="true"></div>
       <div class="voyage-stills">
         <a href="graphics.html">Graphic Design</a>
         <a href="3-d-modeling.html">3D Modeling</a>
