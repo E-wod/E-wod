@@ -34,8 +34,8 @@ body.services-page {
   background-position: right;
 }
 #voyage.playing {
-  height: 440vh;
-  height: 440svh;
+  height: 300vh;
+  height: 300svh;
 }
 .playing .voyage-stage {
   position: sticky;

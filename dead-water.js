@@ -388,14 +388,29 @@
     }
 
     function tick(ms) {
-      if (ms - previous >= 31) {
+      if (ms - previous >= 15) {
         const distance = document.documentElement.scrollHeight - innerHeight;
-        const progress = 2 * clamp(scrollY / Math.max(1, distance));
-        if (distance > 0 && scrollY >= distance - 2) {
+        const target = 2 * clamp(scrollY / Math.max(1, distance));
+        // Limit the speed of the wave even when a flick crosses an entire scene.
+        const elapsed = Math.min(64, ms - previous);
+        const gap = target - last;
+        const step = Math.min(
+          elapsed / 1450,
+          Math.abs(gap) * (1 - Math.exp(-elapsed / 175)),
+        );
+        const progress =
+          Math.abs(gap) < 0.001 ? target : last + Math.sign(gap) * step;
+        if (progress === 0) {
+          last = 0;
+          update();
+          return;
+        }
+        if (progress >= 1.88 && distance > 0 && scrollY >= distance - 2) {
           endTime ??= ms + sweepSeconds * 1000;
           if (ms >= endTime) voyage.classList.add("returning");
           if (ms >= endTime + 400) {
             window.scrollTo({ top: 0, behavior: "instant" });
+            last = 0;
             update();
             return;
           }
@@ -417,7 +432,7 @@
     function update() {
       const enabled = !reduced.matches;
       voyage.classList.toggle("playing", enabled);
-      if (!enabled || document.hidden || scrollY <= 0) {
+      if (!enabled || document.hidden || (scrollY <= 0 && last === 0)) {
         cancelAnimationFrame(request);
         cancelReturn();
         sea.pause();
@@ -426,14 +441,14 @@
         voyage.classList.remove("started");
         if (enabled && !document.hidden) paint(0, 0);
       } else if (startedAt === null) {
-        startedAt = performance.now();
+        startedAt = previous = performance.now();
         voyage.classList.add("started");
         sea.play().catch(() => {});
         request = requestAnimationFrame(tick);
       }
     }
     cue.addEventListener("click", () =>
-      window.scrollBy({ top: innerHeight * 0.45, behavior: "smooth" }),
+      window.scrollBy({ top: innerHeight * 0.95, behavior: "smooth" }),
     );
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
