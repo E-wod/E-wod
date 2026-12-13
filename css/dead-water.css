@@ -126,3 +126,12 @@ body.services-page {
     display: none;
   }
 }
+
+.voyage-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  opacity: 0;
+  background: #000;
+  pointer-events: none;
+}

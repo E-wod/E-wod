@@ -158,7 +158,7 @@
     ctx.restore();
   }
   const camp = [273, 589],
-    lamp = [223, 132];
+    lamp = [244, 162];
   const canvas = voyage.querySelector(".voyage-view"),
     ctx = canvas.getContext("2d", { alpha: false });
   const atlas = new Image();
@@ -211,7 +211,53 @@
     "CHARACTERS   /   ENVIRONMENTS",
     "MOTION GRAPHICS   /   EDITING",
   ];
-  function sceneLayer(i, t, boost) {
+  const endProgress = 2.52;
+  function caption(i, progress, seconds) {
+    const local = progress - i;
+    const enter = i === 0 ? seconds / 0.8 : (local + 0.54) / 0.37;
+    const leave = i === 2 ? (local - 0.3) / 0.21 : (local - 0.11) / 0.3;
+    const title = titles[i].toUpperCase();
+    ctx.save();
+    ctx.font = "bold 43px Georgia,serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "white";
+    const widths = Array.from(title, (letter) => ctx.measureText(letter).width);
+    const length = widths.reduce((sum, w) => sum + w, 0);
+    ctx.translate(W / 2, 909);
+    ctx.scale(Math.min(1, 462 / length), 1);
+    let x = -length / 2;
+    for (let j = 0; j < title.length; j++) {
+      const delay = (0.51 * j) / (title.length - 1);
+      const show = smooth((enter - delay) / 0.49);
+      const hide = smooth((leave - delay) / 0.49);
+      ctx.globalAlpha = show * (1 - hide);
+      ctx.fillText(title[j], x, 12 * (1 - show) - 10 * hide);
+      x += widths[j];
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha =
+      smooth((enter - 0.44) / 0.56) * (1 - smooth(leave / 0.65));
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b2cacc";
+    ctx.font = "bold 13px Arial,sans-serif";
+    ctx.letterSpacing = "2px";
+    ctx.fillText(tags[i], W / 2, 936, 465);
+    ctx.restore();
+  }
+
+  function sceneLayer(i, t, boost, progress, seconds) {
+    ctx.save();
+    if (i > 0) {
+      const remaining =
+        1 -
+        smooth(i === 1 ? (progress - 0.52) / 0.91 : (progress - 1.55) / 0.94);
+      const scale = 1 + remaining * (i === 1 ? 0.26 : 0.24);
+      ctx.translate(W / 2, H / 2);
+      if (i === 2) ctx.rotate(-0.096 * remaining);
+      ctx.scale(scale, scale);
+      ctx.translate(-W / 2, -H / 2);
+    }
     drawScene(i, t);
     if (i === 0) {
       crash(t, 375, 725, 102, 77, 8 / 3, 0.49);
@@ -236,23 +282,16 @@
     } else {
       beam(t);
     }
+    ctx.restore();
     const shade = ctx.createLinearGradient(0, 773, 0, 1024);
     shade.addColorStop(0, "#01081500");
     shade.addColorStop(0.6, "#000611ae");
     shade.addColorStop(1, "#000914ed");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 773, W, 251);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "white";
-    ctx.font = "bold 43px Georgia,serif";
-    ctx.fillText(titles[i].toUpperCase(), 253, 909, 462);
-    ctx.fillStyle = "#b2cacc";
-    ctx.font = "bold 13px Arial,sans-serif";
-    ctx.letterSpacing = "2px";
-    ctx.fillText(tags[i], 253, 936, 465);
-    ctx.letterSpacing = "0px";
+    caption(i, progress, seconds);
   }
-  function render(p, t, boost) {
+  function render(p, t, boost, seconds) {
     for (let i = 0; i < 3; i++) {
       const fraction = i ? smooth((p - i + 0.69) / 0.57) : 1;
       if (!fraction || p > i + 0.88) continue;
@@ -283,17 +322,20 @@
         ctx.shadowBlur = 0;
         ctx.clip();
       }
-      sceneLayer(i, t, boost);
+      sceneLayer(i, t, boost, p, seconds);
       ctx.restore();
     }
     ctx.textAlign = "center";
     ctx.font = "bold 12px Arial,sans-serif";
     ctx.letterSpacing = "3px";
     ctx.fillStyle = "#ffffffce";
-    ctx.fillText(p > 1.88 ? "BLACKBEARD GRAPHICS" : "", 253, 992);
+    ctx.globalAlpha =
+      smooth((p - 1.85) / 0.23) * (1 - smooth((p - 2.28) / 0.2));
+    ctx.fillText("BLACKBEARD GRAPHICS", 253, 992);
+    ctx.globalAlpha = 1;
     ctx.letterSpacing = "0px";
     ctx.fillStyle = "#bbd8dc";
-    ctx.fillRect(0, H - 3, (W * p) / 2, 3);
+    ctx.fillRect(0, H - 3, (W * p) / endProgress, 3);
   }
 
   async function start() {
@@ -307,21 +349,45 @@
       previous = 0,
       request;
     let startedAt = null;
+    let introAt = performance.now();
+    let restarting = false;
+    const curtain = document.createElement("div");
+    curtain.className = "voyage-curtain";
+    curtain.setAttribute("aria-hidden", "true");
+    document.body.append(curtain);
 
     function paint(progress, seconds) {
-      render(progress, seconds, boost);
+      render(progress, seconds, boost, (performance.now() - introAt) / 1000);
       if (wide.matches)
         background.drawImage(canvas, 0, 0, backdrop.width, backdrop.height);
     }
 
-    function onScroll() {
-      if (!voyage.classList.contains("playing")) return;
-      const distance = document.documentElement.scrollHeight - innerHeight;
-      if (distance > 0 && scrollY >= distance - 1) {
+    async function restart() {
+      restarting = true;
+      const fade = curtain.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 520,
+        easing: "ease-in-out",
+        fill: "forwards",
+      });
+      await fade.finished;
+      if (!reduced.matches) {
         window.scrollTo({ top: 0, behavior: "instant" });
         last = boost = 0;
-        paint(0, (performance.now() - startedAt) / 1000);
+        introAt = performance.now();
+        voyage.classList.remove("started");
+        paint(0, (introAt - startedAt) / 1000);
       }
+      fade.cancel();
+      if (!reduced.matches) {
+        await curtain.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 740,
+          easing: "ease-out",
+        }).finished;
+      }
+      restarting = false;
+    }
+
+    function onScroll() {
       voyage.classList.toggle("started", scrollY > 0);
     }
 
@@ -329,7 +395,10 @@
       if (ms - previous >= 15) {
         const distance = document.documentElement.scrollHeight - innerHeight;
         // Leave the final stretch of scrolling for the lighthouse.
-        const target = 2 * clamp(scrollY / Math.max(1, distance * 0.77));
+        const atBottom = distance > 0 && scrollY >= distance - 1;
+        const target = atBottom
+          ? endProgress
+          : endProgress * clamp(scrollY / Math.max(1, distance));
         // Limit the speed of the wave even when a flick crosses an entire scene.
         const elapsed = Math.min(64, ms - previous);
         const gap = target - last;
@@ -347,6 +416,7 @@
         paint(progress, (ms - startedAt) / 1000);
         previous = ms;
         last = progress;
+        if (atBottom && progress >= 2.31 && !restarting) restart();
       }
       request = requestAnimationFrame(tick);
     }
@@ -370,7 +440,7 @@
       request = requestAnimationFrame(tick);
     }
     cue.addEventListener("click", () =>
-      window.scrollBy({ top: innerHeight * 0.77, behavior: "smooth" }),
+      window.scrollBy({ top: innerHeight * 0.79, behavior: "smooth" }),
     );
     window.addEventListener("scroll", onScroll, { passive: true });
     voyage.addEventListener("pointerdown", playFilm, { passive: true });
