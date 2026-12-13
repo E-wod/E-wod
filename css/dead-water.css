@@ -1,0 +1,128 @@
+body.services-page {
+  overflow-x: clip;
+  background: #04080c;
+}
+.services-page .header {
+  position: relative;
+}
+#voyage {
+  background: radial-gradient(ellipse, #152228, #020306);
+}
+.voyage-cue,
+.voyage-stage canvas {
+  display: none;
+}
+.voyage-stills a {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  margin: auto;
+  width: min(100%, 44vh);
+  aspect-ratio: 1 / 2;
+  padding-bottom: 12vh;
+  color: white;
+  font:
+    bold clamp(1rem, 5vw, 2rem) Georgia,
+    serif;
+  text-shadow: 0 2px 6px #000;
+  background: url("../img/dead-water.webp") left center / 300% 100% no-repeat;
+}
+.voyage-stills a:nth-child(2) {
+  background-position: center;
+}
+.voyage-stills a:last-child {
+  background-position: right;
+}
+#voyage.playing {
+  height: 300vh;
+  height: 300svh;
+}
+.playing .voyage-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #152228, #020306);
+}
+.playing .voyage-view {
+  position: relative;
+  display: block;
+  width: min(100%, 54vh);
+  width: min(100%, 54dvh);
+  height: 100vh;
+  height: 100dvh;
+  box-shadow: 0 0 80px #000b;
+}
+.playing .voyage-stills {
+  display: none;
+}
+.services-page:has(#voyage.playing) .header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(#02060ac9, #02060a55 78%, transparent);
+}
+.playing .voyage-backdrop {
+  display: block;
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.46);
+}
+.playing .voyage-cue {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  bottom: max(0.5%, env(safe-area-inset-bottom));
+  padding: 4px 24px 9px;
+  border: 0;
+  background: transparent;
+  color: white;
+  font:
+    700 clamp(10px, 1.4vh, 14px) system-ui,
+    sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-shadow: 0 1px 5px #000;
+  transition: opacity 250ms;
+}
+.voyage-cue::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid #b6efff;
+  border-width: 0 2px 2px 0;
+  animation: prompt-scroll 1.6s ease-in-out infinite;
+}
+@keyframes prompt-scroll {
+  0%,
+  100% {
+    transform: translateY(-2px) rotate(45deg);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(4px) rotate(45deg);
+    opacity: 1;
+  }
+}
+.playing.started .voyage-cue {
+  visibility: hidden;
+  opacity: 0;
+}
+@media (max-height: 580px) {
+  .playing .voyage-cue {
+    bottom: 10%;
+    right: 2%;
+  }
+}
+@media (max-aspect-ratio: 54/100) {
+  .playing .voyage-backdrop {
+    display: none;
+  }
+}
