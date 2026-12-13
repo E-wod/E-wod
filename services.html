@@ -14,16 +14,16 @@
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="img/blackbeard-header.webp?v=480" as="image">
-  <link rel="preload" href="img/fortTaber1.jpg" as="image">
+  <link rel="preload" href="img/dead-water.webp" as="image">
   <link rel="preload" href="main.js" as="script">
 
+  <link rel="stylesheet" href="css/dead-water.css">
   <script defer src="main.js"></script>
+  <script defer src="dead-water.js"></script>
 
 </head>
 <body class="services-page">
-  <div class="wallPaper" aria-hidden="true"></div>
   <header class="header">
 	<div class="brandCluster">
       <a class="portfolio-logo" href="index.html" aria-label="Blackbeard Graphics home">
@@ -44,87 +44,15 @@
 	</div>
   </header>
 
-  <main class="landingContent">
-    <section class="external-scroll-animation">
-
-      <section class="external-panel-start">
-        <div class="fixed">
-          <img src="img/fortTaber1.jpg" alt="" loading="eager" fetchpriority="high" decoding="sync" class="hero-img loaded">
-          <div class="content">
-            <h3 class="animate-text">Concept to Design.</h3>
-            <p>Bringing vision to validity</p>
-          </div>
-        </div>
-      </section>
-
-      <section>
-
-        <article>
-          <div class="fixed">
-            <img src="img/AzulaAikidoPose.jpg" alt="" loading="eager" decoding="async">
-          </div>
-
-          <div class="static">
-            <div class="content">
-              <div class="text-wrap">
-                <div class="loud-wrap">
-                  <h2>Developing an audience</h2>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article>
-          <div class="fixed"></div>
-
-          <div class="static">
-            <div class="content">
-              <h3 class="animate-text">
-                Aesthetics<br>
-                Tailored to your needs.
-              </h3>
-            </div>
-          </div>
-        </article>
-
-        <article>
-          <div class="fixed">
-            <img src="img/WerewolfRender2.jpg" alt="" loading="eager" decoding="async">
-          </div>
-
-          <div class="static">
-            <div class="content article-three-content">
-              <h3 class="animate-text article-three-title">Hire a knowledgable artist</h3>
-
-              <div class="chat-container">
-                <div class="text-blocks">
-                  <p>Photography</p>
-                  <p>Videography</p>
-                  <p>Branding</p>
-                  <p>Website Design</p>
-                  <p>3D Modeling</p>
-                </div>
-              </div>
-
-              <div class="filler">
-                <p class="animate-text">Delivering Results</p>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article>
-          <div class="fixed">
-            <img src="https://fastly.picsum.photos/id/681/1920/1080.jpg?hmac=qyb0NfTEkQw9QdsIYQbV0GhAEyKiPcAfetmIF_e8Kik" alt="">
-            <div class="content">
-              <h3 class="animate-text">Changing your look.<br>...is your next best move</h3>
-            </div>
-          </div>
-        </article>
-
-      </section>
-    </section>
+  <main id="voyage" aria-label="Services">
+    <div class="voyage-stage">
+      <canvas width="506" height="1024" aria-hidden="true"></canvas>
+      <div class="voyage-stills">
+        <a href="graphics.html">Graphic Design</a>
+        <a href="3-d-modeling.html">3D Modeling</a>
+        <a href="animation-video.html">Animation &amp; Video</a>
+      </div>
+    </div>
   </main>
 </body>
 </html>

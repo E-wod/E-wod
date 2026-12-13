@@ -1,0 +1,59 @@
+body.services-page {
+  overflow-x: clip;
+  background: #04080c;
+}
+.services-page .header {
+  position: relative;
+}
+#voyage {
+  background: radial-gradient(ellipse, #152228, #020306);
+}
+.voyage-stage canvas {
+  display: none;
+}
+.voyage-stills a {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  margin: auto;
+  width: min(100%, 44vh);
+  aspect-ratio: 1 / 2;
+  padding-bottom: 12vh;
+  color: white;
+  font:
+    bold clamp(1rem, 5vw, 2rem) Georgia,
+    serif;
+  text-shadow: 0 2px 6px #000;
+  background: url("../img/dead-water.webp") left center / 300% 100% no-repeat;
+}
+.voyage-stills a:nth-child(2) {
+  background-position: center;
+}
+.voyage-stills a:last-child {
+  background-position: right;
+}
+#voyage.playing {
+  height: 440vh;
+  height: 440svh;
+}
+.playing .voyage-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #152228, #020306);
+}
+.playing canvas {
+  display: block;
+  width: min(100%, 54vh);
+  width: min(100%, 54dvh);
+  height: min(100vh, 211vw);
+  height: min(100dvh, 211vw);
+  box-shadow: 0 0 80px #000b;
+}
+.playing .voyage-stills {
+  display: none;
+}
