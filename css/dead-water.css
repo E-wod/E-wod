@@ -13,7 +13,7 @@ body.index-page {
   background: #04080c;
 }
 .services-page .header,
-.index-page .header {
+body.index-page .header {
   position: relative;
 }
 #voyage {
@@ -39,26 +39,24 @@ body.index-page {
     bold clamp(1rem, 5vw, 2rem) Georgia,
     serif;
   text-shadow: 0 2px 6px #000;
-  background: linear-gradient(transparent 60%, #02080dc9), var(--still) center / cover;
+  background: linear-gradient(transparent 60%, #02080dc9), var(--still) var(--focus) center / cover;
 }
-.voyage-stills a:nth-child(1) {
-  --still: url("../img/black-tide.jpg");
+/* Keep each subject in frame when a narrow viewport crops the sides. */
+.voyage-view:nth-of-type(1), .voyage-stills a:nth-child(1), .voyage-stage {
+  --focus: 71%;
+  --still: url("../img/voyage-ship.webp");
 }
-.voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp");
-  background-position: 50% 17%;
+.voyage-view:nth-of-type(2), .voyage-stills a:nth-child(2) {
+  --focus: 67%;
+  --still: url("../img/voyage-captain.webp");
 }
-@media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
-  .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp");
-    background-position: 50% 36%;
-  }
+.voyage-view:nth-of-type(3), .voyage-stills a:nth-child(3) {
+  --focus: 91%;
+  --still: url("../img/voyage-island.webp");
 }
-.voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp");
-}
-.voyage-stills a:nth-child(4) {
-  --still: url("../img/beacon.webp");
+.voyage-view:nth-of-type(4), .voyage-stills a:nth-child(4) {
+  --focus: 62%;
+  --still: url("../img/voyage-lighthouse.webp");
 }
 #voyage.playing {
   height: calc(100vh + var(--travel));
@@ -72,10 +70,11 @@ body.index-page {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #04080c url("../img/black-tide.jpg") 50% 51% / cover;
+  background: #04080c var(--still) var(--focus) center / cover no-repeat;
 }
 .playing .voyage-view {
   object-fit: cover;
+  object-position: var(--focus) center;
   opacity: 0;
   pointer-events: none;
   display: block;
@@ -83,6 +82,19 @@ body.index-page {
   height: 100%;
   position: absolute;
   inset: 0;
+}
+/* Keep the mast and lantern visible on ultrawide displays. */
+@media (min-aspect-ratio: 19/10) {
+  .playing .voyage-view {
+    object-fit: contain;
+    object-position: center;
+    background: #04080c;
+  }
+  .playing .voyage-stage, .voyage-stills a {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
 }
 .index-page .index-outreach {
   position: absolute;
@@ -237,6 +249,10 @@ body.index-page {
   visibility: visible;
 }
 .index-page:not(:has(#voyage.playing)) .index-outreach {
+  position: static;
+  isolation: isolate;
+  margin-inline: auto;
+  padding-block: 2rem;
   opacity: 1;
 }
 .index-page:not(:has(#voyage.playing)) .index-outreach-card {

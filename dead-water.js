@@ -6,7 +6,6 @@
   const outreach = voyage.querySelector(".index-outreach");
   const sceneNotes = Array.from(voyage.querySelectorAll(".index-scene-note"));
   const isIndex = document.body.classList.contains("index-page");
-  const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const travel = Math.min(7200, Math.max(3200, innerHeight * 6));
@@ -55,27 +54,8 @@
     requestAnimationFrame(draw);
   }
 
-  // Each shot has its own horizon and framing. Hold the island wide throughout.
-  const cameras = [
-    { x: 0.50, y: 0.46, start: 1, end: 1.018 },
-    { x: 0.50, y: 0.17, start: 1, end: 1 },
-    { x: 0.50, y: 0.51, start: 1, end: 1 },
-    { x: 0.46, y: 0.43, start: 1.04, end: 1 }
-  ];
-
-  function frameShot(index, amount) {
-    const shot = shots[index];
-    const camera = cameras[index];
-    const zoom = camera.start + (camera.end - camera.start) * amount;
-    const focusY = phone.matches && shot.dataset.phoneSrc ? 0.36 : camera.y;
-    shot.style.objectPosition = camera.x * 100 + "% " + focusY * 100 + "%";
-    shot.style.transformOrigin = shot.style.objectPosition;
-    shot.style.transform = "scale(" + zoom + ")";
-  }
-
   // The new shot rises from the bottom. Use the same edge for the reveal and rim.
-  function waveMask(index, progress, now) {
-    const camera = cameras[index];
+  function waveMask(progress, now) {
     const phase = now / 850;
     const amplitude = Math.min(0.065, 0.09 * innerWidth / innerHeight);
     const rim = 160 / innerHeight;
@@ -88,10 +68,7 @@
         + Math.sin(x * 15 - phase * 1.4) * 0.25
         + Math.sin(x * 29 + phase * 2) * 0.09;
       const y = 1 - progress + amplitude * wave * Math.sin(Math.PI * progress);
-      // Undo the incoming camera zoom so the rim stays on the cut.
-      const localY = camera.y + (y - camera.y) / camera.start;
-      const localX = camera.x + (x - camera.x) / camera.start;
-      edge.push(localX * 100 + "% " + localY * 100 + "%");
+      edge.push(x * 100 + "% " + y * 100 + "%");
       upper.push(x * 100 + "% " + (y * 100 - rim) + "%");
       lower.push(x * 100 + "% " + y * 100 + "%");
     }
@@ -101,14 +78,9 @@
 
   function load(index) {
     const shot = shots[index];
-    if (!shot) return;
-    const src = phone.matches && shot.dataset.phoneSrc ? shot.dataset.phoneSrc : shot.dataset.src;
-    if (shot.getAttribute("src") !== src) {
-      const time = shot.currentTime;
-      shot.preload = "auto";
-      shot.src = src;
-      if (time > 0) shot.currentTime = time;
-    }
+    if (!shot || shot.hasAttribute("src")) return;
+    shot.preload = "auto";
+    shot.src = shot.dataset.src;
   }
 
   function play(shot) {
@@ -143,8 +115,7 @@
         const incoming = i === index + 1 && transitioning;
         if (i === index || incoming) {
           play(shot);
-          frameShot(i, incoming ? 0 : ease(local));
-          shot.style.clipPath = incoming ? waveMask(i, reveal, now) : "none";
+          shot.style.clipPath = incoming ? waveMask(reveal, now) : "none";
           shot.style.opacity = 1;
         } else {
           shot.style.opacity = 0;
@@ -212,8 +183,7 @@
       shots.forEach((shot, index) => {
         shot.style.clipPath = "none";
         shot.style.opacity = index === 0 ? "1" : "0";
-        if (index === 0) frameShot(0, 0);
-        else if (!shot.paused) shot.pause();
+        if (index !== 0 && !shot.paused) shot.pause();
       });
       crest.hidden = true;
       cue.hidden = true;
@@ -265,7 +235,6 @@
   addEventListener("scroll", readScroll, { passive: true });
   addEventListener("resize", readScroll);
   document.addEventListener("visibilitychange", updateMode);
-  phone.addEventListener("change", schedule);
   reduced.addEventListener("change", updateMode);
   updateMode();
 })();
