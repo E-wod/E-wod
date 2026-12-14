@@ -2,7 +2,12 @@ body.services-page {
   overflow-x: clip;
   background: #04080c;
 }
-.services-page .header {
+body.services-page,
+body.index-page {
+  overflow-x: clip;
+}
+.services-page .header,
+.index-page .header {
   position: relative;
 }
 #voyage {
@@ -76,7 +81,8 @@ body.services-page {
 .playing .voyage-stills {
   display: none;
 }
-.services-page:has(#voyage.playing) .header {
+.services-page:has(#voyage.playing) .header,
+.index-page:has(#voyage.playing) .header {
   position: absolute;
   inset: 0 0 auto;
   background: linear-gradient(#02060ac9, #02060a55 78%, transparent);

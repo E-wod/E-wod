@@ -18,7 +18,9 @@
   <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="main.js" as="script">
 
+  <link rel="stylesheet" href="css/dead-water.css">
   <script defer src="main.js"></script>
+  <script defer src="dead-water.js"></script>
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
@@ -100,7 +102,7 @@
             </a>
           </li>
           <li class="nav-item">
-            <a href="services.html">
+            <a href="#voyage">
               Services
             </a>
           </li>
@@ -121,7 +123,7 @@
         <h1 id="home-title">3D Modeling, Animation &amp; Graphic&nbsp;Design</h1>
         <p class="home-intro">I create characters, automotive concepts, and brand visuals for games, video, and digital campaigns.</p>
         <div class="home-actions">
-          <a href="services.html">View My Work</a>
+          <a href="#voyage">View My Work</a>
           <a href="contact.html">Discuss a Project</a>
         </div>
       </div>
@@ -212,6 +214,22 @@
         </div>
       </div>
     </section>
+  </main>
+  <main id="voyage" aria-label="Services">
+    <div class="voyage-stage">
+      <button class="voyage-cue" type="button" aria-label="Scroll to begin"></button>
+      <video class="voyage-view" data-src="video/ship.mp4" muted loop playsinline preload="none" aria-label="A black-sailed pirate ship riding storm swells"></video>
+      <video class="voyage-view" data-src="video/captain.mp4" data-phone-src="video/captain-wide.mp4" muted loop playsinline preload="none" aria-label="A weathered, grey-bearded captain bracing at the helm in the rain"></video>
+      <video class="voyage-view" data-src="video/island.mp4" muted loop playsinline preload="none" aria-label="Waves crashing beneath a skull-shaped island"></video>
+      <video class="voyage-view" data-src="video/beacon.mp4" muted loop playsinline preload="none" aria-label="A lighthouse sweeping the rocks beneath a lightning strike"></video>
+      <div class="voyage-crest" aria-hidden="true" hidden></div>
+      <div class="voyage-stills">
+        <a href="graphics.html">Graphic Design</a>
+        <a href="photo.html">Photography</a>
+        <a href="3-d-modeling.html">3D Modeling</a>
+        <a href="animation-video.html">Animation &amp; Video</a>
+      </div>
+    </div>
   </main>
   <div class="hold-photo-preview" aria-hidden="true" hidden><img alt=""></div>
   <script>
