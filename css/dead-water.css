@@ -29,24 +29,19 @@ body.services-page {
     bold clamp(1rem, 5vw, 2rem) Georgia,
     serif;
   text-shadow: 0 2px 6px #000;
+  background: linear-gradient(transparent 60%, #02080dc9), var(--still) center / cover;
 }
-.voyage-stills a::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: max(100%, 150vh);
-  width: max(100%, 150dvh);
-  aspect-ratio: 3/2;
-  background: url("../img/dead-water.webp") center top / 100% 300% no-repeat;
+.voyage-stills a:nth-child(1) {
+  --still: url("../img/black-tide.jpg");
 }
-.voyage-stills a:nth-child(2)::before {
-  background-position: center;
+.voyage-stills a:nth-child(2) {
+  --still: url("../img/captain.webp");
 }
-.voyage-stills a:last-child::before {
-  background-position: center bottom;
+.voyage-stills a:nth-child(3) {
+  --still: url("../img/island.webp");
+}
+.voyage-stills a:nth-child(4) {
+  --still: url("../img/beacon.webp");
 }
 #voyage.playing {
   height: calc(100vh + var(--travel));
@@ -60,7 +55,7 @@ body.services-page {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #04080c url("../img/black-tide.jpg") 65% center / cover;
+  background: #04080c url("../img/black-tide.jpg") 50% 51% / cover;
 }
 .playing .voyage-view {
   object-fit: cover;

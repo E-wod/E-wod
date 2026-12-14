@@ -24,21 +24,20 @@
     requestAnimationFrame(draw);
   }
 
-  // The camera follows scroll. The native video clocks always run forward.
+  // Each shot has its own horizon and framing. Hold the island wide throughout.
+  const cameras = [
+    { x: 0.50, y: 0.51, start: 1, end: 1.035 },
+    { x: 0.54, y: 0.46, start: 1.025, end: 1 },
+    { x: 0.50, y: 0.51, start: 1, end: 1 },
+    { x: 0.46, y: 0.43, start: 1.04, end: 1 }
+  ];
+
   function frameShot(index, amount) {
     const shot = shots[index];
-    const ratio = innerWidth / innerHeight;
-    const wide = ease(clamp((ratio - 0.78) / 0.86));
-    const focusX = [0.565, 0.52, 0.5, 0.635][index];
-    const focusY = [0.54, 0.44, 0.52, 0.46][index];
-    const x = clamp(0.5 + (focusX - 0.5) / Math.max(0.01, 1 - ratio));
-    shot.style.objectPosition = x * 100 + "% " + focusY * 100 + "%";
-
-    // The square masters include extra sky and foreground surf for tall displays.
-    const push = [0.055, 0.09, 0.075, 0.045][index];
-    const dolly = index === 3 ? 1 - amount : amount;
-    const zoom = 1 + wide * push + dolly * (0.035 + 0.04 * wide);
-    shot.style.transformOrigin = focusX * 100 + "% " + focusY * 100 + "%";
+    const camera = cameras[index];
+    const zoom = camera.start + (camera.end - camera.start) * amount;
+    shot.style.objectPosition = camera.x * 100 + "% " + camera.y * 100 + "%";
+    shot.style.transformOrigin = shot.style.objectPosition;
     shot.style.transform = "scale(" + zoom + ")";
   }
 
