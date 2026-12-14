@@ -24,8 +24,8 @@
 
   // Each shot has its own horizon and framing. Hold the island wide throughout.
   const cameras = [
-    { x: 0.50, y: 0.51, start: 1, end: 1.035 },
-    { x: 0.54, y: 0.46, start: 1.025, end: 1 },
+    { x: 0.50, y: 0.46, start: 1, end: 1.018 },
+    { x: 0.565, y: 0.36, start: 1, end: 1.045 },
     { x: 0.50, y: 0.51, start: 1, end: 1 },
     { x: 0.46, y: 0.43, start: 1.04, end: 1 }
   ];
