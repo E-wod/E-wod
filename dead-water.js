@@ -1,117 +1,138 @@
 (() => {
   const voyage = document.getElementById("voyage");
-  const film = voyage.querySelector("video");
+  const shots = Array.from(voyage.querySelectorAll("video"));
   const cue = voyage.querySelector(".voyage-cue");
   const progress = voyage.querySelector(".voyage-progress");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const clamp = value => Math.max(0, Math.min(1, value));
-
-  // Skip the black fades at either end so both resting frames show the scene.
-  const first = 20;
-  const last = 460;
-  const fps = 24;
   const travel = Math.min(7200, Math.max(3200, innerHeight * 6));
   voyage.style.setProperty("--travel", travel + "px");
-  let frame = first;
-  let target = first;
-  let requested = -1;
-  let pending = false;
+
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const ease = value => value * value * (3 - 2 * value);
+  let target = 0;
+  let position = 0;
   let previous = 0;
+  let pending = false;
+  let failed = false;
 
   function schedule() {
-    if (!pending && voyage.classList.contains("playing")) {
-      pending = true;
-      requestAnimationFrame(draw);
+    if (pending || document.hidden || reduced.matches || failed) return;
+    pending = true;
+    requestAnimationFrame(draw);
+  }
+
+  // The camera follows scroll. The native video clocks always run forward.
+  function frameShot(index, amount) {
+    const shot = shots[index];
+    const ratio = innerWidth / innerHeight / (16 / 9);
+    const focusX = [0.62, 0.53, 0.5, 0.67][index];
+    const focusY = [0.5, 0.32, 0.5, 0.31][index];
+    const x = clamp(0.5 + (focusX - 0.5) / Math.max(0.01, 1 - ratio));
+    const y = clamp(0.5 + (focusY - 0.5) / Math.max(0.01, 1 - 1 / ratio));
+    shot.style.objectPosition = x * 100 + "% " + y * 100 + "%";
+    const zoom = [0.16, 0.19, 0.14, 0.24][index];
+    const dolly = index === 3 ? 1 - amount : amount;
+    shot.style.transformOrigin = focusX * 100 + "% " + focusY * 100 + "%";
+    shot.style.transform = "scale(" + (1 + zoom * dolly) + ")";
+  }
+
+  function load(index) {
+    const shot = shots[index];
+    if (shot && !shot.hasAttribute("src")) {
+      shot.preload = "auto";
+      shot.src = shot.dataset.src;
     }
   }
 
-  function updateCue() {
-    const end = target === last && requested === last && !film.seeking;
-    cue.hidden = !end && target > first + 2;
-    if (cue.classList.contains("restart") !== end) {
-      cue.classList.toggle("restart", end);
-      cue.textContent = end ? "Back to top" : "Scroll to begin";
-    }
-  }
-
-  function readScroll() {
-    const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    target = Math.round(first + (last - first) * clamp(scrollY / distance));
-    updateCue();
-    schedule();
+  function play(shot) {
+    if (shot.paused) shot.play().catch(() => {
+      // A touch or key press can unlock inline playback on mobile.
+    });
   }
 
   function draw(now) {
     pending = false;
-    if (!film.readyState || !voyage.classList.contains("playing")) return;
-    const dt = Math.min(50, now - previous);
+    if (document.hidden || reduced.matches || failed) return;
+    const elapsed = Math.min(50, now - previous);
     previous = now;
-    const delta = target - frame;
-    // Limit fast swipes to three times normal speed and ease into the final frame.
-    const step = Math.min(dt * fps * 3 / 1000, Math.abs(delta) * (1 - Math.exp(-dt / 75)));
-    frame = Math.abs(delta) < 0.45 ? target : frame + Math.sign(delta) * step;
-    const next = Math.round(frame);
-    if (!film.seeking && requested !== next) {
-      requested = next;
-      film.currentTime = (next + 0.25) / fps;
+    const gap = target - position;
+    const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
+    position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
+
+    const index = Math.min(shots.length - 1, Math.floor(position));
+    const local = position - index;
+    const blend = ease(clamp((local - 0.72) / 0.28));
+    load(index);
+    if (local > 0.15) load(index + 1);
+    if (index && local < 0.3) load(index - 1);
+
+    // Keep the previous moving image visible while a new clip buffers.
+    if (shots[index].readyState >= 2) {
+      shots.forEach((shot, i) => {
+        const incoming = i === index + 1 && blend > 0 && shot.readyState >= 2;
+        if (i === index || incoming) {
+          play(shot);
+          frameShot(i, incoming ? 0 : ease(local));
+          shot.style.opacity = incoming ? blend : 1;
+        } else {
+          shot.style.opacity = 0;
+          if (!shot.paused) shot.pause();
+        }
+      });
     }
-    if (frame !== target) schedule();
+
+    progress.style.transform = "scaleX(" + position / shots.length + ")";
+    const end = position === shots.length && target === position;
+    cue.hidden = !end && target > 0.02;
+    if (cue.classList.contains("restart") !== end) {
+      cue.classList.toggle("restart", end);
+      cue.textContent = end ? "Back to top" : "Scroll to begin";
+    }
+    if (position !== target) schedule();
   }
 
-  // Track the bow, captain, cave and beacon when the viewport crops the film.
-  function reframe() {
-    const time = film.currentTime;
-    let x = 0.5;
-    let y = 0.5;
-    if (time < 5.25) {
-      x = 0.62 - time * 0.007;
-    } else if (time < 8.92) {
-      x = 0.53;
-      y = 0.34;
-    } else if (time > 13) {
-      x += 0.17 * Math.min(1, (time - 13) / 5);
-      y = 0.33;
-    }
-    const ratio = innerWidth / innerHeight / (16 / 9);
-    const left = clamp(0.5 + (x - 0.5) / Math.max(0.01, 1 - ratio));
-    const top = clamp(0.5 + (y - 0.5) / Math.max(0.01, 1 - 1 / ratio));
-    film.style.objectPosition = left * 100 + "% " + top * 100 + "%";
+  function readScroll() {
+    const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    target = shots.length * clamp(scrollY / distance);
+    schedule();
   }
 
-  film.addEventListener("seeked", () => {
-    reframe();
-    progress.style.transform = "scaleX(" + (requested - first) / (last - first) + ")";
-    updateCue();
-    if (requested !== Math.round(frame)) schedule();
+  function updateMode() {
+    voyage.classList.toggle("playing", !failed && !reduced.matches);
+    if (failed || reduced.matches || document.hidden) {
+      shots.forEach(shot => shot.pause());
+      return;
+    }
+    readScroll();
+  }
+
+  shots.forEach(shot => {
+    shot.addEventListener("loadeddata", schedule);
+    shot.addEventListener("error", () => {
+      failed = true;
+      updateMode();
+    });
   });
-  film.addEventListener("loadedmetadata", schedule);
-  film.addEventListener("error", () => voyage.classList.remove("playing"));
   cue.addEventListener("click", () => {
-    if (target === last) {
-      frame = first;
+    if (position === shots.length) {
+      position = 0;
       scrollTo({ top: 0, behavior: "instant" });
       readScroll();
     } else {
       scrollTo({ top: travel * 0.13, behavior: "smooth" });
     }
   });
-
-  function updateMode() {
-    const active = !reduced.matches && !film.error;
-    voyage.classList.toggle("playing", active);
-    if (!active) return;
-    if (!film.hasAttribute("src")) {
-      film.preload = "auto";
-      film.src = "video/black-tide.mp4";
-    }
-    readScroll();
+  function resume() {
+    if (failed || reduced.matches) return;
+    shots.forEach(shot => {
+      if (Number(shot.style.opacity) > 0) play(shot);
+    });
   }
-
+  addEventListener("pointerdown", resume, { passive: true });
+  addEventListener("keydown", resume);
   addEventListener("scroll", readScroll, { passive: true });
-  addEventListener("resize", () => {
-    reframe();
-    readScroll();
-  });
+  addEventListener("resize", readScroll);
+  document.addEventListener("visibilitychange", updateMode);
   reduced.addEventListener("change", updateMode);
   updateMode();
 })();

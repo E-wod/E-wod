@@ -60,11 +60,11 @@ body.services-page {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(ellipse, #152228, #020306);
+  background: #04080c url("../img/black-tide.jpg") 65% center / cover;
 }
 .playing .voyage-view {
   object-fit: cover;
-  object-position: 65% center;
+  opacity: 0;
   pointer-events: none;
   display: block;
   width: 100%;
