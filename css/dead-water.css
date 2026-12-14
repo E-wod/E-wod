@@ -9,8 +9,7 @@ body.services-page {
   background: radial-gradient(ellipse, #152228, #020306);
 }
 .voyage-cue,
-.voyage-view,
-.voyage-progress {
+.voyage-view {
   display: none;
 }
 .voyage-stills a {
@@ -36,6 +35,13 @@ body.services-page {
 }
 .voyage-stills a:nth-child(2) {
   --still: url("../img/captain.webp");
+  background-position: 50% 17%;
+}
+@media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
+  .voyage-stills a:nth-child(2) {
+    --still: url("../img/captain-wide.webp");
+    background-position: 50% 36%;
+  }
 }
 .voyage-stills a:nth-child(3) {
   --still: url("../img/island.webp");
@@ -116,16 +122,6 @@ body.services-page {
     bottom: 10%;
     right: 2%;
   }
-}
-.playing .voyage-progress {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  background: #99efe9;
-  transform-origin: left;
-  transform: scaleX(0);
 }
 .voyage-cue.restart::after {
   animation: none;
