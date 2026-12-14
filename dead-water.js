@@ -4,6 +4,7 @@
   const cue = voyage.querySelector(".voyage-cue");
   const stage = voyage.querySelector(".voyage-stage");
   const outreach = voyage.querySelector(".index-outreach");
+  const sceneNotes = Array.from(voyage.querySelectorAll(".index-scene-note"));
   const isIndex = document.body.classList.contains("index-page");
   const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
@@ -22,12 +23,31 @@
     outreach.style.setProperty("--index-copy-offset", (18 * (1 - reveal)) + "px");
     outreach.classList.toggle("is-visible", opacity > 0.01);
   }
+  function updateSceneNotes() {
+    if (!isIndex) return;
+    sceneNotes.forEach(note => {
+      const local = position - Number(note.dataset.scene);
+      const reveal = ease(clamp((local - 0.04) / 0.28));
+      const fade = 1 - clamp((local - 0.78) / 0.22);
+      const opacity = reveal * fade;
+      const mask = reveal * fade;
+      const maskEnd = clamp(mask * 1.15);
+      const maskStart = clamp(maskEnd - 0.15);
+      note.style.setProperty("--scene-opacity", String(opacity));
+      note.style.setProperty("--scene-offset", (20 * (1 - reveal) + 16 * (1 - fade)) + "px");
+      note.style.setProperty("--scene-blur", ((1 - reveal) * 14 + (1 - fade) * 8) + "px");
+      note.style.setProperty("--scene-mask-start", (maskStart * 100) + "%");
+      note.style.setProperty("--scene-mask-end", (maskEnd * 100) + "%");
+      note.classList.toggle("is-visible", opacity > 0.01);
+    });
+  }
   let target = 0;
   let position = 0;
   let previous = 0;
   let pending = false;
   let failed = false;
   let restarting = false;
+  let restartTimer = null;
 
   function schedule() {
     if (pending || document.hidden || reduced.matches || failed || restarting) return;
@@ -106,6 +126,7 @@
     const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
     position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
     updateOutreach();
+    updateSceneNotes();
 
     const index = Math.min(shots.length - 1, Math.floor(position));
     const local = position - index;
@@ -133,6 +154,17 @@
     }
 
     const end = position === shots.length && target === position;
+    if (isIndex && end && restartTimer === null) {
+      restartTimer = setTimeout(() => {
+        restartTimer = null;
+        if (!document.hidden && position === shots.length && target === shots.length) {
+          restartIndex();
+        }
+      }, 1500);
+    } else if (!end && restartTimer !== null) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     cue.hidden = !end && target > 0.02;
     if (cue.classList.contains("restart") !== end) {
       cue.classList.toggle("restart", end);
@@ -144,6 +176,10 @@
   function readScroll() {
     const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     target = shots.length * clamp(scrollY / distance);
+    if (target < shots.length && restartTimer !== null) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     schedule();
   }
 
@@ -158,6 +194,10 @@
 
   function restartIndex() {
     if (restarting) return;
+    if (restartTimer !== null) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     restarting = true;
     const duration = reduced.matches ? 0 : 450;
     const fadeOut = stage.animate(
@@ -180,6 +220,7 @@
       cue.classList.remove("restart");
       cue.setAttribute("aria-label", "Scroll to begin");
       updateOutreach();
+      updateSceneNotes();
       scrollTo({ top: 0, behavior: "instant" });
       play(shots[0]);
 
