@@ -2,7 +2,7 @@
   const voyage = document.getElementById("voyage");
   const shots = Array.from(voyage.querySelectorAll("video"));
   const cue = voyage.querySelector(".voyage-cue");
-  const progress = voyage.querySelector(".voyage-progress");
+  const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const travel = Math.min(7200, Math.max(3200, innerHeight * 6));
@@ -25,7 +25,7 @@
   // Each shot has its own horizon and framing. Hold the island wide throughout.
   const cameras = [
     { x: 0.50, y: 0.46, start: 1, end: 1.018 },
-    { x: 0.565, y: 0.36, start: 1, end: 1.045 },
+    { x: 0.50, y: 0.17, start: 1, end: 1 },
     { x: 0.50, y: 0.51, start: 1, end: 1 },
     { x: 0.46, y: 0.43, start: 1.04, end: 1 }
   ];
@@ -34,7 +34,8 @@
     const shot = shots[index];
     const camera = cameras[index];
     const zoom = camera.start + (camera.end - camera.start) * amount;
-    shot.style.objectPosition = camera.x * 100 + "% " + camera.y * 100 + "%";
+    const focusY = phone.matches && shot.dataset.phoneSrc ? 0.36 : camera.y;
+    shot.style.objectPosition = camera.x * 100 + "% " + focusY * 100 + "%";
     shot.style.transformOrigin = shot.style.objectPosition;
     shot.style.transform = "scale(" + zoom + ")";
   }
@@ -67,9 +68,13 @@
 
   function load(index) {
     const shot = shots[index];
-    if (shot && !shot.hasAttribute("src")) {
+    if (!shot) return;
+    const src = phone.matches && shot.dataset.phoneSrc ? shot.dataset.phoneSrc : shot.dataset.src;
+    if (shot.getAttribute("src") !== src) {
+      const time = shot.currentTime;
       shot.preload = "auto";
-      shot.src = shot.dataset.src;
+      shot.src = src;
+      if (time > 0) shot.currentTime = time;
     }
   }
 
@@ -113,7 +118,6 @@
       });
     }
 
-    progress.style.transform = "scaleX(" + position / shots.length + ")";
     const end = position === shots.length && target === position;
     cue.hidden = !end && target > 0.02;
     if (cue.classList.contains("restart") !== end) {
@@ -165,6 +169,7 @@
   addEventListener("scroll", readScroll, { passive: true });
   addEventListener("resize", readScroll);
   document.addEventListener("visibilitychange", updateMode);
+  phone.addEventListener("change", schedule);
   reduced.addEventListener("change", updateMode);
   updateMode();
 })();
