@@ -2,6 +2,9 @@
   const voyage = document.getElementById("voyage");
   const shots = Array.from(voyage.querySelectorAll("video"));
   const cue = voyage.querySelector(".voyage-cue");
+  const stage = voyage.querySelector(".voyage-stage");
+  const outreach = voyage.querySelector(".index-outreach");
+  const isIndex = document.body.classList.contains("index-page");
   const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -10,14 +13,24 @@
 
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => value * value * (3 - 2 * value);
+  function updateOutreach() {
+    if (!outreach) return;
+    const reveal = clamp(position / 0.35);
+    const fade = 1 - clamp((position - 0.85) / 0.55);
+    const opacity = reveal * fade;
+    outreach.style.setProperty("--index-copy-opacity", String(opacity));
+    outreach.style.setProperty("--index-copy-offset", (18 * (1 - reveal)) + "px");
+    outreach.classList.toggle("is-visible", opacity > 0.01);
+  }
   let target = 0;
   let position = 0;
   let previous = 0;
   let pending = false;
   let failed = false;
+  let restarting = false;
 
   function schedule() {
-    if (pending || document.hidden || reduced.matches || failed) return;
+    if (pending || document.hidden || reduced.matches || failed || restarting) return;
     pending = true;
     requestAnimationFrame(draw);
   }
@@ -86,12 +99,13 @@
 
   function draw(now) {
     pending = false;
-    if (document.hidden || reduced.matches || failed) return;
+    if (document.hidden || reduced.matches || failed || restarting) return;
     const elapsed = Math.min(50, now - previous);
     previous = now;
     const gap = target - position;
     const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
     position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
+    updateOutreach();
 
     const index = Math.min(shots.length - 1, Math.floor(position));
     const local = position - index;
@@ -142,6 +156,44 @@
     readScroll();
   }
 
+  function restartIndex() {
+    if (restarting) return;
+    restarting = true;
+    const duration = reduced.matches ? 0 : 450;
+    const fadeOut = stage.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration, easing: "ease-in", fill: "forwards" }
+    );
+    fadeOut.onfinish = () => {
+      fadeOut.cancel();
+      position = 0;
+      target = 0;
+      previous = performance.now();
+      shots.forEach((shot, index) => {
+        shot.style.clipPath = "none";
+        shot.style.opacity = index === 0 ? "1" : "0";
+        if (index === 0) frameShot(0, 0);
+        else if (!shot.paused) shot.pause();
+      });
+      crest.hidden = true;
+      cue.hidden = true;
+      cue.classList.remove("restart");
+      cue.setAttribute("aria-label", "Scroll to begin");
+      updateOutreach();
+      scrollTo({ top: 0, behavior: "instant" });
+      play(shots[0]);
+
+      const fadeIn = stage.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: reduced.matches ? 0 : 550, easing: "ease-out" }
+      );
+      fadeIn.onfinish = () => {
+        restarting = false;
+        readScroll();
+      };
+    };
+  }
+
   shots.forEach(shot => {
     shot.addEventListener("loadeddata", schedule);
     shot.addEventListener("error", () => {
@@ -151,9 +203,12 @@
   });
   cue.addEventListener("click", () => {
     if (position === shots.length) {
-      position = 0;
-      scrollTo({ top: 0, behavior: "instant" });
-      readScroll();
+      if (isIndex) restartIndex();
+      else {
+        position = 0;
+        scrollTo({ top: 0, behavior: "instant" });
+        readScroll();
+      }
     } else {
       scrollTo({ top: travel * 0.13, behavior: "smooth" });
     }
