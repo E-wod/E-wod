@@ -9,7 +9,8 @@ body.services-page {
   background: radial-gradient(ellipse, #152228, #020306);
 }
 .voyage-cue,
-.voyage-stage canvas {
+.voyage-view,
+.voyage-progress {
   display: none;
 }
 .voyage-stills a {
@@ -48,20 +49,23 @@ body.services-page {
   background-position: center bottom;
 }
 #voyage.playing {
-  height: 300vh;
-  height: 300svh;
+  height: calc(100vh + var(--travel));
+  height: calc(100dvh + var(--travel));
 }
 .playing .voyage-stage {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0;
   height: 100vh;
   height: 100dvh;
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(ellipse, #152228, #020306);
+  background: #04080c url("../img/black-tide.jpg") 65% center / cover;
 }
 .playing .voyage-view {
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
   display: block;
   width: 100%;
   height: 100%;
@@ -114,7 +118,7 @@ body.services-page {
     opacity: 1;
   }
 }
-.playing.started .voyage-cue {
+.playing .voyage-cue[hidden] {
   visibility: hidden;
   opacity: 0;
 }
@@ -124,11 +128,17 @@ body.services-page {
     right: 2%;
   }
 }
-.voyage-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  opacity: 0;
-  background: #000;
-  pointer-events: none;
+.playing .voyage-progress {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #99efe9;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.voyage-cue.restart::after {
+  animation: none;
+  transform: rotate(225deg);
 }
