@@ -122,7 +122,7 @@ body.services-page {
   visibility: hidden;
   opacity: 0;
 }
-@media (max-height: 580px) {
+@media (max-height: 580px) and (orientation: landscape) {
   .playing .voyage-cue {
     bottom: 10%;
     right: 2%;
@@ -141,4 +141,84 @@ body.services-page {
 .voyage-cue.restart::after {
   animation: none;
   transform: rotate(225deg);
+}
+
+.voyage-copy {
+  display: none;
+}
+.playing .voyage-copy {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12vh 6vw max(9dvh, 68px);
+  background: linear-gradient(transparent, #02080d99 54%, #02080dea);
+  color: #f8f6ef;
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+}
+.voyage-copy p {
+  animation: none;
+  display: block;
+  background: transparent;
+  color: inherit;
+  text-shadow: inherit;
+  padding: 0;
+  margin: 0;
+  max-width: 46ch;
+  font: 400 clamp(16px, 1.3vw, 21px)/1.45 system-ui, sans-serif;
+  text-wrap: balance;
+}
+.voyage-copy strong {
+  display: block;
+  margin-bottom: 0.22em;
+  font: 500 clamp(34px, 4.2vw, 78px)/1.06 Georgia, serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.voyage-copy a {
+  pointer-events: auto;
+  display: inline-block;
+  margin-top: 0.65em;
+  padding: 10px 0;
+  color: #a7f2f7;
+  border-bottom: 1px solid;
+  font: 600 clamp(15px, 1.2vw, 20px)/1.2 system-ui, sans-serif;
+}
+.voyage-copy [hidden] {
+  display: none;
+}
+@media (orientation: portrait) {
+  .playing .voyage-copy {
+    text-align: center;
+    padding-inline: 5vw;
+  }
+  .voyage-copy p {
+    margin-inline: auto;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .playing .voyage-copy {
+    padding: 10vh 22vw 4vh 4vw;
+  }
+  .voyage-copy strong {
+    font-size: 26px;
+  }
+  .voyage-copy p,
+  .voyage-copy a {
+    font-size: 14px;
+  }
+}
+
+@media (orientation: landscape) {
+  .playing .voyage-copy {
+    background: radial-gradient(ellipse at left bottom, #01060af2, #01060a88 42%, transparent 75%);
+  }
+}
+@media (max-width: 380px), (max-height: 670px) {
+  .voyage-copy strong {
+    font-size: 27px;
+  }
+  .voyage-copy p {
+    font-size: 14px;
+  }
 }
