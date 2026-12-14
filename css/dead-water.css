@@ -6,6 +6,12 @@ body.services-page,
 body.index-page {
   overflow-x: clip;
 }
+body.index-page {
+  height: auto;
+  min-height: 100svh;
+  overflow-y: auto;
+  background: #04080c;
+}
 .services-page .header,
 .index-page .header {
   position: relative;
@@ -78,8 +84,109 @@ body.index-page {
   position: absolute;
   inset: 0;
 }
+.index-page .index-outreach {
+  position: absolute;
+  left: clamp(1rem, 5vw, 5rem);
+  bottom: clamp(5rem, 11vh, 8rem);
+  z-index: 12;
+  width: min(590px, calc(100% - 2rem));
+  opacity: var(--index-copy-opacity, 0);
+  visibility: hidden;
+  pointer-events: none;
+}
+.index-page .index-outreach-card {
+  transform: translateY(var(--index-copy-offset, 18px));
+}
+.index-page .index-outreach p {
+  display: block;
+  width: auto;
+  padding: 0;
+  color: #e3f4f7;
+  text-align: left;
+  text-shadow: 0 1px 8px #000;
+  background: transparent;
+  animation: none;
+}
+.index-page .index-outreach .index-outreach-eyebrow {
+  margin-bottom: .8rem;
+  color: #80efff;
+  font-size: .9rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .9), 0 0 18px rgba(31, 221, 228, .42);
+}
+.index-page .index-outreach h1 {
+  display: block;
+  width: auto;
+  margin-bottom: 1rem;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(2.5rem, 7vw, 5.25rem);
+  font-weight: 900;
+  letter-spacing: -.055em;
+  line-height: .96;
+  text-align: left;
+  text-wrap: balance;
+  background: none;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 22px rgba(31, 221, 228, .24);
+  filter: drop-shadow(0 3px 15px rgba(0, 0, 0, .8)) drop-shadow(0 0 20px rgba(31, 221, 228, .24));
+  animation: none;
+}
+.index-page .index-outreach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .85rem;
+  margin-top: 1.5rem;
+  pointer-events: auto;
+}
+.index-page .index-outreach-actions a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: .75rem 1.15rem;
+  border: 1px solid rgba(141, 232, 248, .65);
+  border-radius: .55rem;
+  color: #effdff;
+  font-weight: 700;
+  text-decoration: none;
+  text-shadow: 0 1px 3px #061318;
+  background: linear-gradient(155deg, rgba(182, 245, 255, .24), rgba(18, 82, 100, .55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 5px 18px rgba(0, 0, 0, .34);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.index-page .index-outreach-actions a:hover {
+  transform: translateY(-2px);
+  border-color: #b6f5ff;
+  background: linear-gradient(155deg, rgba(182, 245, 255, .38), rgba(18, 82, 100, .72));
+}
+.index-page .index-outreach-actions a:focus-visible {
+  outline: 2px solid #74e5ff;
+  outline-offset: 4px;
+}
+.index-page .index-outreach-actions .index-outreach-primary {
+  color: #04151c;
+  border-color: #b6f5ff;
+  background: linear-gradient(145deg, #c0f7ff, #50d7eb);
+  box-shadow: 0 5px 22px rgba(31, 221, 228, .26), inset 0 1px 0 rgba(255, 255, 255, .65);
+  text-shadow: none;
+}
 .playing .voyage-stills {
   display: none;
+}
+.index-page .index-outreach.is-visible,
+.index-page:not(:has(#voyage.playing)) .index-outreach {
+  visibility: visible;
+}
+.index-page:not(:has(#voyage.playing)) .index-outreach {
+  opacity: 1;
+}
+.index-page:not(:has(#voyage.playing)) .index-outreach-card {
+  transform: none;
 }
 .services-page:has(#voyage.playing) .header,
 .index-page:has(#voyage.playing) .header {
@@ -122,6 +229,22 @@ body.index-page {
 .playing .voyage-cue[hidden] {
   visibility: hidden;
   opacity: 0;
+}
+@media (max-width: 640px) {
+  .index-page .index-outreach {
+    left: 1rem;
+    bottom: clamp(5.5rem, 12vh, 7rem);
+    width: calc(100% - 2rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .index-page .index-outreach,
+  .index-page .index-outreach-card {
+    transition: none;
+  }
+  .index-page .index-outreach-actions a {
+    transition: none;
+  }
 }
 @media (max-height: 580px) and (orientation: landscape) {
   .playing .voyage-cue {
