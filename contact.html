@@ -3,27 +3,22 @@
 <head>
     <meta charset="utf-8">
 	<meta property="og:url" content="www.blackbeardgraphics.com">
-    <meta name="viewport" http-equiv="Cache-Control" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description" content="Eric Souza Artist near New Bedford">
     <title>Black Beard Graphics - Contact</title>
-    <link rel="stylesheet" type="text/css" href="css/stylesheet.css">
+    <link rel="stylesheet" type="text/css" href="css/stylesheet.css?v=contact">
     <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <link rel="preload" href="img/flow-background.svg" as="image">
-	<link rel="preload" as="image" href="https://imagizer.imageshack.com/img922/3329/JkFa5u.jpg">
-	<link rel="preload" as="image" href="img/alienCity.jpg">
-	<link rel="preload" as="image" href="img/blackbeard-header.webp?v=480">
-	<script src="main.js"></script>
+    <link rel="stylesheet" href="css/contact.css">
+    <script defer src="main.js"></script>
+    <script type="module" src="contact.js"></script>
 </head>
 <body class="contact-page">
-  <div class="wallPaper">
-    <img src="img/alienCity.jpg" alt="Alien City BG">
-  </div> 
+  <div class="contact-harbor" aria-hidden="true"></div>
   <header class="header">
 	<div class="brandCluster">
       <a class="portfolio-logo" href="index.html" aria-label="Blackbeard Graphics home">
-        <img src="img/blackbeard-header.webp?v=480" width="600" height="323" alt="Blackbeard Graphics">
+        <img src="img/blackbeard-still.webp" data-animation="img/blackbeard-header.webp?v=480" width="600" height="323" alt="Blackbeard Graphics">
       </a>
     </div>
     <div class="beNook navBannerFrame">
@@ -40,39 +35,34 @@
 	</div>
 </header>
 
-<div class="landingContent">
-
-	<div class="scroller">
-		<h3 class="animate-text">Contact&nbsp;Me</h3>
-	</div>
-
-	<div class="cntr">
-
-		<div class="btnBox">
-			<a href="mailto:mrericsouza@gmail.com">
-                E&#8209;Mail
-            </a>
-		</div>
-
-		<div class="socLnk">
-
-			<a href="https://www.facebook.com/mrericsouza" style="--i:6;">
-                <img src="img/FBIcon.png" width="100%" height="100%" alt="Facebook">
-            </a>
-
-			<a href="https://www.linkedin.com/in/eric-souza-313148114/" style="--i:5;">
-                <img src="img/LIIcon.png" width="100%" height="100%" alt="LinkedIn">
-            </a>
-
-			<a href="https://www.instagram.com/eric_souza_/" style="--i:4;">
-                <img src="img/IGIcon.png" width="100%" height="100%" alt="Instagram">
-            </a>
-
-		</div>
-
-	</div>
-
-</div>
-
+  <main class="contact-links" aria-label="Contact Blackbeard Graphics">
+    <a href="mailto:mrericsouza@gmail.com">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <rect x="2" y="4.5" width="20" height="15" rx="3"/>
+        <path d="m3 6 9 7 9-7"/>
+      </svg>
+      E&#8209;Mail
+    </a>
+    <a href="https://www.facebook.com/mrericsouza">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path d="M23 12a11 11 0 1 0-12.72 10.86v-7.68H7.5V12h2.78V9.58c0-2.76 1.64-4.28 4.15-4.28 1.2 0 2.46.22 2.46.22v2.7h-1.38c-1.36 0-1.79.84-1.79 1.71V12h3.05l-.49 3.18h-2.56v7.68A11 11 0 0 0 23 12Z"/>
+      </svg>
+      Facebook
+    </a>
+    <a href="https://www.linkedin.com/in/eric-souza-313148114/">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path d="M3 8h4v13H3zm2-6a2.3 2.3 0 1 1 0 4.6A2.3 2.3 0 0 1 5 2Zm5 6h3.8v1.8A4.3 4.3 0 0 1 17.6 7.7C21.1 7.7 22 10 22 13v8h-4v-7.1c0-1.6-.3-2.9-1.97-2.9-1.75 0-2.03 1.5-2.03 2.9V21h-4Z"/>
+      </svg>
+      LinkedIn
+    </a>
+    <a href="https://www.instagram.com/eric_souza_/">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/>
+        <circle cx="12" cy="12" r="4.5"/>
+        <circle cx="17.6" cy="6.4" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+      Instagram
+    </a>
+  </main>
 </body>
 </html>

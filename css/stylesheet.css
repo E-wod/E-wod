@@ -568,22 +568,6 @@ body.index-page .header {
   display: none !important;
 }
 
-body.contact-page .wallPaper {
-  background-image: none;
-}
-
-body.contact-page .wallPaper img {
-  display: block !important;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center right;
-  opacity: 1;
-  visibility: visible;
-}
-
 /* ===================================== */
 /* SERVICES PAGE PERFORMANCE OPTIMIZATION */
 /* ===================================== */
@@ -1589,10 +1573,6 @@ p {
     white-space: nowrap;
   }
 
-  body.contact-page .wallPaper img {
-    object-position: 82% 78%;
-  }
-
   .wheels-section {
     height: auto;
     min-height: 100svh;
@@ -1739,10 +1719,6 @@ p {
 }
 
 @media (max-width: 600px) {
-  body.contact-page .wallPaper img {
-    object-position: right bottom;
-  }
-
   .header {
     grid-template-columns:
       clamp(165px, 48vw, 235px)
@@ -2120,7 +2096,8 @@ p {
 
 /* A translucent tint and top reflection keep the glass visible over dark art. */
 .header .navBannerFrame .navBar a,
-.home-main .home-actions a {
+.home-main .home-actions a,
+.contact-links a {
   color: #effdff;
   border: 1px solid rgba(141, 232, 248, .65);
   background: linear-gradient(155deg, rgba(182, 245, 255, .24), rgba(18, 82, 100, .26) 48%, rgba(9, 37, 50, .68));
@@ -2130,7 +2107,8 @@ p {
   text-shadow: 0 1px 3px #061318;
 }
 .header .navBannerFrame .navBar a:hover,
-.home-main .home-actions a:hover {
+.home-main .home-actions a:hover,
+.contact-links a:hover {
   background-color: rgba(29, 116, 136, .55);
   border-color: #aff4ff;
 }
