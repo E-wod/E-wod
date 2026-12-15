@@ -11,16 +11,13 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/">
   <title>Black Beard Graphics</title>
-  <link rel="stylesheet" href="css/stylesheet.css">
+  <link rel="stylesheet" href="css/stylesheet.css?v=site49">
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
-  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="preload" href="img/flow-background.svg" as="image">
-  <link rel="preload" href="main.js" as="script">
 
   <link rel="stylesheet" href="css/dead-water.css?v=hull">
-  <script defer src="main.js"></script>
-  <script defer src="dead-water.js?v=hull"></script>
+  <script defer src="main.js?v=site49"></script>
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
@@ -28,62 +25,6 @@
     <video muted playsinline disablepictureinpicture></video>
     <div class="aurora-pirate"></div>
   </div>
-  <script>
-    (() => {
-      const splash = document.querySelector('.splash-screen');
-      const ocean = splash.querySelector('video');
-      const pirate = splash.querySelector('.aurora-pirate');
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        splash.remove();
-        return;
-      }
-
-      // Skip the intro if playback is blocked or the connection stalls.
-      let timeout = setTimeout(dismiss, 1500);
-      let frame;
-      function dismiss() {
-        if (!splash.isConnected) return;
-        cancelAnimationFrame(frame);
-        ocean.pause();
-        clearTimeout(timeout);
-        splash.remove();
-        document.dispatchEvent(new Event('splashcomplete'));
-      }
-      // Tie the light sweep to playback, including pauses on slow connections.
-      function paint() {
-        const time = ocean.currentTime;
-        const fade = Math.max(0, Math.min(1, time / 0.46, (2.967 - time) / 0.62));
-        pirate.style.opacity = fade * fade * (3 - 2 * fade);
-        const sweep = Math.max(0, Math.min(1, (time - 0.63) / 1.94));
-        pirate.style.setProperty('--sweep', (1 - sweep) * 100 + '%');
-        if (!ocean.paused) frame = requestAnimationFrame(paint);
-      }
-      ocean.addEventListener('playing', () => {
-        clearTimeout(timeout);
-        cancelAnimationFrame(frame);
-        paint();
-      });
-      ocean.addEventListener('waiting', () => {
-        if (ocean.currentTime > 0) {
-          clearTimeout(timeout);
-          timeout = setTimeout(dismiss, 500);
-        }
-      });
-      ocean.addEventListener('error', dismiss);
-      ocean.addEventListener('ended', () => {
-        cancelAnimationFrame(frame);
-        pirate.style.opacity = 0;
-        clearTimeout(timeout);
-        const reveal = splash.animate(
-          [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 875, fill: 'forwards' }
-        );
-        reveal.finished.then(dismiss, dismiss);
-      });
-      ocean.src = 'img/aurora.mp4?v=blue';
-      ocean.play().catch(dismiss);
-    })();
-  </script>
   <!-- WALLPAPER -->
   <div class="wallPaper" aria-hidden="true"></div>
   <!-- HEADER -->
