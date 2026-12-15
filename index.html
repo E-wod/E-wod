@@ -1,4 +1,4 @@
-9<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -18,9 +18,9 @@
   <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="main.js" as="script">
 
-  <link rel="stylesheet" href="css/dead-water.css?v=reckoning">
+  <link rel="stylesheet" href="css/dead-water.css?v=swells">
   <script defer src="main.js"></script>
-  <script defer src="dead-water.js?v=reckoning"></script>
+  <script defer src="dead-water.js?v=swells"></script>
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
@@ -118,9 +118,9 @@
 
   <main id="voyage" aria-label="Services">
     <div class="voyage-stage" data-live-voyage>
-      <button class="voyage-cue" type="button" aria-label="Scroll to begin"></button>
+      <button class="voyage-cue" type="button" aria-label="Next scene"></button>
       <video class="voyage-view" data-src="video/ship.mp4" muted loop playsinline preload="none" aria-label="A black-sailed pirate ship riding storm swells"></video>
-      <video class="voyage-view" data-src="video/captain.mp4" data-phone-src="video/captain-wide.mp4" muted loop playsinline preload="none" aria-label="A weathered, grey-bearded captain bracing at the helm in the rain"></video>
+      <video class="voyage-view" data-src="video/captain.mp4" data-phone-src="video/captain-wide.mp4" muted loop playsinline preload="none" aria-label="A weathered, grey-bearded captain bracing at the helm"></video>
       <video class="voyage-view" data-src="video/island.mp4" muted loop playsinline preload="none" aria-label="Waves crashing beneath a skull-shaped island"></video>
       <video class="voyage-view" data-src="video/beacon.mp4" muted loop playsinline preload="none" aria-label="A lighthouse sweeping the rocks beneath a lightning strike"></video>
       <div class="voyage-crest" aria-hidden="true" hidden></div>
@@ -136,6 +136,9 @@
         </div>
       </section>
       <section class="index-scene-notes" aria-label="Versatile 3D Craft, Grounded in Real Engineering">
+        <article class="index-scene-note" data-scene="1" aria-labelledby="captain-note-title">
+          <h2 id="captain-note-title">Versatile 3D Craft, Grounded in Real Engineering</h2>
+        </article>
         <article class="index-scene-note" data-scene="2" aria-labelledby="island-note-title">
           <p class="index-scene-eyebrow">Bringing concepts to life in three dimensions.</p>
           <h2 id="island-note-title">Build worlds worth getting lost in.</h2>

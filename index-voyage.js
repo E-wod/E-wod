@@ -41,28 +41,12 @@ void main(){
  bool sailor=shot==1||shot==4;
  vec2 p=sailor?a*1.14-.07:a;
  st=p;
- if(sailor){
-  bool mobile=shot==4;
-  vec2 face=mobile?vec2(.544,.344):vec2(.521,.307);
-  vec2 local=(p-face)*(mobile?vec2(.98,3.05):vec2(1));
-  float head=1.-smoothstep(.83,1.25,length(local/vec2(.216,.415)));
-  vec2 neck=mobile?vec2(.54,.436):vec2(.519,.632);
-  vec2 effort=turn(p,neck,-.023*sin(1.92*T-.4)) - p;
-  effort+=vec2(.003*cos(T*1.97),.006*sin(T*1.94)+.002*sin(T*4.31))*vec2(1.,mobile?.33:1.);
-  p+=head*effort*(1.-smoothstep(.17,.35,local.y));
-  float hair=spot(local-vec2(-.272,.054),vec2(.105,.174));
-  float beard=spot(local-vec2(.015,.239),vec2(.065,.095));
-  p.y+=hair*(.006*sin(42.*local.x+T*7.)+.004*sin(78.*local.x+T*10.))*(mobile?.39:1.);
-  p.x-=beard*(.003*sin(6.1*T+local.y*14.)+.0013*sin(10.*T+local.x*98.));
-  vec2 mouth=mobile?vec2(.56,.385):vec2(.534,.443);
-  p.y+=spot((st-mouth)*vec2(1.,mobile?3.:1.),vec2(.032,.035))*(.0018-.0029*sin(T*3.21))*(mobile?.34:1.);
- }else{
+ if(!sailor){
   float roll=.036*sin(1.96*T+.73)+.019*sin(2.54*T);
   float lift=.015*sin(T*2.19)+.008*sin(3.33*T+.2);
-  float fabric=spot(p-vec2(.51,.373),vec2(.14,.125))+spot(p-vec2(.397,.47),vec2(.048,.085));
+  // Keep the black canvas taut on the yards. Only the pennant flutters.
   float flag=(1.-smoothstep(.38,.453,p.x))*(1.-smoothstep(.184,.21,p.y));
-  p.y+=.012*flag*sin(p.x*156.+T*11.)+.0036*fabric*sin(p.x*48.+T*3.);
-  p.x+=.0019*fabric*sin(p.y*43.-T*4.);
+  p.y+=.012*flag*sin(p.x*156.+T*11.);
   p=mix(vec2(.483,.735),p,shipScale);
   p=turn(p,vec2(.483,.735),roll)+vec2(.008*sin(1.2*T),lift);
  }
@@ -77,6 +61,24 @@ in vec2 world;
 uniform int layer;
 out vec4 color;
 uniform sampler2D lightning,helm;
+uniform float lean;
+// The green channel isolates the entire head. A single inverse rotation
+// keeps the eyes, teeth, jaw and beard rigid relative to one another.
+vec3 portrait(inout vec2 p, bool phone, vec3 base){
+ vec2 neck=phone?vec2(.536,.437):vec2(.515,.634);
+ vec2 src=turn(p,neck,-lean);
+ float moving=texture(helm,src).g;
+ float rest=texture(helm,p).g;
+ vec2 behind=turn(p,neck,-sign(lean)*.019);
+ vec3 back=mix(base,texture(plate,behind).rgb,rest*smoothstep(0.,.004,abs(lean)));
+ // Only the loose ends of the hair catch the wind.
+ vec2 hair=phone?vec2(.34,.363):vec2(.266,.36);
+ vec2 radius=phone?vec2(.088,.038):vec2(.105,.117);
+ float tips=1.-smoothstep(.36,1.,length((src-hair)/radius));
+ src.y+=tips*(phone?.0013:.003)*sin(44.*src.x+T*6.);
+ p=mix(p,src,moving);
+ return mix(back,texture(plate,src).rgb,moving);
+}
 vec3 steer(vec2 p, bool phone, vec3 base){
  vec2 hub=phone?vec2(.511,.762):vec2(.497,1.73);
  float twist=.56*sin(1.92*T)+.34*sin(3.21*T+.5)+.1*sin(T*4.2);
@@ -129,7 +131,8 @@ void main(){
  }
  if(shot==1||shot==4){
   bool phone=shot==4;
-  if(p.y>(phone?.413:.48))c=steer(p,phone,c);
+  if(p.y>(phone?.413:.46))c=steer(p,phone,c);
+  if(p.x>.11 && p.x<.74 && p.y<(phone?.46:.7))c=portrait(p,phone,c);
   vec2 lantern=phone?vec2(.10,.333):vec2(.069,.307);
   float flicker=.122+.021*sin(T*14.)+.028*sin(T*7.32);
   c+=vec3(1.,.45,.09)*spot(p-lantern,phone?vec2(.131,.085):vec2(.089,.19))*flicker;
@@ -190,44 +193,51 @@ const seaV =
 layout(location=0) in vec2 a;
 out vec3 P;
 out vec3 N;
-out vec3 foam;
+out vec2 breaking;
 out vec2 proj;
+uniform vec2 cells;
 void main(){
- float deep=a.y;
- float y=coast()-.024+deep*(R.y+.5*R.w-coast()+.364);
- float inv=max(.041,.104+y-coast());
+ // Filter waves by phase change across a projected cell before they alias.
+ float span=R.y+.5*R.w-coast()+.43;
+ float inv=.075+span*a.y*(.4+.6*a.y);
  float d=5.1/inv;
- float X=(uv(a).x-.5)*1.777*d*1.18;
- vec2 point=vec2(X,d);
- float H=0.,C=0.;
+ float slope=(uv(a).x-.5)*1.777*1.18;
+ vec2 point=vec2(slope*d,d);
+ float dx=d*R.z*1.777*1.18/cells.x;
+ float dz=d*span*(.4+1.2*a.y)/(inv*cells.y);
+ float H=0.,compression=0.,wake=0.;
  vec2 grad=vec2(0.),push=vec2(0.);
- float k=.549;float amplitude=.326;
- for(int i=0;i<18;i++){
-  float j=float(i);float angle=sin(j*93.414+.34)*(.49+.048*j);
-  if(i==1)angle=-.57;
+ // Cross seas with deep-water dispersion and staggered wavelengths.
+ for(int i=0;i<16;i++){
+  float j=float(i);
+  float angle=sin(j*4.17+.29)*(.65+.042*j);
   vec2 dir=vec2(sin(angle),cos(angle));
-  float phase=k*dot(dir,point)-sqrt(9.81*k)*T+j*3.74;
-  float s=sin(phase),c=cos(phase);
-  H+=amplitude*c;
-  grad+=amplitude*k*s*dir;
-  C+=amplitude*sqrt(k)*c;
-  push-=dir*amplitude*.36*s;
-  k*=1.274;amplitude*=.765;
+  float k=.405*exp2(.306*j+.113*sin(3.72*j));
+  float stepSize=max(abs(dir.x)*dx,abs(dir.y+slope*dir.x)*dz);
+  float band=1.-smoothstep(.75,2.35,k*stepSize);
+  float amp=band*.406*pow(.782,j);
+  float phase=k*dot(dir,point)-sqrt(9.81*k)*T+j*2.39996;
+  float sn=sin(phase),cs=cos(phase);
+  H+=amp*cs;
+  grad+=dir*(amp*k*sn);
+  push-=dir*(amp*.48*sn);
+  compression+=amp*k*cs;
+  wake+=amp*sqrt(k)*(.73*cs-.68*sn);
  }
- point+=push;H+=.056*C*C;
- float face=1./max(point.y,2.3);
- vec2 p=vec2(.5+point.x*face/1.777,coast()-.104+(5.1-H*1.06)*face);
+ point+=push;
+ float face=1./point.y;
+ vec2 p=vec2(.5+point.x*face/1.777,coast()-.104+(5.1-H)*face);
  proj=p;
- N=vec3(grad.x,grad.y,1.);
+ N=vec3(grad,max(.45,1.-.48*compression));
  P=vec3(point,H);
- foam=vec3(C,deep,H);
+ breaking=vec2(compression,wake);
  gl_Position=screenPos(p);
  gl_Position.z=sat((point.y-1.)/75.)*1.96-.98;
 }`;
 const seaF =
   common +
   `
-in vec3 P;in vec3 N;in vec3 foam;in vec2 proj;
+in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
 out vec4 color;
 void main(){
  float z=proj.y-coast();
@@ -241,26 +251,37 @@ void main(){
    seaGate=smoothstep(m?.68:.73,m?.76:.79,q.x)*(1.-smoothstep(min(outer,edge)-.038,min(outer,edge),q.y));
    if(seaGate<.002)discard;
  }
- vec2 flow=P.xy*vec2(.183,.223)-vec2(.046,.28)*T;
- vec3 n1=texture(weather,flow*.27).rgb;
- vec3 n2=texture(weather,flow*.089+vec2(.023,-.109)*T).rgb;
- float crest=foam.x;
+ // Rotate and refract the shorter bands independently to break up tiling.
+ vec2 water=P.xy-vec2(.17,.79)*T;
+ vec3 drift=texture(weather,water*.018,1.).rgb-.5;
+ vec2 ripple=water+drift.gb*.55;
+ vec3 n1=texture(weather,mat2(.8,.6,-.6,.8)*ripple*vec2(.067,.104),.65).rgb;
+ vec3 n2=texture(weather,mat2(.28,-.96,.96,.28)*(ripple*.143+vec2(.033,.057)*T)+.08*n1.rg,.7).rgb;
+ vec3 fine=texture(weather,(water+.09*n2.gb)*vec2(.23,.42)+vec2(-.087,.053)*T,-.55).rgb;
+ float detail=1.-smoothstep(10.,52.,P.y);
+ vec2 chop=(n1.gb-.5)*.59+(n2.rg-.5)*.42+(fine.gb-.5)*.52;
+ vec3 nn=normalize(N+vec3(chop*(.55+.45*detail),0.));
  vec3 V=normalize(vec3(-P.xy,5.1-P.z));
- vec3 nn=normalize(N*vec3(.63,.63,1.)+vec3((n1.gb-.5)*.56+(n2.rg-.5)*.38,0.));
  vec3 ref=reflect(-V,nn);
- vec2 env=vec2(.5+.53*ref.x,.38-.32*ref.z);
- vec3 sky=texture(clouds,vec2(env.x,.012+env.y*.56)).rgb;
- float f=pow(1.-sat(dot(nn,V)),4.);
- float bright=smoothstep(-.03,.46,ref.z);
- vec3 deep=mix(vec3(.012,.051,.071),vec3(.028,.144,.164),sat(.43+crest*.61+nn.y*.31));
- vec3 c=deep*(.64+.36*n1.g)+sky*(.14+.47*f)*(.21+.79*bright);
- c+=vec3(.26,.37,.42)*pow(sat(dot(ref,normalize(vec3(shot==3?-.43:.41,1.,.33)))),40.)*(.31+.66*n1.b);
- float shore=exp(-abs(z)*42.);
- float comb=crest+.31*nn.y+.33*(n2.r-.5)+.37*(n1.r-.5)+.48*(n1.b-.5);
- float cap=smoothstep(.40,.94,comb+shore*.35);
- float lace=smoothstep(.61,.925,n2.r*.6+n1.g*.42+crest*.17);
- float froth=sat(cap+lace*.64);
- c=mix(c,vec3(.69,.825,.86)*(.52+.42*n1.r+.16*n2.r),froth);
+ vec2 env=vec2(.5+.49*ref.x,.28-.23*ref.z);
+ vec3 sky=textureLod(clouds,env,4.6).rgb;
+ float f=.025+.975*pow(1.-sat(dot(nn,V)),5.);
+ float bright=smoothstep(-.12,.49,ref.z);
+ float light=smoothstep(-.68,.88,P.z+.44*nn.y);
+ vec3 deep=mix(vec3(.011,.039,.058),vec3(.038,.194,.212),light);
+ vec3 c=mix(deep,sky*(.33+.67*bright),.16+.7*f);
+ vec3 sun=normalize(vec3(shot==3?-.43:.41,1.,.33));
+ float glint=sat(dot(ref,sun));
+ c+=vec3(.40,.53,.6)*(.31*pow(glint,19.)+.64*pow(glint,154.))*(.42+.58*light);
+ // Aerated lips and fragmented streaks behind the breaker.
+ float shore=exp(-abs(z)*40.);
+ float bubbles=(n1.r-.5)*.69+(n2.b-.5)*.48+(fine.r-.5)*.64+drift.r*.56;
+ float peak=breaking.x+.29*P.z+.14*nn.y+shore*.4;
+ float cap=smoothstep(.39,.98,peak+bubbles);
+ float trail=smoothstep(.31,.84,breaking.y+.18*shore+bubbles);
+ float froth=sat(cap+.64*trail*(1.-cap));
+ vec3 foamLight=vec3(.74,.85,.89)*(.26+.26*light+.24*n1.r+.45*fine.b);
+ c=mix(c,foamLight,froth);
  float focus=shot==2?.551:shot==3?.484:.47;
  float w=shot==0?.11:.026;
  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
@@ -393,7 +414,7 @@ function helmMask(phone) {
   const ctx = canvas.getContext("2d");
   ctx.scale(2, 2);
   ctx.fillRect(0, 0, 836, 836);
-  ctx.fillStyle = ctx.strokeStyle = "white";
+  ctx.fillStyle = ctx.strokeStyle = "red";
   if (!phone) {
     ctx.fill(new Path2D(
       "M128 471L165 451L161 423L157 380Q100 424 103 366L111 316L119 285L120 257Q144 217 166 268L174 277Q219 281 200 313L199 369L222 422Q413 343 603 409L630 364L621 296Q615 272 647 274L656 239Q677 211 701 241L699 271Q719 288 713 318L718 373Q717 406 665 375L659 435L743 473L606 475Q421 398 238 475Z"
@@ -408,7 +429,26 @@ function helmMask(phone) {
     ctx.lineWidth = 21;
     ctx.stroke(new Path2D("M240 485V603M157 508L220 605M323 508L262 605M85 582L202 622M395 582L278 622M65 672L196 652M401 689L285 651M0 577L46 591M470 567L427 587"));
   }
+  ctx.fillStyle = "lime";
+  ctx.fill(new Path2D(phone
+    ? "M125 256Q167 200 248 201L274 213L283 208Q317 224 336 270L334 274L297 277L306 322L290 348L270 366L252 358L229 373L182 335L117 354L145 322L104 330L125 294L164 274Z"
+    : "M198 90Q242 23 361 0H426L468 25L484 8Q543 25 589 115L586 130L508 131L536 198L514 273L471 300L452 280L422 308L350 259L302 214L151 239L194 184L125 187L173 131L250 118Z"
+  ));
   return canvas;
+}
+
+// Frame number and neck angle in radians. Hold the brace briefly before
+// releasing it. Sample by elapsed time so missed frames never queue up.
+const poses = [
+  [0, 0], [29, -.009], [53, -.006], [80, .012], [94, .01],
+  [120, -.003], [146, -.014], [160, -.012], [201, .008], [216, .006], [240, 0],
+];
+function headAngle(seconds) {
+  const frame = Math.floor(seconds * 48) % 240;
+  const i = poses.findIndex(([tick]) => tick > frame);
+  const [start, a] = poses[i - 1], [end, b] = poses[i];
+  const t = (frame - start) / (end - start);
+  return a + (b - a) * t * t * (3 - 2 * t);
 }
 
 function makeRenderer(surface, images, parity) {
@@ -444,6 +484,8 @@ function makeRenderer(surface, images, parity) {
       "layer",
       "kind",
       "screen",
+      "cells",
+      "lean",
       "frameRatio",
       "shipScale",
       "plate",
@@ -515,9 +557,12 @@ function makeRenderer(surface, images, parity) {
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
     };
   }
+  const columns = 340, rows = 196;
+  gl.useProgram(sea.p);
+  gl.uniform2f(sea.u.cells, columns, rows);
   const plane = grid(1, 1),
     rig = grid(162, 116),
-    ocean = grid(340, 196);
+    ocean = grid(columns, rows);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   if (gl.getError() !== gl.NO_ERROR)
@@ -575,6 +620,7 @@ function makeRenderer(surface, images, parity) {
     }
     if (i === 1 || i === 4 || i === 0) {
       gl.uniform1i(use(actor).layer, 1);
+      if (scene === 1) gl.uniform1f(actor.u.lean, headAngle(seconds));
       rig();
     }
     gl.enable(gl.DEPTH_TEST);

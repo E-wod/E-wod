@@ -9,28 +9,31 @@
   const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const travel = Math.min(7200, Math.max(3200, innerHeight * 6));
-  voyage.style.setProperty("--travel", travel + "px");
+  const header = document.querySelector(".header");
+  const last = shots.length - 1;
+  const duration = 1050;
 
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => value * value * (3 - 2 * value);
   function updateOutreach() {
     if (!outreach) return;
-    const reveal = clamp(position / 0.35);
-    const fade = 1 - clamp((position - 0.85) / 0.55);
-    const opacity = reveal * fade;
-    outreach.style.setProperty("--index-copy-opacity", String(opacity));
-    outreach.style.setProperty("--index-copy-offset", (18 * (1 - reveal)) + "px");
+    const opacity = 1 - ease(clamp(position / .48));
+    outreach.style.setProperty("--index-copy-opacity", opacity);
+    outreach.style.setProperty("--index-copy-offset", (opacity - 1) * 18 + "px");
+    if (header) {
+      header.style.opacity = opacity;
+      header.inert = opacity < .1;
+    }
     outreach.classList.toggle("is-visible", opacity > 0.01);
   }
   function updateSceneNotes() {
     if (!isIndex) return;
     sceneNotes.forEach(note => {
       const local = position - Number(note.dataset.scene);
-      const reveal = ease(clamp((local - 0.04) / 0.28));
-      const fade = 1 - clamp((local - 0.78) / 0.22);
+      const reveal = ease(clamp(1 + local / .48));
+      const fade = ease(clamp(1 - local / .48));
       const opacity = reveal * fade;
-      const mask = reveal * fade;
+      const mask = opacity;
       const maskEnd = clamp(mask * 1.15);
       const maskStart = clamp(maskEnd - 0.15);
       note.style.setProperty("--scene-opacity", String(opacity));
@@ -57,7 +60,7 @@
 
   function startLive() {
     loading = true;
-    import("./index-voyage.js")
+    import("./index-voyage.js?v=swells")
       .then(module => module.createVoyage(stage, fallback))
       .then(renderer => {
         live = renderer;
@@ -73,7 +76,7 @@
   let pending = false;
   let failed = false;
   let restarting = false;
-  let restartTimer = null;
+  let transition = null;
 
   function schedule() {
     if (pending || document.hidden || reduced.matches || failed || restarting) return;
@@ -145,7 +148,7 @@
 
   function drawClips(index, local, reveal, now) {
     load(index);
-    if (local > 0.15) load(index + 1);
+    if (local > 0) load(index + 1);
     if (index && local < 0.3) load(index - 1);
 
     // Keep the previous moving image visible while a new clip buffers.
@@ -170,17 +173,22 @@
   function draw(now) {
     pending = false;
     if (document.hidden || reduced.matches || failed || restarting) return;
-    const elapsed = Math.min(50, now - previous);
+    const elapsed = Math.max(0, Math.min(50, now - previous));
     previous = now;
-    const gap = target - position;
-    const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
-    position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
+    if (transition) {
+      const progress = clamp((now - transition.start) / duration);
+      position = transition.from + (target - transition.from) * progress;
+      if (progress === 1) {
+        position = target;
+        transition = null;
+      }
+    }
     updateOutreach();
     updateSceneNotes();
 
     const index = Math.min(shots.length - 1, Math.floor(position));
     const local = position - index;
-    const reveal = ease(clamp((local - 0.58) / 0.42));
+    const reveal = ease(local);
     if (live) {
       const edge = index < shots.length - 1 ? reveal : 0;
       crest.hidden = !edge;
@@ -193,52 +201,98 @@
       drawClips(index, local, reveal, now);
     }
 
-    const end = position === shots.length && target === position;
-    if (isIndex && end && restartTimer === null) {
-      restartTimer = setTimeout(() => {
-        restartTimer = null;
-        if (!document.hidden && position === shots.length && target === shots.length) {
-          restartIndex();
-        }
-      }, 1500);
-    } else if (!end && restartTimer !== null) {
-      clearTimeout(restartTimer);
-      restartTimer = null;
-    }
-    cue.hidden = !end && target > 0.02;
+    const end = position === last && !transition;
+    cue.hidden = Boolean(transition);
     if (cue.classList.contains("restart") !== end) {
       cue.classList.toggle("restart", end);
-      cue.setAttribute("aria-label", end ? "Back to top" : "Scroll to begin");
+      cue.setAttribute("aria-label", end ? "Back to top" : "Next scene");
     }
-    if (live || position !== target || !crest.hidden) schedule();
+    if (live || transition) schedule();
   }
 
-  function readScroll() {
-    const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    target = shots.length * clamp(scrollY / distance);
-    if (target < shots.length && restartTimer !== null) {
-      clearTimeout(restartTimer);
-      restartTimer = null;
-    }
+  // A gesture selects a destination. Neither distance nor wheel momentum
+  // controls how far the reveal progresses.
+  function active() {
+    return !failed && !reduced.matches && !document.querySelector(".splash-screen");
+  }
+
+  function advance(direction) {
+    if (!active() || transition || restarting || loading) return;
+    const next = position + direction;
+    if (next < 0 || next > last) return;
+    if (!live) load(next);
+    target = next;
+    transition = { from: position, start: performance.now() };
     schedule();
   }
 
+  let wheelTime = -Infinity;
+  let wheelDelta = 0;
+  let consumed = false;
+  addEventListener("wheel", event => {
+    if (!active() || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    if (event.timeStamp - wheelTime > 180) {
+      consumed = false;
+      wheelDelta = 0;
+    }
+    wheelTime = event.timeStamp;
+    if (consumed) return;
+    wheelDelta += event.deltaY * (event.deltaMode ? 40 : 1);
+    if (Math.abs(wheelDelta) >= 8) {
+      consumed = true;
+      advance(Math.sign(wheelDelta));
+    }
+  }, { passive: false });
+
+  let touch;
+  addEventListener("touchstart", event => {
+    touch = active() && !transition && event.touches.length === 1
+      ? event.touches[0] : null;
+  }, { passive: true });
+  addEventListener("touchcancel", () => { touch = null; });
+  addEventListener("touchend", event => {
+    if (!touch) return;
+    const end = event.changedTouches[0];
+    const dy = touch.clientY - end.clientY;
+    const dx = touch.clientX - end.clientX;
+    touch = null;
+    if (Math.abs(dy) > Math.max(28, Math.abs(dx))) advance(Math.sign(dy));
+  }, { passive: true });
+
+  addEventListener("keydown", event => {
+    if (!active() || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === " " && event.target.closest("button, a")) return;
+    const key = event.key;
+    const forward = key === "ArrowDown" || key === "PageDown" || (key === " " && !event.shiftKey);
+    const back = key === "ArrowUp" || key === "PageUp" || (key === " " && event.shiftKey);
+    if (!forward && !back) return;
+    event.preventDefault();
+    if (!event.repeat) advance(forward ? 1 : -1);
+  });
+
   function updateMode() {
     voyage.classList.toggle("playing", !failed && !reduced.matches);
+    if (failed || reduced.matches) {
+      if (header) {
+        header.style.opacity = "";
+        header.inert = false;
+      }
+      transition = null;
+      position = target = 0;
+      updateOutreach();
+      updateSceneNotes();
+    }
     if (failed || reduced.matches || document.hidden) {
       shots.forEach(shot => shot.pause());
       return;
     }
     if (useLive && !loading && !live) startLive();
-    readScroll();
+    schedule();
   }
 
   function restartIndex() {
     if (restarting) return;
-    if (restartTimer !== null) {
-      clearTimeout(restartTimer);
-      restartTimer = null;
-    }
     restarting = true;
     const duration = reduced.matches ? 0 : 450;
     const fadeOut = stage.animate(
@@ -259,10 +313,10 @@
       crest.hidden = true;
       cue.hidden = true;
       cue.classList.remove("restart");
-      cue.setAttribute("aria-label", "Scroll to begin");
+      cue.setAttribute("aria-label", "Next scene");
       updateOutreach();
       updateSceneNotes();
-      scrollTo({ top: 0, behavior: "instant" });
+
       if (live) live.paint(0, 0, 0, "");
       else if (!useLive) play(shots[0]);
 
@@ -272,7 +326,7 @@
       );
       fadeIn.onfinish = () => {
         restarting = false;
-        readScroll();
+        schedule();
       };
     };
   }
@@ -285,16 +339,8 @@
     });
   });
   cue.addEventListener("click", () => {
-    if (position === shots.length) {
-      if (isIndex) restartIndex();
-      else {
-        position = 0;
-        scrollTo({ top: 0, behavior: "instant" });
-        readScroll();
-      }
-    } else {
-      scrollTo({ top: travel * 0.13, behavior: "smooth" });
-    }
+    if (position === last && !transition) restartIndex();
+    else advance(1);
   });
   function resume() {
     if (failed || reduced.matches || useLive) return;
@@ -304,10 +350,10 @@
   }
   addEventListener("pointerdown", resume, { passive: true });
   addEventListener("keydown", resume);
-  addEventListener("scroll", readScroll, { passive: true });
-  addEventListener("resize", readScroll);
+  addEventListener("resize", schedule);
   document.addEventListener("visibilitychange", updateMode);
   phone.addEventListener("change", schedule);
   reduced.addEventListener("change", updateMode);
+  updateOutreach();
   updateMode();
 })();
