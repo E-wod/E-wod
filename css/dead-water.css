@@ -1,101 +1,70 @@
-body.services-page {
-  overflow-x: clip;
+body.index-page {
   background: #04080c;
 }
-body.services-page,
-body.index-page {
-  overflow-x: clip;
-}
-body.index-page {
-  height: auto;
-  min-height: 100svh;
-  overflow-y: auto;
-  background: #04080c;
-}
-.services-page .header,
-.index-page .header {
+body.index-page .header {
   position: relative;
 }
-#voyage {
-  background: radial-gradient(ellipse, #152228, #020306);
-}
-.voyage-cue,
-.voyage-view {
-  display: none;
-}
-.voyage-stills a {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
+
+/* Reserve the header's actual height, including after rotation and menu wrapping. */
+.voyage-stage {
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  padding-bottom: 12vh;
-  color: white;
-  font:
-    bold clamp(1rem, 5vw, 2rem) Georgia,
-    serif;
-  text-shadow: 0 2px 6px #000;
-  background: linear-gradient(transparent 60%, #02080dc9), var(--still) center / cover;
+  height: min(56.25vw, max(1px, 100dvh - var(--header-height, 0px)));
+  background: #04080c;
 }
-.voyage-stills a:nth-child(1) {
-  --still: url("../img/black-tide.jpg");
-}
-.voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp");
-  background-position: 50% 17%;
-}
-@media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
-  .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp");
-    background-position: 50% 36%;
-  }
-}
-.voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp");
-}
-.voyage-stills a:nth-child(4) {
-  --still: url("../img/beacon.webp");
-}
-#voyage.playing {
-  height: calc(100vh + var(--travel));
-  height: calc(100dvh + var(--travel));
-}
-.playing .voyage-stage {
-  position: fixed;
-  inset: 0;
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #04080c url("../img/black-tide.jpg") 50% 51% / cover;
-}
-.playing .voyage-view {
-  object-fit: cover;
-  opacity: 0;
-  pointer-events: none;
-  display: block;
+#storm {
   width: 100%;
   height: 100%;
-  position: absolute;
-  inset: 0;
+  object-fit: contain;
 }
-.index-page .index-outreach {
-  position: absolute;
-  left: clamp(1rem, 5vw, 5rem);
-  bottom: clamp(5rem, 11vh, 8rem);
-  z-index: 12;
-  width: min(590px, calc(100% - 2rem));
-  opacity: var(--index-copy-opacity, 0);
-  visibility: hidden;
-  pointer-events: none;
+.voyage-content {
+  max-width: 76rem;
+  margin: auto;
+  padding: 1rem clamp(1rem, 5vw, 4rem) 4rem;
 }
-.index-page .index-outreach-card {
-  transform: translateY(var(--index-copy-offset, 18px));
+#storm-control {
+  display: block;
+  margin: 0 0 1.5rem auto;
+  min-height: 44px;
+  padding: .5rem .85rem;
+  font: inherit;
+  cursor: pointer;
+}
+#storm-control[hidden] {
+  display: none;
+}
+#storm-control,
+.portfolio-links a {
+  color: #e3f4f7;
+  background: #0c1e26;
+  border: 1px solid #528597;
+  border-radius: .55rem;
+}
+#storm-control:hover,
+.portfolio-links a:hover {
+  border-color: #80efff;
+}
+#storm-control:focus-visible,
+.portfolio-links a:focus-visible {
+  outline: 2px solid #74e5ff;
+  outline-offset: 4px;
+}
+.index-outreach {
+  max-width: 590px;
+}
+.index-scene-notes,
+.portfolio-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 2rem;
+  margin-top: 3.5rem;
+}
+.portfolio-links {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+}
+.portfolio-links a {
+  padding: .85rem;
+  justify-content: center;
 }
 .index-page .index-outreach p {
   display: block;
@@ -175,24 +144,6 @@ body.index-page {
   box-shadow: 0 5px 22px rgba(31, 221, 228, .26), inset 0 1px 0 rgba(255, 255, 255, .65);
   text-shadow: none;
 }
-.index-page .index-scene-note {
-  position: absolute;
-  left: clamp(1rem, 7vw, 7rem);
-  bottom: clamp(6rem, 14vh, 10rem);
-  z-index: 11;
-  width: min(680px, calc(100% - 2rem));
-  opacity: var(--scene-opacity, 0);
-  visibility: hidden;
-  transform: translateY(var(--scene-offset, 20px));
-  filter: blur(var(--scene-blur, 14px));
-  mix-blend-mode: screen;
-  -webkit-mask-image: linear-gradient(105deg, #000 0 var(--scene-mask-start, 0%), transparent var(--scene-mask-end, 0%) 100%);
-  mask-image: linear-gradient(105deg, #000 0 var(--scene-mask-start, 0%), transparent var(--scene-mask-end, 0%) 100%);
-  pointer-events: none;
-}
-.index-page .index-scene-note.is-visible {
-  visibility: visible;
-}
 .index-page .index-scene-note p {
   display: block;
   width: auto;
@@ -225,100 +176,4 @@ body.index-page {
   text-align: left;
   text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 22px rgba(31, 221, 228, .24);
   animation: none;
-}
-.index-page:not(:has(#voyage.playing)) .index-scene-note {
-  display: none;
-}
-.playing .voyage-stills {
-  display: none;
-}
-.index-page .index-outreach.is-visible,
-.index-page:not(:has(#voyage.playing)) .index-outreach {
-  visibility: visible;
-}
-.index-page:not(:has(#voyage.playing)) .index-outreach {
-  opacity: 1;
-}
-.index-page:not(:has(#voyage.playing)) .index-outreach-card {
-  transform: none;
-}
-.services-page:has(#voyage.playing) .header,
-.index-page:has(#voyage.playing) .header {
-  position: absolute;
-  inset: 0 0 auto;
-  background: linear-gradient(#02060ac9, #02060a55 78%, transparent);
-}
-.playing .voyage-cue {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  z-index: 1;
-  bottom: max(2%, env(safe-area-inset-bottom));
-  padding: 18px 24px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  filter: drop-shadow(0 1px 4px #000);
-  transition: opacity 250ms;
-}
-.voyage-cue::after {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border: solid #b6efff;
-  border-width: 0 2px 2px 0;
-  animation: prompt-scroll 1.6s ease-in-out infinite;
-}
-@keyframes prompt-scroll {
-  0%,
-  100% {
-    transform: translateY(-2px) rotate(45deg);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(4px) rotate(45deg);
-    opacity: 1;
-  }
-}
-.playing .voyage-cue[hidden] {
-  visibility: hidden;
-  opacity: 0;
-}
-@media (max-width: 640px) {
-  .index-page .index-outreach {
-    left: 1rem;
-    bottom: clamp(5.5rem, 12vh, 7rem);
-    width: calc(100% - 2rem);
-  }
-  .index-page .index-scene-note {
-    left: 1rem;
-    bottom: clamp(5.5rem, 12vh, 7rem);
-    width: calc(100% - 2rem);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .index-page .index-outreach,
-  .index-page .index-outreach-card {
-    transition: none;
-  }
-  .index-page .index-outreach-actions a {
-    transition: none;
-  }
-}
-@media (max-height: 580px) and (orientation: landscape) {
-  .playing .voyage-cue {
-    bottom: 10%;
-    right: 2%;
-  }
-}
-.voyage-cue.restart::after {
-  animation: none;
-  transform: rotate(225deg);
-}
-
-.playing .voyage-crest:not([hidden]) {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, #85e5f78c, #e1ffffec, #84cdddab);
 }

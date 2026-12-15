@@ -15,7 +15,6 @@
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="main.js" as="script">
 
   <link rel="stylesheet" href="css/dead-water.css">
@@ -84,8 +83,6 @@
       ocean.play().catch(dismiss);
     })();
   </script>
-  <!-- WALLPAPER -->
-  <div class="wallPaper" aria-hidden="true"></div>
   <!-- HEADER -->
   <header class="header">
     <div class="brandCluster">
@@ -102,7 +99,7 @@
             </a>
           </li>
           <li class="nav-item">
-            <a href="#voyage">
+            <a href="services.html">
               Services
             </a>
           </li>
@@ -116,14 +113,14 @@
     </div>
   </header>
 
-  <main id="voyage" aria-label="Services">
+  <main id="voyage">
     <div class="voyage-stage">
-      <button class="voyage-cue" type="button" aria-label="Scroll to begin"></button>
-      <video class="voyage-view" data-src="video/ship.mp4" muted loop playsinline preload="none" aria-label="A black-sailed pirate ship riding storm swells"></video>
-      <video class="voyage-view" data-src="video/captain.mp4" data-phone-src="video/captain-wide.mp4" muted loop playsinline preload="none" aria-label="A weathered, grey-bearded captain bracing at the helm in the rain"></video>
-      <video class="voyage-view" data-src="video/island.mp4" muted loop playsinline preload="none" aria-label="Waves crashing beneath a skull-shaped island"></video>
-      <video class="voyage-view" data-src="video/beacon.mp4" muted loop playsinline preload="none" aria-label="A lighthouse sweeping the rocks beneath a lightning strike"></video>
-      <div class="voyage-crest" aria-hidden="true" hidden></div>
+      <video id="storm" muted loop playsinline preload="none" poster="img/storm-poster.webp"
+             data-src="video/blackbeard-storm.mp4"
+             aria-label="A pirate ship in a storm, its captain at the helm, a burning skull island and a lighthouse"></video>
+    </div>
+    <div class="voyage-content">
+      <button type="button" id="storm-control" aria-controls="storm" hidden>Play animation</button>
       <section class="index-outreach" aria-labelledby="outreach-title">
         <div class="index-outreach-card">
           <p class="index-outreach-eyebrow">Design that moves your project forward</p>
@@ -136,23 +133,23 @@
         </div>
       </section>
       <section class="index-scene-notes" aria-label="More ways to bring ideas to life">
-        <article class="index-scene-note" data-scene="2" aria-labelledby="island-note-title">
+        <article class="index-scene-note" aria-labelledby="island-note-title">
           <p class="index-scene-eyebrow">3D worlds · characters · art direction</p>
           <h2 id="island-note-title">Build worlds worth getting lost in.</h2>
           <p>From the first sketch to the final frame, turn bold ideas into rich, memorable experiences.</p>
         </article>
-        <article class="index-scene-note" data-scene="3" aria-labelledby="beacon-note-title">
+        <article class="index-scene-note" aria-labelledby="beacon-note-title">
           <p class="index-scene-eyebrow">Branding · graphic design · motion</p>
           <h2 id="beacon-note-title">Make your next move impossible to miss.</h2>
           <p>Give your project a clear point of view with striking visuals that connect with the people you want to reach.</p>
         </article>
       </section>
-      <div class="voyage-stills">
+      <nav class="portfolio-links" aria-label="Portfolio">
         <a href="graphics.html">Graphic Design</a>
         <a href="photo.html">Photography</a>
         <a href="3-d-modeling.html">3D Modeling</a>
         <a href="animation-video.html">Animation &amp; Video</a>
-      </div>
+      </nav>
     </div>
   </main>
 </body>
