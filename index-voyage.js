@@ -43,25 +43,13 @@ void main(){
  st=p;
  if(sailor){
   bool mobile=shot==4;
-  vec2 hub=mobile?vec2(.512,.762):vec2(.492,1.493);
   vec2 face=mobile?vec2(.544,.344):vec2(.521,.307);
   vec2 local=(p-face)*(mobile?vec2(.98,3.05):vec2(1));
-  vec2 gripA=mobile?vec2(.25,.49):vec2(.183,.681);
-  vec2 gripB=mobile?vec2(.769,.49):vec2(.8,.686);
-  vec2 gr=mobile?vec2(.10,.055):vec2(.092,.175);
-  float grips=max(spot(p-gripA,gr),spot(p-gripB,gr));
-  float wheel=mobile?smoothstep(.51,.55,p.y):smoothstep(.77,.815,p.y);
-  float radius=length((p-hub)*vec2(frameRatio,1));
-  if(mobile)wheel*=1.-smoothstep(.248,.322,radius);
-  float bind=max(wheel,smoothstep(.013,.245,grips));
   float head=1.-smoothstep(.83,1.25,length(local/vec2(.216,.415)));
-  float twist=sin(1.92*T)*.56+.34*sin(3.21*T+.5)+.1*sin(T*4.2);
-  float angle=twist*(mobile?.076:.054);
-  vec2 diff=turn(p,hub,angle)-p;
   vec2 neck=mobile?vec2(.54,.436):vec2(.519,.632);
   vec2 effort=turn(p,neck,-.023*sin(1.92*T-.4)) - p;
   effort+=vec2(.003*cos(T*1.97),.006*sin(T*1.94)+.002*sin(T*4.31))*vec2(1.,mobile?.33:1.);
-  p+=mix(head*effort,diff,bind);
+  p+=head*effort*(1.-smoothstep(.17,.35,local.y));
   float hair=spot(local-vec2(-.272,.054),vec2(.105,.174));
   float beard=spot(local-vec2(.015,.239),vec2(.065,.095));
   p.y+=hair*(.006*sin(42.*local.x+T*7.)+.004*sin(78.*local.x+T*10.))*(mobile?.39:1.);
@@ -88,19 +76,35 @@ in vec2 st;
 in vec2 world;
 uniform int layer;
 out vec4 color;
-float lineNoise(float x){return texture(weather,vec2(x,.213)).g;}
-float bolt(vec2 p,vec2 origin,float size){
- vec2 q=(p-origin)/size;
- float z=q.y;
- float dx=q.x-.123*z-.195*(lineNoise(z*.17)-.5)-.065*(lineNoise(z*.61)-.5);
- float fil=exp(-abs(dx)*410.)+.29*exp(-abs(dx)*54.);
- float split=(dx-.42*(z-.48)+.045*(lineNoise(z*.48)-.5));
- fil+=.39*exp(-abs(split)*420.)*smoothstep(.48,.55,z);
- return (fil*(1.-smoothstep(.62,1.,z))+.26*spot(q,vec2(.29,.27)))*step(0.,z);
+uniform sampler2D lightning,helm;
+vec3 steer(vec2 p, bool phone, vec3 base){
+ vec2 hub=phone?vec2(.511,.762):vec2(.497,1.73);
+ float twist=.56*sin(1.92*T)+.34*sin(3.21*T+.5)+.1*sin(T*4.2);
+ float angle=twist*(phone?.033:.017);
+ vec2 src=turn(p,hub,-angle);
+ float moving=texture(helm,src).r;
+ // Fill the narrow strip exposed behind a grip from its trailing edge.
+ float rest=texture(helm,p).r;
+ vec2 behind=turn(p,hub,-sign(angle)*(phone?.043:.023));
+ vec3 back=mix(base,texture(plate,behind).rgb,rest*smoothstep(0.,.004,abs(angle)));
+ return mix(back,texture(plate,src).rgb,moving);
+}
+// Place the entire discharge in open sky, in physical pixels independent of the rig.
+float strike(){
+ vec2 pos=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
+ float x=shot==3?.215:shot==1?.85:shot==4?.836:shot==2?.754:.79;
+ float end=shot==3?.53:shot==1?.41:shot==4?.365:shot==2?.365:.60;
+ float bottom=min(.66,.5+(end-R.y)/R.w);
+ float size=min((bottom-.035)*screen.y,1.8*min(x,1.-x)*screen.x);
+ if(size<8.)return 0.;
+ vec2 q=(pos-vec2(x*screen.x,.035*screen.y))/size;
+ float glow=spot(q-vec2(.0,.22),vec2(.32,.21));
+ return .46*glow+2.1*texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
 }
 void main(){
  vec2 p=st;
  vec2 u=fract(p*.5)*2.;u=1.-abs(1.-u);
+ if(p.y<0.)u.y=0.; // Never reflect the lighthouse into the extended sky.
  vec3 c=texture(plate,u).rgb;
  float alpha=1.;
  if(shot==0 && layer==0){
@@ -125,6 +129,7 @@ void main(){
  }
  if(shot==1||shot==4){
   bool phone=shot==4;
+  if(p.y>(phone?.413:.48))c=steer(p,phone,c);
   vec2 lantern=phone?vec2(.10,.333):vec2(.069,.307);
   float flicker=.122+.021*sin(T*14.)+.028*sin(T*7.32);
   c+=vec3(1.,.45,.09)*spot(p-lantern,phone?vec2(.131,.085):vec2(.089,.19))*flicker;
@@ -134,20 +139,20 @@ void main(){
   c*=1.-blink*.71*(spot(gaze-vec2(-.038,.001),vec2(.015,.009))+spot(gaze-vec2(.043,-.002),vec2(.013,.01)));
   float jaws=spot((p-(phone?vec2(.56,.384):vec2(.535,.442)))*vec2(1.,phone?3.:1.),vec2(.026,.008));
   c+=jaws*vec3(.078,.064,.053)*(.65+.35*sin(3.21*T));
-  c+=vec3(.22,.31,.38)*flash*(.27+.73*p.x);
+  c+=vec3(.22,.31,.38)*flash*(.21+.79*p.x)*(.39+.61*smoothstep(.025,.34,c.b));
  }else{
   if(shot!=0){
    vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
-   c=mix(upper,c,smoothstep(-.14,.068,p.y));
+   float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.196;
+   c=mix(upper,c,smoothstep(0.,blend,p.y));
   }
   if(shot!=0||layer==0){
    float sk=shot==2?1.-smoothstep(.24,.36,u.y):1.-smoothstep(.42,.68,u.y);
-   if(shot==3)sk*=smoothstep(.045,.09,abs(u.x-.484));
+   if(shot==3)sk*=.28+.72*smoothstep(.05,.19,c.b);
    if(shot==0)sk=1.-smoothstep(.57,.73,p.y);
    vec3 veil=texture(weather,p*vec2(.28,.47)+vec2(.017*T,.005*T)).rgb;
    c+=sk*(veil.r-.49)*.046;
-   float strike=bolt(p,shot==3?vec2(.209,.19):vec2(.71,.147),.455);
-   c+=flash*sk*vec3(.64,.78,1.)*(strike*1.28+.21+veil.r*.11);
+   c+=flash*sk*vec3(.64,.78,1.)*(.21+veil.r*.11);
   }
   if(shot==2){
    vec2 fire=(p-vec2(.551,.681))*vec2(1.77,-1.);
@@ -175,6 +180,7 @@ void main(){
    c+=vec3(.83,.62,.42)*glare*spot(l,vec2(.35,.006));
   }
  }
+ if(flash>.001 && (layer==0||shot==1||shot==4))c+=vec3(.69,.83,1.)*flash*strike();
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
  color=vec4(c,alpha);
 }`;
@@ -274,13 +280,7 @@ void main(){
  float i=float(gl_VertexID);
  float m=hash(i+18.61),n=hash(i*.157+41.6),q=hash(i*.637+7.6),h=hash(i*.741+18.);
  spark=0.;
- if(kind==1){
-   float drop=fract(n+T*(.58+m*.71));
-   vec2 p=vec2(fract(q-.13*drop),drop);
-   gl_PointSize=clamp((.002+.009*h*h)*screen.y,1.,17.);
-   gl_Position=vec4((p-.5)*vec2(2.,-2.),0.,1.);
-   power=.027+.119*h*h;
- }else if(kind==2){
+ if(kind==2){
    float life=fract(m+T*(.51+.74*q));
    gl_Position=screenPos(vec2(.55+.041*(n-.5)-.023*life*life+.003*sin(T*8.+n*314.),.678-.116*life*h));
    power=(1.-life)*.89;gl_PointSize=1.+q*2.;spark=1.;
@@ -306,12 +306,10 @@ const vaporF =
   common +
   `
 in float power;in float spark;
-uniform int kind;
 out vec4 color;
 void main(){
  vec2 p=gl_PointCoord-.5;
- if(kind==1){p.x=(p.x+p.y*.235)*6.5;}
- float alpha=power*exp(-dot(p,p)*(kind==1?9.:12.));
+ float alpha=power*exp(-dot(p,p)*12.);
  color=vec4(mix(vec3(.76,.846,.89),vec3(1.,.43,.09),spark),alpha);
 }`;
 
@@ -340,6 +338,79 @@ function composition(i, ratio) {
     h,
   ];
 }
+// Generate once. Both pulses follow the same branching channel.
+function discharge(seed) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 768;
+  const ctx = canvas.getContext("2d");
+  ctx.fillRect(0, 0, 768, 768);
+  const forks = [];
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.globalCompositeOperation = "lighter";
+  function arc(x, y, dx, dy, strength) {
+    const path = new Path2D();
+    path.moveTo(x, y);
+    function branch(x, y, dx, dy, depth) {
+      if (!depth) {
+        path.lineTo(x + dx, y + dy);
+        return;
+      }
+      const jitter = (random() - .5) * .58;
+      const a = dx / 2 + dy * jitter, b = dy / 2 - dx * jitter;
+      if (strength === 1 && depth === 6) forks.push([x+a, y+b]);
+      branch(x, y, a, b, depth - 1);
+      branch(x + a, y + b, dx - a, dy - b, depth - 1);
+    }
+    branch(x, y, dx, dy, strength === 1 ? 8 : 6);
+    const fade = ctx.createLinearGradient(x, y, x + dx, y + dy);
+    fade.addColorStop(0, strength === 1 ? "transparent" : "white");
+    fade.addColorStop(.16, "white");
+    fade.addColorStop(.65, "#bbb");
+    fade.addColorStop(1, "transparent");
+    ctx.strokeStyle = fade;
+    for (const [width, light] of [[44,.055],[13,.14],[5,.35],[2.4,1]]) {
+      ctx.lineWidth = width;
+      ctx.globalAlpha = light * strength;
+      ctx.stroke(path);
+    }
+  }
+  arc(384, 65, 18, 650, 1);
+  forks.slice(0, 3).forEach(([x,y], i) => {
+    const side = x < 360 ? 1 : -1;
+    arc(x, y, side * (125 + random()*76), Math.min(710-y, 180+random()*110), .36-i*.07);
+    arc(x, y, -side * 76, 123, .16);
+  });
+  return canvas;
+}
+
+// Trace the hands, rim and spokes in each portrait's own reference coordinates.
+// The wheel support, deck and coat stay on the stationary plate.
+function helmMask(phone) {
+  const canvas = document.createElement("canvas");
+  canvas.width = (phone ? 470 : 836) * 2;
+  canvas.height = (phone ? 836 : 470) * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.fillRect(0, 0, 836, 836);
+  ctx.fillStyle = ctx.strokeStyle = "white";
+  if (!phone) {
+    ctx.fill(new Path2D(
+      "M128 471L165 451L161 423L157 380Q100 424 103 366L111 316L119 285L120 257Q144 217 166 268L174 277Q219 281 200 313L199 369L222 422Q413 343 603 409L630 364L621 296Q615 272 647 274L656 239Q677 211 701 241L699 271Q719 288 713 318L718 373Q717 406 665 375L659 435L743 473L606 475Q421 398 238 475Z"
+    ));
+  } else {
+    ctx.fill(new Path2D(
+      "M23 711Q19 550 127 485L120 435Q83 465 86 424L95 389L99 368Q113 350 125 382L141 386L140 432L154 468Q239 435 324 468L345 432L343 387L357 382Q362 351 382 365L388 387L393 430Q392 457 363 436L351 485Q452 551 445 713L405 713Q417 490 240 487Q63 493 68 711Z"
+    ));
+    ctx.beginPath();
+    ctx.arc(240, 635, 51, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 21;
+    ctx.stroke(new Path2D("M240 485V603M157 508L220 605M323 508L262 605M85 582L202 622M395 582L278 622M65 672L196 652M401 689L285 651M0 577L46 591M470 567L427 587"));
+  }
+  return canvas;
+}
+
 function makeRenderer(surface, images, parity) {
   const gl = surface.getContext("webgl2", {
     antialias: false,
@@ -378,6 +449,8 @@ function makeRenderer(surface, images, parity) {
       "plate",
       "clouds",
       "weather",
+      "lightning",
+      "helm",
     ])
       u[k] = gl.getUniformLocation(p, k);
     gl.useProgram(p);
@@ -389,7 +462,9 @@ function makeRenderer(surface, images, parity) {
     actor = program(figureV, photoF),
     sea = program(seaV, seaF),
     particles = program(vaporV, vaporF);
-  images.forEach((img, i) => {
+  const channels = parity ? [discharge(23), discharge(97)] : [discharge(71), discharge(48)];
+  [...images, ...channels].forEach((img, i) => {
+    if ((i === 7 || i === 8) && parity === 0) return;
     if (i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
     gl.activeTexture(gl.TEXTURE0 + i);
     const tex = gl.createTexture();
@@ -484,6 +559,8 @@ function makeRenderer(surface, images, parity) {
       gl.useProgram(p);
       gl.uniform1i(u.shot, i);
       gl.uniform1i(u.plate, i);
+      gl.uniform1i(u.helm, i === 4 ? 8 : i === 1 ? 7 : 0);
+      gl.uniform1i(u.lightning, scene < 2 ? 9 : 10);
       gl.uniform1f(u.frameRatio, i === 4 ? 1 / aspect : aspect);
       gl.uniform1f(u.T, seconds);
       gl.uniform1f(u.shipScale, shipScale);
@@ -513,9 +590,6 @@ function makeRenderer(surface, images, parity) {
         gl.drawArrays(gl.POINTS, 0, 130);
       }
     }
-    gl.bindVertexArray(null);
-    gl.uniform1i(use(particles).kind, 1);
-    gl.drawArrays(gl.POINTS, 0, 3300);
   };
 }
 
@@ -554,6 +628,7 @@ export async function createVoyage(stage, onLoss) {
       return image;
     }),
   );
+  images.push(helmMask(false), helmMask(true));
   const renderers = canvas.map((surface, i) =>
     makeRenderer(surface, images, i),
   );
