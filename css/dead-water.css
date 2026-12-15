@@ -254,6 +254,32 @@ html:has(.index-page #voyage.playing),
   inset: 0 0 auto;
   background: linear-gradient(#02060ac9, #02060a55 78%, transparent);
 }
+.index-page:has(#voyage.playing) .header {
+  position: fixed;
+  z-index: 50;
+}
+/* Keep the middle clear for the captain's eyes and the lighthouse beam. */
+@media (min-width: 640px), (min-width: 480px) and (orientation: landscape) {
+  .index-page:has(#voyage.playing) .header .navBannerFrame {
+    justify-self: end;
+    max-width: clamp(15rem, 37vw, 38rem);
+    --banner-width: 100%;
+  }
+}
+@media (min-width: 480px) and (max-width: 639px) and (orientation: landscape) {
+  .index-page:has(#voyage.playing) .header {
+    grid-template-columns: 34% 1fr;
+    min-height: 0;
+  }
+  .index-page:has(#voyage.playing) .portfolio-logo {
+    width: 100%;
+  }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .index-page:has(#voyage.playing) .portfolio-logo {
+    width: min(76vw, 250px, max(8rem, 46svh - 135px));
+  }
+}
 .playing .voyage-cue {
   display: grid;
   place-items: center;
