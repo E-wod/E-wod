@@ -1,4 +1,4 @@
-// Dead Reckoning • index-only WebGL 2 renderer.
+// Dead Reckoning • WebGL 2 renderer for the homepage and contact harbor.
 const common = `#version 300 es
 precision highp float;
 precision highp int;
@@ -111,9 +111,15 @@ float strike(){
  float x=shot==3?.215:shot==1?.85:shot==4?.836:shot==2?.754:.79;
  float end=shot==3?.53:shot==1?.41:shot==4?.365:shot==2?.365:.60;
  float bottom=min(.66,.5+(end-R.y)/R.w);
- float size=min((bottom-.035)*screen.y,1.8*min(x,1.-x)*screen.x);
+ float start=.035;
+ if(layer==2){
+   x=.515;
+   start=clamp(.5+(.12-R.y)/R.w,.2,.36);
+   bottom=.61;
+ }
+ float size=min((bottom-start)*screen.y,1.8*min(x,1.-x)*screen.x);
  if(size<8.)return 0.;
- vec2 q=(pos-vec2(x*screen.x,.035*screen.y))/size;
+ vec2 q=(pos-vec2(x*screen.x,start*screen.y))/size;
  float glow=spot(q-vec2(.0,.22),vec2(.32,.21));
  return .46*glow+2.1*texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
 }
@@ -154,7 +160,17 @@ void main(){
   if(shot!=0){
    vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
    float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.196;
-   c=mix(upper,c,smoothstep(0.,blend,p.y));
+   if(layer==2){
+     // Extend the harbor into open sky without repeating the island.
+     vec2 view=gl_FragCoord.xy/screen;
+     float ratio=screen.x/(screen.y*frameRatio);
+     vec2 crop=.91*min(vec2(1.),vec2(ratio,1./ratio));
+     vec2 cloudUV=vec2(.48+.022*sin(.16*T),.53)+(vec2(view.x,1.-view.y)-.5)*crop;
+     vec3 storm=texture(clouds,cloudUV).rgb;
+     float island=smoothstep(0.,.14,p.x)*(1.-smoothstep(.86,1.,p.x));
+     float edge=.07+.2*smoothstep(.04,.3,abs(p.x-.484));
+     c=mix(storm*.65,c,island*smoothstep(0.,edge,p.y));
+   }else c=mix(upper,c,smoothstep(0.,blend,p.y));
   }
   if(shot!=0||layer==0){
    float sk=shot==2?1.-smoothstep(.24,.36,u.y):1.-smoothstep(.42,.68,u.y);
@@ -190,7 +206,7 @@ void main(){
    c+=vec3(.83,.62,.42)*glare*spot(l,vec2(.35,.006));
   }
  }
- if(flash>.001 && (layer==0||shot==1||shot==4))c+=vec3(.69,.83,1.)*flash*strike();
+ if(flash>.001 && (layer!=1||shot==1||shot==4))c+=vec3(.69,.83,1.)*flash*strike();
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
  color=vec4(c,alpha);
 }`;
@@ -245,6 +261,7 @@ const seaF =
   common +
   `
 in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
+uniform float harborLight;
 out vec4 color;
 void main(){
  float z=proj.y-coast();
@@ -291,8 +308,13 @@ void main(){
  c=mix(c,foamLight,froth);
  float focus=shot==2?.551:shot==3?.484:.47;
  float w=shot==0?.11:.026;
+ if(harborLight>0.){
+   focus=harborLight;
+   w=.026;
+ }
  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
  float blink=shot==3?.48+.49*sin(T*1.029+.62):shot==2?.84+.16*sin(12.*T):.16;
+ if(harborLight>0.)blink=.48+.49*sin(T*1.029+.62);
  c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
@@ -536,6 +558,7 @@ function captainPose(seconds) {
 }
 
 function makeRenderer(surface, images, parity) {
+  const harbor = parity === "harbor";
   const gl = surface.getContext("webgl2", {
     antialias: false,
     preserveDrawingBuffer: false,
@@ -575,6 +598,7 @@ function makeRenderer(surface, images, parity) {
       "plate",
       "clouds",
       "weather",
+      "harborLight",
       "lightning",
       "helm",
     ])
@@ -588,10 +612,11 @@ function makeRenderer(surface, images, parity) {
     actor = program(figureV, photoF),
     sea = program(seaV, seaF),
     particles = program(vaporV, vaporF);
-  const channels = parity ? [discharge(23), discharge(97)] : [discharge(71), discharge(48)];
-  [...images, ...channels].forEach((img, i) => {
-    if ((i === 7 || i === 8) && parity === 0) return;
-    if (i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
+  const channels = harbor ? [discharge(54)] :
+    parity ? [discharge(23), discharge(97)] : [discharge(71), discharge(48)];
+  images.concat(channels).forEach((img, i) => {
+    if (!harbor && (i === 7 || i === 8) && parity === 0) return;
+    if (!harbor && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
     gl.activeTexture(gl.TEXTURE0 + i);
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -662,14 +687,14 @@ function makeRenderer(surface, images, parity) {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   if (gl.getError() !== gl.NO_ERROR)
     throw Error("Voyage texture upload failed");
-  return function (scene, seconds) {
+  return function (scene, seconds, clearance = 0) {
     const ratio = innerWidth / innerHeight;
     const i = scene === 1 && ratio < 1.45 ? 4 : scene;
     const target = Math.min(
       devicePixelRatio,
       2560 / innerWidth,
       2160 / innerHeight,
-      Math.sqrt(3700000 / innerWidth / innerHeight),
+      Math.sqrt((harbor ? 2100000 : 3700000) / innerWidth / innerHeight),
     );
     const w = Math.round(innerWidth * target),
       h = Math.round(innerHeight * target);
@@ -680,10 +705,26 @@ function makeRenderer(surface, images, parity) {
     gl.viewport(0, 0, w, h);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const layout = composition(i, ratio);
+    let shore;
+    if (harbor) {
+      // Separate projections keep the ship and tower in frame as the
+      // viewport changes. They meet the same waterline at different depths.
+      const horizon = .68;
+      const width = layout[2], height = layout[3];
+      const shipX = .31 + .026 * Math.sin(seconds * .25);
+      layout[0] = .483 + (.5 - shipX) * width;
+      layout[1] = .735 + (.5 - horizon) * height;
+      const towerHeight = Math.min(.57, .91 * ratio / aspect, (horizon - clearance) / .66);
+      const size = Math.max(.22, towerHeight);
+      const span = ratio / (aspect * size);
+      shore = [.4835 - .235 * span, .764 + (.52 - horizon) / size, span, 1 / size];
+    }
     // Keep the mast clear of the nav throughout its roll. Measure in document
     // space so scrolling the header out of view never moves the camera.
     let shipScale = 1;
-    if (i === 0) {
+    if (harbor) {
+      shipScale = Math.max(.22, Math.min(layout[2] * 1.26, (.65 - clearance) * layout[3] / .65));
+    } else if (i === 0) {
       const nav = document.querySelector(".header .nav-menu");
       if (nav) {
         const bottom = nav.getBoundingClientRect().bottom + scrollY + 14;
@@ -709,7 +750,14 @@ function makeRenderer(surface, images, parity) {
       gl.uniform2f(u.screen, w, h);
       return u;
     }
-    if (i !== 1 && i !== 4) {
+    if (harbor) {
+      const u = use(sky);
+      gl.uniform1i(u.shot, 3);
+      gl.uniform1i(u.plate, 3);
+      gl.uniform1i(u.layer, 2);
+      gl.uniform4fv(u.R, shore);
+      plane();
+    } else if (i !== 1 && i !== 4) {
       use(sky);
       plane();
     }
@@ -721,6 +769,7 @@ function makeRenderer(surface, images, parity) {
     }
     gl.enable(gl.DEPTH_TEST);
     use(sea);
+    if (harbor) gl.uniform1f(sea.u.harborLight, layout[0] + .235 * layout[2]);
     ocean();
     gl.disable(gl.DEPTH_TEST);
     if (i !== 1 && i !== 4) {
@@ -745,6 +794,24 @@ const textures = [
   "noise",
   "sky",
 ];
+async function loadTexture(name) {
+  const image = new Image();
+  image.src = new URL("./img/voyage/" + name + ".webp", import.meta.url).href;
+  await image.decode();
+  return image;
+}
+
+// A single continuously animated shot. No swipe controller or captain assets.
+export async function createHarbor(canvas) {
+  // Preserve texture units 0–8 and leave unused slots empty.
+  const images = new Array(9);
+  await Promise.all([0, 3, 5, 6].map(async i => {
+    images[i] = await loadTexture(textures[i]);
+  }));
+  const render = makeRenderer(canvas, images, "harbor");
+  return (seconds, clearance) => render(0, seconds, clearance);
+}
+
 export async function createVoyage(stage, onLoss) {
   const canvas = [
     document.createElement("canvas"),
@@ -759,17 +826,7 @@ export async function createVoyage(stage, onLoss) {
     })
   )
     throw Error("WebGL 2 unavailable");
-  const images = await Promise.all(
-    textures.map(async (name) => {
-      const image = new Image();
-      image.src = new URL(
-        "./img/voyage/" + name + ".webp",
-        import.meta.url,
-      ).href;
-      await image.decode();
-      return image;
-    }),
-  );
+  const images = await Promise.all(textures.map(loadTexture));
   images.push(captainMask(false), captainMask(true));
   const renderers = canvas.map((surface, i) =>
     makeRenderer(surface, images, i),
