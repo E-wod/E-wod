@@ -41,6 +41,32 @@
       note.classList.toggle("is-visible", opacity > 0.01);
     });
   }
+  // Keep the existing clips available if the GPU or an image fails.
+  let live = null;
+  let loading = false;
+  let useLive = isIndex && stage.hasAttribute("data-live-voyage");
+
+  function fallback() {
+    live?.dispose();
+    live = null;
+    useLive = false;
+    loading = false;
+    crest.hidden = true;
+    schedule();
+  }
+
+  function startLive() {
+    loading = true;
+    import("./index-voyage.js")
+      .then(module => module.createVoyage(stage, fallback))
+      .then(renderer => {
+        live = renderer;
+        loading = false;
+        schedule();
+      })
+      .catch(fallback);
+  }
+
   let target = 0;
   let position = 0;
   let previous = 0;
@@ -75,7 +101,7 @@
 
   // The new shot rises from the bottom. Use the same edge for the reveal and rim.
   function waveMask(index, progress, now) {
-    const camera = cameras[index];
+    const camera = live ? { x: .5, y: .5, start: 1 } : cameras[index];
     const phase = now / 850;
     const amplitude = Math.min(0.065, 0.09 * innerWidth / innerHeight);
     const rim = 160 / innerHeight;
@@ -117,20 +143,7 @@
     });
   }
 
-  function draw(now) {
-    pending = false;
-    if (document.hidden || reduced.matches || failed || restarting) return;
-    const elapsed = Math.min(50, now - previous);
-    previous = now;
-    const gap = target - position;
-    const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
-    position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
-    updateOutreach();
-    updateSceneNotes();
-
-    const index = Math.min(shots.length - 1, Math.floor(position));
-    const local = position - index;
-    const reveal = ease(clamp((local - 0.58) / 0.42));
+  function drawClips(index, local, reveal, now) {
     load(index);
     if (local > 0.15) load(index + 1);
     if (index && local < 0.3) load(index - 1);
@@ -152,6 +165,33 @@
         }
       });
     }
+  }
+
+  function draw(now) {
+    pending = false;
+    if (document.hidden || reduced.matches || failed || restarting) return;
+    const elapsed = Math.min(50, now - previous);
+    previous = now;
+    const gap = target - position;
+    const step = Math.min(elapsed / 1450, Math.abs(gap) * (1 - Math.exp(-elapsed / 85)));
+    position = Math.abs(gap) < 0.001 ? target : position + Math.sign(gap) * step;
+    updateOutreach();
+    updateSceneNotes();
+
+    const index = Math.min(shots.length - 1, Math.floor(position));
+    const local = position - index;
+    const reveal = ease(clamp((local - 0.58) / 0.42));
+    if (live) {
+      const edge = index < shots.length - 1 ? reveal : 0;
+      crest.hidden = !edge;
+      try {
+        live.paint(index, edge, elapsed, edge ? waveMask(index + 1, edge, now) : "");
+      } catch {
+        fallback();
+      }
+    } else if (!loading) {
+      drawClips(index, local, reveal, now);
+    }
 
     const end = position === shots.length && target === position;
     if (isIndex && end && restartTimer === null) {
@@ -170,7 +210,7 @@
       cue.classList.toggle("restart", end);
       cue.setAttribute("aria-label", end ? "Back to top" : "Scroll to begin");
     }
-    if (position !== target || !crest.hidden) schedule();
+    if (live || position !== target || !crest.hidden) schedule();
   }
 
   function readScroll() {
@@ -189,6 +229,7 @@
       shots.forEach(shot => shot.pause());
       return;
     }
+    if (useLive && !loading && !live) startLive();
     readScroll();
   }
 
@@ -209,7 +250,7 @@
       position = 0;
       target = 0;
       previous = performance.now();
-      shots.forEach((shot, index) => {
+      if (!useLive) shots.forEach((shot, index) => {
         shot.style.clipPath = "none";
         shot.style.opacity = index === 0 ? "1" : "0";
         if (index === 0) frameShot(0, 0);
@@ -222,7 +263,8 @@
       updateOutreach();
       updateSceneNotes();
       scrollTo({ top: 0, behavior: "instant" });
-      play(shots[0]);
+      if (live) live.paint(0, 0, 0, "");
+      else if (!useLive) play(shots[0]);
 
       const fadeIn = stage.animate(
         [{ opacity: 0 }, { opacity: 1 }],
@@ -255,7 +297,7 @@
     }
   });
   function resume() {
-    if (failed || reduced.matches) return;
+    if (failed || reduced.matches || useLive) return;
     shots.forEach(shot => {
       if (Number(shot.style.opacity) > 0) play(shot);
     });

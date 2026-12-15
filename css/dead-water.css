@@ -322,3 +322,41 @@ body.index-page {
   pointer-events: none;
   background: linear-gradient(90deg, #85e5f78c, #e1ffffec, #84cdddab);
 }
+
+/* The two live surfaces alternate as the wave reveals the next scene. */
+.voyage-stage canvas {
+  display: none;
+  pointer-events: none;
+}
+.playing .voyage-stage canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.playing .voyage-stage[data-live-voyage] .voyage-cue {
+  z-index: 3;
+}
+.playing .voyage-stage:has(canvas) .voyage-crest {
+  opacity: .18;
+  z-index: 2;
+}
+@media (max-height: 540px) {
+  .index-page .playing .index-outreach,
+  .index-page .playing .index-scene-note {
+    bottom: 10vh;
+    max-width: 61vw;
+  }
+  .index-page .playing .index-scene-note h2,
+  .index-page .playing .index-outreach h1 {
+    font-size: clamp(1.45rem, 6vh, 2.6rem);
+  }
+  .index-page .playing .index-outreach p,
+  .index-page .playing .index-scene-note p {
+    font-size: clamp(.76rem, 3.2vh, 1rem);
+  }
+  .index-page .playing .index-outreach-actions {
+    margin-top: .55rem;
+  }
+}

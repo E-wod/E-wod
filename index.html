@@ -18,9 +18,9 @@
   <link rel="preload" href="img/flow-background.svg" as="image">
   <link rel="preload" href="main.js" as="script">
 
-  <link rel="stylesheet" href="css/dead-water.css">
+  <link rel="stylesheet" href="css/dead-water.css?v=reckoning">
   <script defer src="main.js"></script>
-  <script defer src="dead-water.js"></script>
+  <script defer src="dead-water.js?v=reckoning"></script>
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
@@ -117,7 +117,7 @@
   </header>
 
   <main id="voyage" aria-label="Services">
-    <div class="voyage-stage">
+    <div class="voyage-stage" data-live-voyage>
       <button class="voyage-cue" type="button" aria-label="Scroll to begin"></button>
       <video class="voyage-view" data-src="video/ship.mp4" muted loop playsinline preload="none" aria-label="A black-sailed pirate ship riding storm swells"></video>
       <video class="voyage-view" data-src="video/captain.mp4" data-phone-src="video/captain-wide.mp4" muted loop playsinline preload="none" aria-label="A weathered, grey-bearded captain bracing at the helm in the rain"></video>
