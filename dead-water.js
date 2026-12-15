@@ -9,7 +9,6 @@
   const phone = matchMedia("(max-width: 699px), (max-height: 480px) and (pointer: coarse)");
   const crest = voyage.querySelector(".voyage-crest");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const header = document.querySelector(".header");
   const last = shots.length - 1;
   const duration = 1050;
 
@@ -20,10 +19,6 @@
     const opacity = 1 - ease(clamp(position / .48));
     outreach.style.setProperty("--index-copy-opacity", opacity);
     outreach.style.setProperty("--index-copy-offset", (opacity - 1) * 18 + "px");
-    if (header) {
-      header.style.opacity = opacity;
-      header.inert = opacity < .1;
-    }
     outreach.classList.toggle("is-visible", opacity > 0.01);
   }
   function updateSceneNotes() {
@@ -60,7 +55,7 @@
 
   function startLive() {
     loading = true;
-    import("./index-voyage.js?v=swells")
+    import("./index-voyage.js?v=hull")
       .then(module => module.createVoyage(stage, fallback))
       .then(renderer => {
         live = renderer;
@@ -274,10 +269,6 @@
   function updateMode() {
     voyage.classList.toggle("playing", !failed && !reduced.matches);
     if (failed || reduced.matches) {
-      if (header) {
-        header.style.opacity = "";
-        header.inert = false;
-      }
       transition = null;
       position = target = 0;
       updateOutreach();
