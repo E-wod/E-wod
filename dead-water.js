@@ -11,7 +11,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const header = document.querySelector(".header");
   const last = shots.length - 1;
-  const duration = 1050;
+  const duration = 1150;
 
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => value * value * (3 - 2 * value);
@@ -60,7 +60,7 @@
 
   function startLive() {
     loading = true;
-    import("./index-voyage.js?v=swells")
+    import("./index-voyage.js?v=swells2")
       .then(module => module.createVoyage(stage, fallback))
       .then(renderer => {
         live = renderer;
@@ -72,7 +72,8 @@
 
   let target = 0;
   let position = 0;
-  let previous = 0;
+  let previous = null;
+  let clock = 0;
   let pending = false;
   let failed = false;
   let restarting = false;
@@ -111,12 +112,13 @@
     const edge = [];
     const upper = [];
     const lower = [];
-    for (let point = 0; point <= 96; point++) {
-      const x = point / 96;
+    const height = amplitude * Math.sin(Math.PI * progress);
+    for (let point = 0; point <= 64; point++) {
+      const x = point / 64;
       const wave = Math.sin(x * 8 + phase) * 0.66
         + Math.sin(x * 15 - phase * 1.4) * 0.25
         + Math.sin(x * 29 + phase * 2) * 0.09;
-      const y = 1 - progress + amplitude * wave * Math.sin(Math.PI * progress);
+      const y = 1 - progress + height * wave;
       // Undo the incoming camera zoom so the rim stays on the cut.
       const localY = camera.y + (y - camera.y) / camera.start;
       const localX = camera.x + (x - camera.x) / camera.start;
@@ -173,32 +175,35 @@
   function draw(now) {
     pending = false;
     if (document.hidden || reduced.matches || failed || restarting) return;
-    const elapsed = Math.max(0, Math.min(50, now - previous));
+    // Use the same bounded frame delta for the ocean, poses, wipe and text.
+    // Background tabs and long GPU stalls must not jump to the next scene.
+    const elapsed = previous === null ? 0 : Math.max(0, Math.min(50, now - previous));
+    clock += elapsed;
     previous = now;
     if (transition) {
-      const progress = clamp((now - transition.start) / duration);
+      const progress = clamp((clock - transition.start) / duration);
       position = transition.from + (target - transition.from) * progress;
       if (progress === 1) {
         position = target;
         transition = null;
       }
+      updateOutreach();
+      updateSceneNotes();
     }
-    updateOutreach();
-    updateSceneNotes();
 
     const index = Math.min(shots.length - 1, Math.floor(position));
     const local = position - index;
-    const reveal = ease(local);
+    const reveal = .5 - .5 * Math.cos(Math.PI * local);
     if (live) {
       const edge = index < shots.length - 1 ? reveal : 0;
       crest.hidden = !edge;
       try {
-        live.paint(index, edge, elapsed, edge ? waveMask(index + 1, edge, now) : "");
+        live.paint(index, edge, elapsed, edge ? waveMask(index + 1, edge, clock) : "");
       } catch {
         fallback();
       }
     } else if (!loading) {
-      drawClips(index, local, reveal, now);
+      drawClips(index, local, reveal, clock);
     }
 
     const end = position === last && !transition;
@@ -220,9 +225,12 @@
     if (!active() || transition || restarting || loading) return;
     const next = position + direction;
     if (next < 0 || next > last) return;
-    if (!live) load(next);
+    if (!live) {
+      load(next);
+      previous = null;
+    }
     target = next;
-    transition = { from: position, start: performance.now() };
+    transition = { from: position, start: clock };
     schedule();
   }
 
@@ -272,6 +280,7 @@
   });
 
   function updateMode() {
+    previous = null;
     voyage.classList.toggle("playing", !failed && !reduced.matches);
     if (failed || reduced.matches) {
       if (header) {
