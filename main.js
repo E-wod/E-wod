@@ -8,8 +8,8 @@
   if (document.querySelector(".hold-photo-preview")) initGalleryPreview();
   if (document.getElementById("voyage"))
     initVoyage(createRenderer().createVoyage);
-  if (document.querySelector(".contact-harbor"))
-    initContact(createRenderer().createHarbor);
+  if (document.querySelector(".storm-sea"))
+    initStorm(createRenderer().createStorm);
 
   document.addEventListener("DOMContentLoaded", () => {
     // Keep the original file available when a resized image cannot be served.
@@ -792,27 +792,20 @@
     updateMode();
   }
 
-  function initContact(createHarbor) {
-    const stage = document.querySelector(".contact-harbor");
-    const header = document.querySelector(".header");
+  function initStorm(createStorm) {
+    const stage = document.querySelector(".storm-sea");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let paint,
       frame,
       previous,
       loading = false;
-    let seconds = 0,
-      clearance = 0;
-
-    function measure() {
-      clearance = Math.min(0.43, (header.offsetHeight + 8) / innerHeight);
-    }
+    let seconds = 0;
 
     function draw(now) {
-      // Keep the waves continuous through repeated beacon sweeps and ship rolls.
       if (previous !== undefined)
         seconds += Math.min(now - previous, 50) / 1000;
       previous = now;
-      paint(seconds, clearance);
+      paint(seconds);
       frame = requestAnimationFrame(draw);
     }
 
@@ -827,7 +820,7 @@
       if (!paint) {
         loading = true;
         try {
-          paint = await createHarbor(canvas);
+          paint = await createStorm(canvas);
         } catch {
           // The CSS poster stays visible on unsupported hardware or failed loads.
           return;
@@ -836,7 +829,6 @@
         }
         if (reduced.matches || document.hidden) return;
       }
-      measure();
       stage.append(canvas);
       frame = requestAnimationFrame(draw);
     }
@@ -849,15 +841,13 @@
       paint = null;
     });
     canvas.addEventListener("webglcontextrestored", update);
-    new ResizeObserver(measure).observe(header);
-    addEventListener("resize", measure);
     document.addEventListener("visibilitychange", update);
     reduced.addEventListener("change", update);
     update();
   }
 
   function createRenderer() {
-    // Dead Reckoning • WebGL 2 renderer for the homepage and contact harbor.
+    // Dead Reckoning • WebGL 2 renderer for the homepage and open sea.
     const common = `#version 300 es
 precision highp float;
 precision highp int;
@@ -972,11 +962,6 @@ float strike(){
  float end=shot==3?.53:shot==1?.41:shot==4?.365:shot==2?.365:.60;
  float bottom=min(.66,.5+(end-R.y)/R.w);
  float start=.035;
- if(layer==2){
-   x=.515;
-   start=clamp(.5+(.12-R.y)/R.w,.2,.36);
-   bottom=.61;
- }
  float size=min((bottom-start)*screen.y,1.8*min(x,1.-x)*screen.x);
  if(size<8.)return 0.;
  vec2 q=(pos-vec2(x*screen.x,start*screen.y))/size;
@@ -1020,17 +1005,7 @@ void main(){
   if(shot!=0){
    vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
    float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.196;
-   if(layer==2){
-     // Extend the harbor into open sky without repeating the island.
-     vec2 view=gl_FragCoord.xy/screen;
-     float ratio=screen.x/(screen.y*frameRatio);
-     vec2 crop=.91*min(vec2(1.),vec2(ratio,1./ratio));
-     vec2 cloudUV=vec2(.48+.022*sin(.16*T),.53)+(vec2(view.x,1.-view.y)-.5)*crop;
-     vec3 storm=texture(clouds,cloudUV).rgb;
-     float island=smoothstep(0.,.14,p.x)*(1.-smoothstep(.86,1.,p.x));
-     float edge=.07+.2*smoothstep(.04,.3,abs(p.x-.484));
-     c=mix(storm*.65,c,island*smoothstep(0.,edge,p.y));
-   }else c=mix(upper,c,smoothstep(0.,blend,p.y));
+   c=mix(upper,c,smoothstep(0.,blend,p.y));
   }
   if(shot!=0||layer==0){
    float sk=shot==2?1.-smoothstep(.24,.36,u.y):1.-smoothstep(.42,.68,u.y);
@@ -1069,6 +1044,31 @@ void main(){
  if(flash>.001 && (layer!=1||shot==1||shot==4))c+=vec3(.69,.83,1.)*flash*strike();
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
  color=vec4(c,alpha);
+}`;
+    // A separate sky pass keeps the open sea independent of every voyage plate.
+    const stormF = common + `
+uniform sampler2D lightning;
+out vec4 color;
+void main(){
+ vec2 view=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y)/screen;
+ float ratio=screen.x/(screen.y*.62*frameRatio);
+ vec2 crop=.9*min(vec2(1.),vec2(ratio,1./ratio));
+ vec2 uvSky=vec2(.5,.5)+(view/vec2(1.,.62)-.5)*crop;
+ vec2 wind=vec2(.018,.004)*T;
+ vec3 haze=texture(weather,uvSky*.58+wind).rgb;
+ uvSky.x+=.032*sin(.16*T);
+ vec3 cloud=texture(clouds,uvSky+.018*(haze.gb-.5)).rgb;
+ float mist=smoothstep(.35,.59,view.y);
+ vec3 c=mix(cloud*.84,vec3(.27,.36,.43),mist*.88);
+ if(flash>.001){
+   float x=.5+.23*sin(floor(T/7.89)*4.1+.78);
+   float size=min(.435*screen.y,1.8*min(x,1.-x)*screen.x);
+   vec2 q=(view-vec2(x,.145))*screen/size;
+   float bolt=texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
+   float glow=spot(q-vec2(0.,.26),vec2(.41,.34));
+   c+=flash*vec3(.68,.83,1.)*(.16+.62*glow+2.2*bolt);
+ }
+ color=vec4(c,1.);
 }`;
     const seaV =
       common +
@@ -1121,7 +1121,6 @@ void main(){
       common +
       `
 in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
-uniform float harborLight;
 out vec4 color;
 void main(){
  float z=proj.y-coast();
@@ -1168,14 +1167,9 @@ void main(){
  c=mix(c,foamLight,froth);
  float focus=shot==2?.551:shot==3?.484:.47;
  float w=shot==0?.11:.026;
- if(harborLight>0.){
-   focus=harborLight;
-   w=.026;
- }
  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
  float blink=shot==3?.48+.49*sin(T*1.029+.62):shot==2?.84+.16*sin(12.*T):.16;
- if(harborLight>0.)blink=.48+.49*sin(T*1.029+.62);
- c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
+ if(shot!=5)c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
  if(captain)c=c*.76+vec3(.06,.087,.107);color=vec4(c,edge*seaGate*(captain?.66:1.));
@@ -1461,7 +1455,7 @@ void main(){
     }
 
     function makeRenderer(surface, images, parity) {
-      const harbor = parity === "harbor";
+      const openSea = parity === "openSea";
       const gl = surface.getContext("webgl2", {
         antialias: false,
         preserveDrawingBuffer: false,
@@ -1501,7 +1495,6 @@ void main(){
           "plate",
           "clouds",
           "weather",
-          "harborLight",
           "lightning",
           "helm",
         ])
@@ -1511,18 +1504,18 @@ void main(){
         gl.uniform1i(u.clouds, 6);
         return { p, u };
       }
-      const sky = program(backgroundV, photoF),
-        actor = program(figureV, photoF),
+      const sky = program(backgroundV, openSea ? stormF : photoF),
+        actor = !openSea && program(figureV, photoF),
         sea = program(seaV, seaF),
-        particles = program(vaporV, vaporF);
-      const channels = harbor
+        particles = !openSea && program(vaporV, vaporF);
+      const channels = openSea
         ? [discharge(54)]
         : parity
           ? [discharge(23), discharge(97)]
           : [discharge(71), discharge(48)];
       images.concat(channels).forEach((img, i) => {
-        if (!harbor && (i === 7 || i === 8) && parity === 0) return;
-        if (!harbor && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
+        if (!openSea && (i === 7 || i === 8) && parity === 0) return;
+        if (!openSea && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
         gl.activeTexture(gl.TEXTURE0 + i);
         const tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1594,36 +1587,38 @@ void main(){
         rows = 196;
       gl.useProgram(sea.p);
       gl.uniform2f(sea.u.cells, columns, rows);
-      // Match only the five long waves used to locate spray at the waterline.
-      const swell = [],
-        dispersion = [];
-      for (let j = 0; j < 5; j++) {
-        const angle = Math.sin(j * 4.17 + 0.29) * (0.65 + 0.042 * j);
-        const k = 0.405 * 2 ** (0.306 * j + 0.113 * Math.sin(3.72 * j));
-        swell.push(Math.sin(angle), Math.cos(angle), k, 0.406 * 0.782 ** j);
-        dispersion.push(Math.sqrt(9.81 * k));
+      if (!openSea) {
+        // Match only the five long waves used to locate spray at the waterline.
+        const swell = [],
+          dispersion = [];
+        for (let j = 0; j < 5; j++) {
+          const angle = Math.sin(j * 4.17 + 0.29) * (0.65 + 0.042 * j);
+          const k = 0.405 * 2 ** (0.306 * j + 0.113 * Math.sin(3.72 * j));
+          swell.push(Math.sin(angle), Math.cos(angle), k, 0.406 * 0.782 ** j);
+          dispersion.push(Math.sqrt(9.81 * k));
+        }
+        gl.useProgram(particles.p);
+        gl.uniform4fv(gl.getUniformLocation(particles.p, "swell[0]"), swell);
+        gl.uniform1fv(
+          gl.getUniformLocation(particles.p, "dispersion[0]"),
+          dispersion,
+        );
       }
-      gl.useProgram(particles.p);
-      gl.uniform4fv(gl.getUniformLocation(particles.p, "swell[0]"), swell);
-      gl.uniform1fv(
-        gl.getUniformLocation(particles.p, "dispersion[0]"),
-        dispersion,
-      );
       const plane = grid(1, 1),
-        rig = grid(162, 116),
+        rig = !openSea && grid(162, 116),
         ocean = grid(columns, rows);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       if (gl.getError() !== gl.NO_ERROR)
         throw Error("Voyage texture upload failed");
-      return function (scene, seconds, clearance = 0) {
+      return function (scene, seconds) {
         const ratio = innerWidth / innerHeight;
         const i = scene === 1 && ratio < 1.45 ? 4 : scene;
         const target = Math.min(
           devicePixelRatio,
           2560 / innerWidth,
           2160 / innerHeight,
-          Math.sqrt((harbor ? 2100000 : 3700000) / innerWidth / innerHeight),
+          Math.sqrt((openSea ? 2100000 : 3700000) / innerWidth / innerHeight),
         );
         const w = Math.round(innerWidth * target),
           h = Math.round(innerHeight * target);
@@ -1633,40 +1628,15 @@ void main(){
         }
         gl.viewport(0, 0, w, h);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        const layout = composition(i, ratio);
-        let shore;
-        if (harbor) {
-          // Separate projections keep the ship and tower in frame as the
-          // viewport changes. They meet the same waterline at different depths.
-          const horizon = 0.68;
-          const width = layout[2],
-            height = layout[3];
-          const shipX = 0.31 + 0.026 * Math.sin(seconds * 0.25);
-          layout[0] = 0.483 + (0.5 - shipX) * width;
-          layout[1] = 0.735 + (0.5 - horizon) * height;
-          const towerHeight = Math.min(
-            0.57,
-            (0.91 * ratio) / aspect,
-            (horizon - clearance) / 0.66,
-          );
-          const size = Math.max(0.22, towerHeight);
-          const span = ratio / (aspect * size);
-          shore = [
-            0.4835 - 0.235 * span,
-            0.764 + (0.52 - horizon) / size,
-            span,
-            1 / size,
-          ];
-        }
+        // The open sea occupies the lower 43% in both portrait and landscape.
+        const height = Math.min(1.2, 1.65 / ratio);
+        const layout = openSea
+          ? [0.5, 0.764 - 0.07 * height, height * ratio / aspect, height]
+          : composition(i, ratio);
         // Keep the mast clear of the nav throughout its roll. Measure in document
         // space so scrolling the header out of view never moves the camera.
         let shipScale = 1;
-        if (harbor) {
-          shipScale = Math.max(
-            0.22,
-            Math.min(layout[2] * 1.26, ((0.65 - clearance) * layout[3]) / 0.65),
-          );
-        } else if (i === 0) {
+        if (i === 0) {
           const nav = document.querySelector(".header .nav-menu");
           if (nav) {
             const bottom = nav.getBoundingClientRect().bottom + scrollY + 14;
@@ -1674,7 +1644,7 @@ void main(){
             shipScale = Math.max(0.53, Math.min(1, (0.71 - top) / 0.63));
           }
         }
-        const storm = (seconds + i * 1.17) % 7.89;
+        const storm = (seconds + (openSea ? 0 : i * 1.17)) % 7.89;
         const flash =
           Math.exp(-(((storm - 2.37) / 0.096) ** 2)) +
           0.52 * Math.exp(-(((storm - 2.69) / 0.075) ** 2));
@@ -1683,7 +1653,7 @@ void main(){
           gl.uniform1i(u.shot, i);
           gl.uniform1i(u.plate, i);
           gl.uniform1i(u.helm, i === 4 ? 8 : i === 1 ? 7 : 0);
-          gl.uniform1i(u.lightning, scene < 2 ? 9 : 10);
+          gl.uniform1i(u.lightning, openSea || scene < 2 ? 9 : 10);
           gl.uniform1f(u.frameRatio, i === 4 ? 1 / aspect : aspect);
           gl.uniform1f(u.T, seconds);
           gl.uniform1f(u.shipScale, shipScale);
@@ -1692,14 +1662,7 @@ void main(){
           gl.uniform2f(u.screen, w, h);
           return u;
         }
-        if (harbor) {
-          const u = use(sky);
-          gl.uniform1i(u.shot, 3);
-          gl.uniform1i(u.plate, 3);
-          gl.uniform1i(u.layer, 2);
-          gl.uniform4fv(u.R, shore);
-          plane();
-        } else if (i !== 1 && i !== 4) {
+        if (i !== 1 && i !== 4) {
           use(sky);
           plane();
         }
@@ -1711,11 +1674,9 @@ void main(){
         }
         gl.enable(gl.DEPTH_TEST);
         use(sea);
-        if (harbor)
-          gl.uniform1f(sea.u.harborLight, layout[0] + 0.235 * layout[2]);
         ocean();
         gl.disable(gl.DEPTH_TEST);
-        if (i !== 1 && i !== 4) {
+        if (!openSea && i !== 1 && i !== 4) {
           gl.bindVertexArray(null);
           gl.uniform1i(use(particles).kind, 0);
           gl.drawArrays(gl.POINTS, 0, 16300);
@@ -1745,16 +1706,16 @@ void main(){
     }
 
     // A single continuously animated shot. No swipe controller or captain assets.
-    async function createHarbor(canvas) {
+    async function createStorm(canvas) {
       // Preserve texture units 0–8 and leave unused slots empty.
       const images = new Array(9);
       await Promise.all(
-        [0, 3, 5, 6].map(async (i) => {
+        [5, 6].map(async (i) => {
           images[i] = await loadTexture(textures[i]);
         }),
       );
-      const render = makeRenderer(canvas, images, "harbor");
-      return (seconds, clearance) => render(0, seconds, clearance);
+      const render = makeRenderer(canvas, images, "openSea");
+      return (seconds) => render(5, seconds);
     }
 
     async function createVoyage(stage, onLoss) {
@@ -1807,6 +1768,6 @@ void main(){
       };
     }
 
-    return { createVoyage, createHarbor };
+    return { createVoyage, createStorm };
   }
 })();

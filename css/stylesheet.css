@@ -563,24 +563,193 @@ body.index-page .header {
 /* SERVICES PAGE PERFORMANCE OPTIMIZATION */
 /* ===================================== */
 
-body.services-page {
-  background: #000;
+/* The same fixed ocean sits behind Contact and Services. */
+.storm-sea,
+.storm-sea canvas,
+.storm-sea::after {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-body.services-page .wallPaper {
-  background: #000 !important;
-  background-image: none !important;
-  filter: none !important;
+.storm-sea {
+  background: #08151e url("../img/voyage/open-sea.webp") center / cover;
 }
 
-body.services-page .wallPaper::before,
-body.services-page .wallPaper::after {
-  display: none !important;
-  content: none !important;
+.storm-sea::after {
+  content: "";
+  background: linear-gradient(transparent 62%, #010c157d 88%, #010711ba);
 }
 
-body.services-page .wallPaper img {
-  display: none !important;
+.services-page .storm-sea::after {
+  background: linear-gradient(#04101b38, #020c16a3 65%, #01071188);
+}
+
+.services-page {
+  color: #f4fbff;
+  font-family: system-ui, sans-serif;
+}
+
+.services-page .header {
+  border: 0;
+  background: linear-gradient(#02060ae6, #02060a77 70%, transparent);
+}
+
+.home-main .home-width {
+  width: min(90%, 72rem);
+  margin-inline: auto;
+}
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(1.5rem, 5vh, 4rem);
+  text-shadow: 0 2px 6px #010810;
+}
+
+.home-hero p,
+.home-hero h1,
+.home-main #gallery-title {
+  display: block;
+  font-family: inherit;
+  background: none;
+  padding: 0;
+  color: inherit;
+  text-shadow: 0 2px 6px #010810;
+  animation: none;
+}
+
+.home-hero .home-byline {
+  color: #a6f1ff;
+  font-size: clamp(.75rem, 1.2vw, .9rem);
+  font-weight: 650;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.home-hero h1 {
+  font-size: clamp(1.85rem, 3.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -.03em;
+  text-align: left;
+  text-wrap: balance;
+  margin-block: .65rem 1rem;
+}
+
+.home-hero .home-intro {
+  max-width: 48ch;
+  line-height: 1.55;
+  font-size: clamp(.95rem, 1.3vw, 1.1rem);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: 1.25rem;
+}
+
+.home-actions a {
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  min-height: 46px;
+  padding: .65rem clamp(.85rem, 1.5vw, 1.4rem);
+  font-size: clamp(.88rem, 1.2vw, 1rem);
+  font-weight: 600;
+}
+
+.home-actions a:focus-visible {
+  outline: 3px solid #74e5ff;
+  outline-offset: 3px;
+}
+
+.home-hero figure {
+  position: relative;
+  margin: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 10px 34px #01081070;
+}
+
+.home-hero figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.5rem 1rem .85rem;
+  background: linear-gradient(transparent, #010811ed);
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.home-main #gallery-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  white-space: nowrap;
+  scroll-margin-top: 2rem;
+}
+
+#gallery-title::before,
+#gallery-title::after {
+  content: "";
+  height: 1px;
+  flex: 0 1 8rem;
+  background: linear-gradient(90deg, transparent, #8de8f8ae);
+}
+
+#gallery-title::after {
+  transform: rotate(180deg);
+}
+
+.home-main .wheels-section {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 1.75rem 0 2rem;
+}
+
+.home-main .wheel-stack {
+  height: auto;
+}
+
+.home-main .wheel-row {
+  height: clamp(8rem, 16vw, 16rem);
+}
+
+.services-page .hold-photo-preview:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #02060ae6;
+  pointer-events: none;
+}
+
+.hold-photo-preview img {
+  width: auto;
+  max-width: 94vw;
+  max-height: 90svh;
+}
+
+@media (max-width: 780px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+    max-width: 34rem;
+  }
+
+  .home-hero h1 { text-align: center; }
+  .home-hero .home-intro { margin-inline: auto; }
+  .home-actions { justify-content: center; }
+  .home-actions a { padding-inline: .8rem; font-size: .85rem; }
+  .home-main .wheel-row { height: clamp(8rem, 18svh, 11rem); }
 }
 
 .landingContent {
