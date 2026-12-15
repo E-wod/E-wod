@@ -88,8 +88,7 @@ li {
 .wheel-card img,
 .wheel-track img,
 .wallPaper img,
-.navLogo img,
-.external-scroll-animation img {
+.navLogo img {
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -104,15 +103,7 @@ li {
   contain-intrinsic-size: 700px 500px;
 }
 
-.wheel-card,
-.external-scroll-animation .fixed,
-.external-scroll-animation .fixed img,
-.external-scroll-animation .content,
-.external-scroll-animation .text-blocks,
-.external-scroll-animation .text-blocks p,
-.external-scroll-animation h1,
-.external-scroll-animation h2,
-.external-scroll-animation h3 {
+.wheel-card {
   will-change: auto;
 }
 
@@ -505,7 +496,7 @@ body.index-page .header {
   width: min(72vw, 52vh);
   width: min(72vw, 52dvh);
   aspect-ratio: 1;
-  opacity: 0;
+  opacity: var(--pirate-opacity, 0);
 }
 
 .aurora-pirate::before,
@@ -909,354 +900,6 @@ p {
   display: none !important;
 }
 
-.external-scroll-animation {
-  position: relative;
-  z-index: 2;
-  min-height: 100vh;
-  color: var(--text);
-  overflow-x: hidden;
-  isolation: isolate;
-  background: #000;
-}
-
-.external-scroll-animation.is-looping-out {
-  opacity: 0;
-  transition: opacity 0.42s ease;
-}
-
-.external-scroll-animation.is-looping-in {
-  opacity: 1;
-  transition: opacity 0.52s ease;
-}
-
-.external-scroll-animation.is-reset-cover::after {
-  opacity: 1;
-}
-
-.external-scroll-animation::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.42s ease;
-}
-
-.external-scroll-animation > section {
-  position: relative;
-}
-
-.external-scroll-animation > section:nth-of-type(1) {
-  height: 100vh;
-  overflow: hidden;
-}
-
-.external-scroll-animation article {
-  position: relative;
-  min-height: 100vh;
-  overflow: hidden;
-}
-
-.external-scroll-animation .fixed {
-  position: absolute;
-  inset: 0;
-  min-height: 100vh;
-  overflow: hidden;
-  border-radius: 0;
-  background: #000;
-  will-change: transform, opacity, clip-path;
-}
-
-.external-scroll-animation .fixed img {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: 1;
-  visibility: visible;
-  filter: var(--external-img-filter);
-  transform-origin: center center;
-  will-change: transform, opacity;
-}
-
-.external-scroll-animation .static {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  overflow: visible;
-}
-
-.external-scroll-animation .content {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  width: min(950px, 92%);
-  min-height: 100vh;
-  height: 100%;
-  margin: 0 auto;
-  padding: clamp(7rem, 5vh, 11rem) 1rem 4rem;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  overflow: visible;
-  filter: blur(var(--external-visible-blur));
-}
-
-.external-scroll-animation h1,
-.external-scroll-animation h2,
-.external-scroll-animation h3 {
-  width: 80%;
-  max-width: min(920px, 92vw);
-  display: block;
-  margin: 0;
-  color: var(--accent-bright);
-  font-family: "sofachrome", sans-serif;
-  font-weight: 40;
-  font-size: clamp(1.2rem, 3vw, 2.55rem);
-  letter-spacing: -0.03ch;
-  line-height: 1.08;
-  text-transform: uppercase;
-  filter: blur(var(--external-visible-blur));
-  will-change: opacity, transform, filter;
-}
-
-.external-scroll-animation h1,
-.external-scroll-animation h3.animate-text,
-.external-scroll-animation .filler h2,
-.external-scroll-animation .filler h3,
-.external-scroll-animation .filler p {
-  background-image: var(--text-gradient);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: textclip 2s infinite reverse linear;
-}
-
-.external-scroll-animation article .content h1,
-.external-scroll-animation article .content h2,
-.external-scroll-animation article .content h3,
-.external-scroll-animation article .content > p,
-.external-scroll-animation .text-blocks,
-.external-scroll-animation .text-blocks p {
-  opacity: 0;
-  filter: blur(var(--external-hidden-blur));
-}
-
-.external-scroll-animation .external-panel-start .content h1,
-.external-scroll-animation .external-panel-start .content h2,
-.external-scroll-animation .external-panel-start .content h3,
-.external-scroll-animation .external-panel-start .content > p {
-  opacity: 1;
-  filter: blur(var(--external-visible-blur));
-}
-
-.external-scroll-animation article:last-of-type .content h1,
-.external-scroll-animation article:last-of-type .content h2,
-.external-scroll-animation article:last-of-type .content h3,
-.external-scroll-animation article:last-of-type .content > p {
-  opacity: 0;
-  filter: blur(var(--external-hidden-blur));
-  transform: translateY(35%);
-}
-
-.external-scroll-animation .content > p,
-.external-scroll-animation .text-blocks p {
-  width: fit-content;
-  max-width: min(52ch, 92vw);
-  padding: 0.85rem 1rem;
-  color: var(--text);
-  background: var(--external-panel-bg);
-  border: 1px solid var(--external-panel-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--external-panel-shadow);
-  backdrop-filter: blur(var(--external-glass-blur));
-  -webkit-backdrop-filter: blur(var(--external-glass-blur));
-  will-change: opacity, transform, filter;
-}
-
-.external-scroll-animation .content > p {
-  margin-top: 1rem;
-  font-size: clamp(1rem, 0.45vw + 1rem, 1.55rem);
-  line-height: 1.5;
-}
-
-.external-scroll-animation > section:first-of-type {
-  padding: 0;
-  display: block;
-  background: #000;
-  overflow: hidden;
-}
-
-.external-scroll-animation > section:first-of-type .fixed {
-  z-index: 2;
-}
-
-.external-scroll-animation > section:first-of-type .fixed .content {
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-}
-
-.external-scroll-animation > section:first-of-type .fixed img,
-.external-scroll-animation .external-panel-start .fixed img {
-  opacity: 1 !important;
-  visibility: visible !important;
-  filter: none;
-  transform: translateZ(0);
-}
-
-.external-scroll-animation > section:first-of-type .content > p {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:first-of-type .content {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: clamp(7rem, 12vh, 11rem) clamp(1.25rem, 7vw, 9rem) 4rem;
-  align-content: center;
-  justify-items: start;
-  text-align: left;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:first-of-type .text-wrap {
-  width: min(760px, 78vw);
-  max-width: 760px;
-  position: relative;
-  align-self: center;
-  justify-self: start;
-  text-align: left;
-  overflow: visible;
-  transform-origin: left center;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap,
-.external-scroll-animation .loud-wrap {
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  text-align: left;
-  overflow: visible;
-  clip-path: none;
-}
-
-.external-scroll-animation .loud-wrap {
-  padding: 2rem;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap h2,
-.external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap h3 {
-  width: 100%;
-  max-width: 100%;
-  display: block;
-  margin: 0;
-  padding: 0.95rem 0;
-  text-align: left;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:nth-of-type(3) {
-  min-height: 350vh;
-}
-
-.external-scroll-animation > section:nth-of-type(2) article:nth-of-type(3) .content {
-  align-content: center;
-}
-
-.external-scroll-animation .text-wrap {
-  position: sticky;
-  bottom: 6rem;
-  width: 100%;
-  text-align: left;
-  overflow: visible;
-  transform-origin: 50% 0;
-}
-
-.external-scroll-animation .chat-container {
-  position: sticky;
-  top: 0;
-  width: 100%;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.external-scroll-animation .text-blocks {
-  width: min(42ch, 92vw);
-  max-width: 100%;
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  gap: clamp(1rem, 7vh, 1.65rem);
-  filter: blur(var(--external-visible-blur));
-  will-change: opacity, transform, filter;
-}
-
-.external-scroll-animation .text-blocks p {
-  display: inline-block;
-  margin: 0;
-  font-family: "sofachrome", sans-serif;
-  font-size: clamp(1.5rem, 1.75vw, 1.5rem);
-  font-weight: 120;
-  line-height: 1.14;
-  will-change: transform, opacity, filter;
-}
-
-.external-scroll-animation .text-blocks p:nth-of-type(even) {
-  justify-self: end;
-  text-align: right;
-  color: var(--accent-bright);
-  border-color: rgba(3,153,158,0.34);
-}
-
-.external-scroll-animation .text-blocks p:nth-of-type(odd) {
-  justify-self: start;
-  text-align: left;
-}
-
-.external-scroll-animation .filler {
-  display: none;
-  background: transparent;
-  box-shadow: none;
-  filter: none;
-  will-change: opacity, transform;
-}
-
-.external-scroll-animation .filler.is-active {
-  position: absolute;
-  bottom: 46vh;
-  z-index: 15;
-  display: block;
-  width: 100%;
-  padding: 1rem;
-  isolation: isolate;
-  background: transparent;
-  box-shadow: none;
-  filter: none;
-}
-
-.external-scroll-animation .filler.is-active::before {
-  display: none;
-  content: none;
-}
-
-.external-scroll-animation .filler h2,
-.external-scroll-animation .filler h3,
-.external-scroll-animation .filler p {
-  position: relative;
-  z-index: 2;
-  background-color: transparent;
-}
-
 /* TABLET */
 
 @media (max-width: 1024px) {
@@ -1323,112 +966,6 @@ p {
     padding: 0.32rem clamp(0.32rem, 0.65vw, 0.75rem);
   }
 
-  .external-scroll-animation {
-    min-height: 100dvh;
-    overflow: hidden;
-    background: #000 !important;
-  }
-
-  .external-scroll-animation > section:nth-of-type(1),
-  .external-scroll-animation article {
-    min-height: 100dvh;
-    height: auto;
-  }
-
-  .external-scroll-animation > section:nth-of-type(1) {
-    height: 100dvh;
-  }
-
-  .external-scroll-animation .fixed {
-    position: fixed !important;
-    inset: 0;
-    width: 100%;
-    min-height: 100dvh;
-    height: 100dvh;
-    overflow: hidden;
-    transform: translate3d(0, 0, 0);
-  }
-
-  .external-scroll-animation .fixed img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-
-  .external-scroll-animation .static {
-    position: absolute !important;
-    inset: 0;
-    min-height: 100dvh;
-  }
-
-  .external-scroll-animation .content {
-    width: min(94vw, 760px);
-    min-height: 100dvh;
-    height: 100dvh;
-    padding: clamp(7rem, 18dvh, 12rem) 1rem 3rem;
-    align-content: center;
-  }
-
-  .external-scroll-animation h1,
-  .external-scroll-animation h2,
-  .external-scroll-animation h3 {
-    width: 94%;
-    max-width: 94vw;
-    font-size: clamp(1.15rem, 5.6vw, 2.7rem);
-    line-height: 1.12;
-  }
-
-  .external-scroll-animation .content > p {
-    max-width: 90vw;
-    font-size: clamp(0.95rem, 3.6vw, 1.25rem);
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .content {
-    padding: clamp(7rem, 18dvh, 12rem) 1rem 3rem;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .text-wrap,
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap,
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap h2 {
-    width: 94vw;
-    max-width: 94vw;
-    text-align: center;
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:nth-of-type(3) {
-    min-height: 320dvh !important;
-  }
-
-  .external-scroll-animation .chat-container {
-    min-height: 100dvh;
-    height: 100dvh;
-    position: sticky;
-    top: 0;
-  }
-
-  .external-scroll-animation .text-blocks {
-    width: min(34ch, 88vw);
-    gap: clamp(0.75rem, 4dvh, 1.35rem);
-  }
-
-  .external-scroll-animation .text-blocks p {
-    font-size: clamp(1rem, 4.8vw, 1.75rem);
-    padding: 0.72rem 0.82rem;
-  }
-
-  .external-scroll-animation .filler.is-active {
-    bottom: 43dvh;
-  }
-
-  .external-scroll-animation .filler p,
-  .external-scroll-animation .filler h2,
-  .external-scroll-animation .filler h3 {
-    width: 94vw;
-    font-size: clamp(1.2rem, 6vw, 2.35rem);
-  }
 }
 
 /* MOBILE */
@@ -1440,7 +977,6 @@ p {
     overflow-x: hidden;
     overflow-y: auto;
   }
-
 
   .wallPaper {
     display: block !important;
@@ -1463,7 +999,7 @@ p {
     display: none !important;
   }
 
-  body {
+  html:where(:not(.alien-planet)) body {
     background-color: #000 !important;
   }
 
@@ -1654,47 +1190,6 @@ p {
     height: 70vh;
   }
 
-  .external-scroll-animation h1,
-  .external-scroll-animation h2,
-  .external-scroll-animation h3 {
-    font-size: clamp(1.45rem, 6.7vw, 3rem);
-  }
-
-  .external-scroll-animation .content {
-    width: 92%;
-    padding-top: clamp(8rem, 28vh, 14rem);
-  }
-
-  .external-scroll-animation .fixed img {
-    width: 100%;
-  }
-
-  .external-scroll-animation .text-blocks {
-    width: min(36ch, 90vw);
-  }
-
-  .external-scroll-animation .text-blocks p {
-    font-size: clamp(1.15rem, 5vw, 2.25rem);
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .content {
-    width: 100%;
-    padding: clamp(8rem, 26vh, 14rem) 1.25rem 4rem;
-    justify-items: start;
-    text-align: left;
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .text-wrap {
-    width: min(92vw, 620px);
-    max-width: 92vw;
-    justify-self: start;
-    text-align: left;
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap h2,
-  .external-scroll-animation > section:nth-of-type(2) article:first-of-type .loud-wrap h3 {
-    text-align: left;
-  }
 }
 
 @media (min-width: 601px) and (max-width: 768px) {
@@ -1787,8 +1282,6 @@ p {
     padding: 0.2rem clamp(0.08rem, 0.26vw, 0.24rem);
   }
 
-
-
   .wheels-section {
     height: auto;
     min-height: 100svh;
@@ -1823,22 +1316,6 @@ p {
     height: 72px;
   }
 
-  .external-scroll-animation .fixed img {
-    object-position: center;
-    transform-origin: center center;
-  }
-
-  .external-scroll-animation .content {
-    padding-top: clamp(8.5rem, 24dvh, 13rem);
-  }
-
-  .external-scroll-animation > section:nth-of-type(2) article:nth-of-type(3) {
-    min-height: 300dvh !important;
-  }
-
-  .external-scroll-animation .text-blocks {
-    gap: clamp(0.65rem, 3.3dvh, 1.1rem);
-  }
 }
 
 @media (max-width: 430px) {
@@ -1915,7 +1392,6 @@ p {
   }
 }
 
-
 /* ===================================== */
 /* MOBILE PERFORMANCE REDUCTION          */
 /* ===================================== */
@@ -1958,28 +1434,6 @@ p {
     will-change: transform;
   }
 
-  .external-scroll-animation .fixed,
-  .external-scroll-animation .fixed img,
-  .external-scroll-animation .content,
-  .external-scroll-animation .text-blocks,
-  .external-scroll-animation .text-blocks p,
-  .external-scroll-animation h1,
-  .external-scroll-animation h2,
-  .external-scroll-animation h3 {
-    will-change: auto !important;
-  }
-
-  .external-scroll-animation .fixed img {
-    filter: none !important;
-  }
-
-  .external-scroll-animation .content > p,
-  .external-scroll-animation .text-blocks p {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-  }
-
   .wallPaper,
   .wallPaper::before,
   .wallPaper::after {
@@ -2003,7 +1457,6 @@ p {
     display: none;
   }
 
-
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2020,10 +1473,7 @@ p {
   .nav-logo,
   .designWorksHeader img,
   .wheel-track,
-  .wheel-card,
-  .external-scroll-animation *,
-  .external-scroll-animation *::before,
-  .external-scroll-animation *::after {
+  .wheel-card {
     animation: none !important;
     transition: none !important;
   }
@@ -2153,8 +1603,75 @@ body.index-page {
 .header .nav-menu .nav-item:nth-child(3) a {
   --i: 3;
 }
+.header .nav-menu .nav-item:nth-child(4) a {
+  --i: 4;
+}
+.header .nav-menu .nav-item:nth-child(5) a {
+  --i: 5;
+}
+.header .nav-menu .nav-item:nth-child(6) a {
+  --i: 6;
+}
 @media (prefers-reduced-motion: reduce) {
   .splash-screen {
     display: none;
   }
+}
+
+/* Frame values are supplied by the active animation in main.js. */
+.is-animating .wheel-track {
+  transform: translate3d(var(--wheel-x, 0px), 0, 0);
+}
+
+.playing .voyage-view {
+  object-position: var(--focus, center);
+  transform-origin: var(--focus, center);
+  transform: var(--zoom, none);
+}
+
+.playing .voyage-crest,
+.playing .voyage-view,
+.playing .voyage-stage canvas.is-incoming {
+  clip-path: var(--wave-mask, none);
+}
+
+.playing .voyage-stage canvas {
+  opacity: 0;
+}
+
+.playing .voyage-view.is-visible,
+.playing .voyage-stage canvas.is-current,
+.playing .voyage-stage canvas.is-incoming {
+  opacity: 1;
+}
+
+.playing .voyage-stage canvas.is-current {
+  z-index: 0;
+}
+
+.playing .voyage-stage canvas.is-incoming {
+  z-index: 1;
+}
+
+/* Keep the two legacy Flash documents independent of the site reset. */
+html.alien-planet,
+html.alien-planet * {
+  all: revert;
+}
+
+html.alien-planet,
+html.alien-planet body {
+  height: 100%;
+  background-color: #fff;
+}
+
+html.alien-planet body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.alien-planet #flashContent {
+  width: 100%;
+  height: 100%;
 }
