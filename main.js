@@ -416,7 +416,7 @@
         const fade = ease(clamp(1 - local / 0.48));
         const opacity = reveal * fade;
         const mask = opacity;
-        const maskEnd = clamp(mask * 1.15);
+        const maskEnd = note.dataset.scene === "1" ? mask * 1.15 : clamp(mask * 1.15);
         const maskStart = clamp(maskEnd - 0.15);
         note.style.setProperty("--scene-opacity", String(opacity));
         note.style.setProperty(
@@ -484,7 +484,7 @@
       const shot = shots[index];
       const camera = cameras[index];
       const zoom = camera.start + (camera.end - camera.start) * amount;
-      const focusY = phone.matches && shot.dataset.phoneSrc ? 0.36 : camera.y;
+      const focusY = index === 1 && phone.matches ? 0.36 : camera.y;
       shot.style.setProperty(
         "--focus",
         camera.x * 100 + "% " + focusY * 100 + "%",
@@ -916,7 +916,7 @@ uniform sampler2D lightning;
 // Place the entire discharge in open sky, in physical pixels independent of the rig.
 float strike(){
  vec2 pos=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
- float x=shot==3?.215:shot==2?.754:.79;
+ float x=shot==3?.215:shot==2?.81:.79;
  float end=shot==3?.53:shot==2?.365:.60;
  float bottom=min(.66,.5+(end-R.y)/R.w);
  float start=.035;
@@ -930,6 +930,9 @@ void main(){
  vec2 p=st;
  vec2 u=fract(p*.5)*2.;u=1.-abs(1.-u);
  if(p.y<0.)u.y=0.; // Never reflect the lighthouse into the extended sky.
+ // The cliff texture ends above the photographed waterline. Sample
+ // only rock and sky. The sea surface is rendered as geometry below.
+ if(shot==2)u=clamp(vec2(p.x,p.y/.694),0.,1.);
  vec3 c=texture(plate,u).rgb;
  float alpha=1.;
  if(shot==0 && layer==0){
@@ -955,7 +958,7 @@ void main(){
  {
   if(shot!=0){
    vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
-   float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.196;
+   float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.07;
    c=mix(upper,c,smoothstep(0.,blend,p.y));
   }
   if(shot!=0||layer==0){
@@ -967,8 +970,13 @@ void main(){
    c+=flash*sk*vec3(.64,.78,1.)*(.21+veil.r*.11);
   }
   if(shot==2){
-   vec2 fire=(p-vec2(.551,.681))*vec2(1.77,-1.);
+   vec2 fire=(p-vec2(.558,.676))*vec2(1.77,-1.);
    float x=fire.x,z=fire.y;
+   float pulse=.74+.13*sin(8.2*T)+.09*sin(17.7*T+3.*sin(T));
+   vec2 cave=p-vec2(.557,.606);
+   c+=vec3(.49,.139,.029)*pulse*spot(cave,vec2(.062,.082));
+   c+=vec3(1.,.36,.07)*(.47+.3*sin(10.*T))*spot(p-vec2(.385,.57),vec2(.015,.024));
+   c+=vec3(1.,.41,.08)*(.53+.2*sin(7.*T))*spot(p-vec2(.742,.658),vec2(.013,.022));
    vec2 n=texture(weather,vec2(1.94*x+.37*sin(6.*T+z*67.)*z,.87*z-.163*T)).rg;
    n=.74*n+.26*texture(weather,vec2(5.25*x+.31*cos(T*8.+24.*z)*z,1.65*z-.28*T)).gb;
    float shape=(1.-smoothstep(.019,.067,abs(x)))*smoothstep(-.004,.006,z);
@@ -1007,7 +1015,7 @@ void main(){
  vec2 uvSky=vec2(.5,.5)+(view/vec2(1.,.62)-.5)*crop;
  // Translate the complete sky as a single rigid view from the deck.
  // No per-pixel turbulence, scaling or vertical camera movement.
- uvSky.x+=.036*sin(T*.115)+.004*sin(T*.47);
+ uvSky.x+=.019*sin(T*.082);
  vec3 cloud=texture(clouds,uvSky).rgb;
  float mist=smoothstep(.35,.59,view.y);
  vec3 c=mix(cloud*.84,vec3(.27,.36,.43),mist*.88);
@@ -1024,7 +1032,23 @@ void main(){
     // Render the captain after the complete ocean. Coordinates below are in
     // the native 1536 x 1024 artwork so joint pivots never depend on viewport.
     const captainF = common + `
-uniform sampler2D joints,lids,deck;
+uniform sampler2D joints,lids,deck,mouth,pressed;
+uniform vec2 expression;
+// Six rendered positions share a fixed upper jaw. Sample the fully
+// sealed lips separately so the teeth disappear completely at contact.
+vec3 mouthFrame(float k,vec2 uv){
+ return texture(mouth,(vec2(mod(k,2.),floor(k*.5))+uv)/vec2(2.,3.)).rgb;
+}
+vec3 snarl(vec3 face,vec2 p){
+ vec2 local=p-vec2(825.,316.);
+ float mask=1.-smoothstep(.72,1.,length(local/vec2(65.,53.)));
+ if(mask<=0.)return face;
+ vec2 uv=(p-vec2(680.,239.))/vec2(280.,160.);
+ float a=floor(expression.x);
+ vec3 lips=mix(mouthFrame(a,uv),mouthFrame(min(5.,a+1.),uv),fract(expression.x));
+ vec3 seal=texture(pressed,(p-vec2(680.,237.))/vec2(280.,160.)).rgb;
+ return mix(face,mix(lips,seal,expression.y),mask);
+}
 uniform vec3 pose;
 out vec4 color;
 const vec2 extent=vec2(1536.,1024.);
@@ -1071,10 +1095,11 @@ void main(){
  vec2 hub=vec2(792.,1184.);
  vec2 neck=vec2(811.,379.);
  vec2 grip=hub+rot(pose.x)*(p-hub);
- vec2 head=neck+rot(pose.y)*(p-neck);
+ vec2 brace=vec2(2.3*sin(T*2.4),3.1*sin(T*3.4)-expression.x*.82);
+ vec2 head=neck+rot(pose.y)*(p-neck-brace);
  float tip=(1.-smoothstep(405.,704.,head.x))*smoothstep(194.,262.,head.y);
  float gust=sin(T*5.2+head.x*.021)+.42*sin(T*8.1+head.x*.053);
- head.y+=tip*gust*6.;
+ head.y+=tip*gust*8.;
  vec2 rest=texture(joints,p/extent).rg;
  float hand=texture(joints,grip/extent).r;
  float skull=texture(joints,head/extent).g;
@@ -1085,7 +1110,7 @@ void main(){
  if(rest.g>skull)back+=normalize(head-p+vec2(.0001))*min(17.,length(head-p)+2.);
  vec4 base=sampleActor(back);
  vec4 face=sampleActor(head);
- face.rgb=blink(face.rgb,head);
+ face.rgb=snarl(blink(face.rgb,head),head);
  vec4 c=mix(mix(base,face,skull),sampleActor(grip),hand);
 
  float rim=.5+.5*sin(3.1*T+.4*sin(6.2*T));
@@ -1148,6 +1173,7 @@ in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
 out vec4 color;
 void main(){
  float z=proj.y-coast();
+ if(shot==2)z+=.029*(proj.x-.5);
  // Rotate and refract the shorter bands independently to break up tiling.
  vec2 water=P.xy-vec2(.17,.79)*T;
  vec3 drift=texture(weather,water*.018,1.).rgb-.5;
@@ -1177,6 +1203,10 @@ void main(){
  float cap=smoothstep(.39,.98,peak+bubbles);
  float trail=smoothstep(.31,.84,breaking.y+.18*shore+bubbles);
  float froth=sat(cap+.64*trail*(1.-cap));
+ if(shot==2){
+   float wash=exp(-abs(z)*19.);
+   froth=max(froth,wash*smoothstep(.06,.59,.42+bubbles+.34*breaking.x));
+ }
  vec3 foamLight=vec3(.74,.85,.89)*(.26+.26*light+.24*n1.r+.45*fine.b);
  c=mix(c,foamLight,froth);
  float focus=shot==2?.551:shot==3?.484:.47;
@@ -1241,9 +1271,19 @@ void main(){
     strength=immersion*(.15+.85*slam)*(bank==4.?.43:bank<2.?.8:1.);
     origin=vec2(contact.x,sea.x+.004);
     scale=shipScale;
+  }else if(shot==2){
+    // Breakers arrive obliquely at the ledges. Each spray fan inherits
+    // the local crest and vertical velocity at the instant of impact.
+    float ledge=bank==0.?.22:bank==1.?.398:bank==2.?.475:bank==3.?.654:.769;
+    float x=ledge+(n-.5)*.099;
+    vec2 sea=surfaceAt(x,birth);
+    float slam=smoothstep(-.006,.022,coast()-sea.x-.32*sea.y);
+    strength=.13+.87*slam;
+    scale=mix(1.46,.86,x);
+    origin=vec2(x,sea.x+.029*(.5-x)+.002);
+    side=2.*h-1.;
   }else{
-    float x=bank==0.?.246:bank==1.?.361:bank==2.?.662:bank==3.?.775:.871;
-    if(shot==3)x=.185+bank*.15;
+    float x=.185+bank*.15;
     x+=(n-.5)*.064;
     vec2 sea=surfaceAt(x,birth);
     float surge=smoothstep(-.009,.016,coast()-sea.x-.21*sea.y);
@@ -1254,6 +1294,7 @@ void main(){
   float seed=hash(i*.346+72.);
   mist=step(.64,seed);
   float launch=(.12+.51*sqrt(strength))*(.32+.68*q)*(1.-.17*mist);
+  if(shot==2)launch*=1.17;
   float gravity=1.52-.31*mist;
   float rise=age*(launch-.5*gravity*age);
   float drift=side*(.018+.157*strength)*(.27+.87*h)*age-(.053+.06*mist)*age*age;
@@ -1262,6 +1303,7 @@ void main(){
   float density=smoothstep(.0,.018,rise+.006)*fade*strength;
   // A soft plume shares the launch fan with the fast fine droplets.
   power=density*mix(.72,.046,mist)*(1.-smoothstep(.04,.18,rise)*.54);
+  if(shot==2)power*=mix(1.35,1.9,mist);
   gl_Position=screenPos(p);
   gl_PointSize=clamp(mix(.0014+.0032*seed,.033+.023*age,mist)*scale*screen.y/R.w,1.,58.);
   if(power<.00015)gl_Position=vec4(2.,2.,0.,1.);
@@ -1402,6 +1444,26 @@ void main(){
     // Fast downstroke, brief closure, slower recovery. Sample every
     // frame of the blink instead of running a symmetric opacity pulse.
     const lids = [0, .08, .36, .75, .97, 1, 1, .92, .76, .53, .33, .17, .07, .02, 0];
+    // Frame numbers at 24 fps in the eight-second performance. Short
+    // exhales precede the full cry as the hands pull the wheel across.
+    const jawKeys = [
+      [0, 1], [9, 0], [17, 1], [22, 2], [26, 3], [30, 2], [34, 1],
+      [42, 0], [56, 1], [61, 2], [66, 3], [72, 1], [79, 0], [89, 0],
+      [98, 1], [107, 2], [112, 3], [115, 4], [118, 5], [121, 4.7],
+      [124, 5], [130, 4], [135, 3], [140, 1], [148, 0], [162, 1],
+      [169, 2], [174, 3], [181, 1], [187, 0], [192, 1],
+    ];
+    function captainExpression(seconds) {
+      const frame = (seconds % 8) * 24;
+      const next = jawKeys.findIndex(([tick]) => tick > frame);
+      const [start, from] = jawKeys[next - 1];
+      const [end, to] = jawKeys[next];
+      const t = (frame - start) / (end - start);
+      // Exactly one 24 fps frame of full closure, with a soft approach.
+      const distance = Math.max(0, Math.abs(frame - 84) - .5);
+      const seal = Math.max(0, 1 - distance / 3);
+      return [from + (to - from) * t, seal * seal * (3 - 2 * seal)];
+    }
     function captainPose(seconds) {
       const frame = (seconds % 8) * 60;
       const next = takes.findIndex(([tick]) => tick > frame);
@@ -1427,7 +1489,7 @@ void main(){
         const n = Math.floor(tick);
         return lids[n] + (lids[n + 1] - lids[n]) * (tick - n);
       }
-      return [sample(1), sample(2), blink(77) + blink(296)];
+      return [sample(1)*1.18, sample(2)*1.45, blink(77) + blink(296)];
     }
 
     function makeRenderer(surface, images, parity) {
@@ -1473,6 +1535,7 @@ void main(){
           "weather",
           "lightning",
           "deck",
+          "mouth", "pressed", "expression",
           "joints",
           "lids",
         ])
@@ -1493,8 +1556,8 @@ void main(){
         : parity
           ? [discharge(23), discharge(97)]
           : [discharge(71), discharge(48)];
-      images.concat(channels).forEach((img, i) => {
-        if (!openSea && (i === 7 || i === 8) && parity === 0) return;
+      images.slice(0, 9).concat(channels, images.slice(9)).forEach((img, i) => {
+        if (parity === 0 && (i === 7 || i === 8 || i >= 11)) return;
         if (!openSea && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
         gl.activeTexture(gl.TEXTURE0 + i);
         const tex = gl.createTexture();
@@ -1656,12 +1719,16 @@ void main(){
         ocean();
         gl.disable(gl.DEPTH_TEST);
         if (i === 1) {
-          gl.uniform3fv(use(captain).pose, captainPose(seconds));
+          const u = use(captain);
+          gl.uniform1i(u.mouth, 11);
+          gl.uniform1i(u.pressed, 12);
+          gl.uniform2fv(u.expression, captainExpression(seconds));
+          gl.uniform3fv(u.pose, captainPose(seconds));
           plane();
         } else if (!openSea) {
           gl.bindVertexArray(null);
           gl.uniform1i(use(particles).kind, 0);
-          gl.drawArrays(gl.POINTS, 0, 16300);
+          gl.drawArrays(gl.POINTS, 0, i === 2 ? 24500 : 16300);
           if (i === 2) {
             gl.uniform1i(particles.u.kind, 2);
             gl.drawArrays(gl.POINTS, 0, 130);
@@ -1674,7 +1741,7 @@ void main(){
     const textures = [
       "ship",
       "helmsman",
-      "island",
+      "skull",
       "beacon",
       "lids",
       "noise",
@@ -1693,7 +1760,7 @@ void main(){
       const images = new Array(9);
       await Promise.all(
         [5, 6].map(async (i) => {
-          images[i] = await loadTexture(textures[i]);
+          images[i] = await loadTexture(i === 6 ? "stratus" : textures[i]);
         }),
       );
       const render = makeRenderer(canvas, images, "openSea");
@@ -1718,6 +1785,8 @@ void main(){
         ...textures.map(loadTexture),
         captainJoints(),
         loadTexture("quarterdeck"),
+        loadTexture("mouth"),
+        loadTexture("pressed"),
       ]);
       const renderers = canvas.map((surface, i) =>
         makeRenderer(surface, images, i),
