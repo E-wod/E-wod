@@ -867,7 +867,7 @@ vec2 turn(vec2 p,vec2 center,float angle){
 vec2 uv(vec2 xy){return (xy-.5)*R.zw+R.xy;}
 vec4 screenPos(vec2 p){return vec4(2.*((p-R.xy)/R.zw)*vec2(1,-1),0.,1.);}
 float hash(float id){return fract(sin(mod(id,899.3)*14.57)*16519.39);}
-float coast(){return shot==1?.472:shot==4?.384:shot==0?.735:shot==2?.684:.764;}
+float coast(){return shot==0?.735:shot==2?.684:.764;}
 `;
     const backgroundV =
       common +
@@ -897,15 +897,11 @@ layout(location=0) in vec2 a;
 out vec2 st;
 out vec2 world;
 void main(){
- bool sailor=shot==1||shot==4;
- vec2 p=sailor?a*1.14-.07:a;
+ vec2 p=a;
  st=p;
- if(!sailor){
-  // Keep the black canvas taut on the yards. Only the pennant flutters.
-  float flag=(1.-smoothstep(.38,.453,p.x))*(1.-smoothstep(.184,.21,p.y));
-  p.y+=.012*flag*sin(p.x*156.+T*11.);
-  p=shipAt(p,T);
- }
+ float flag=(1.-smoothstep(.38,.453,p.x))*(1.-smoothstep(.184,.21,p.y));
+ p.y+=.012*flag*sin(p.x*156.+T*11.);
+ p=shipAt(p,T);
  world=p;gl_Position=screenPos(p);
 }
 `;
@@ -916,50 +912,12 @@ in vec2 st;
 in vec2 world;
 uniform int layer;
 out vec4 color;
-uniform sampler2D lightning,helm;
-uniform vec3 pose;
-// Sample each rigid layer in its own frame. Cover only the sliver it
-// vacates, using the nearest clear sample on the trailing side.
-vec3 composite(vec2 p,vec2 src,vec2 center,float angle,vec3 base,bool head){
- vec2 channel=head?vec2(0.,1.):vec2(1.,0.);
- float coverage=dot(texture(helm,src).rg,channel);
- float rest=dot(texture(helm,p).rg,channel);
- vec2 trailing=turn(p,center,-1.18*angle);
- float clear=1.-dot(texture(helm,trailing).rg,channel);
- vec3 fill=texture(plate,trailing).rgb;
- vec3 back=mix(base,fill,rest*clear);
- return mix(back,texture(plate,src).rgb,coverage);
-}
-
-vec3 captain(vec2 p, bool phone, vec3 base){
- vec2 hub=phone?vec2(.511,.762):vec2(.497,1.73);
- float rudder=pose.y*(phone?.032:.016);
- if(p.y>(phone?.414:.455)){
-   base=composite(p,turn(p,hub,-rudder),hub,rudder,base,false);
- }
- if(p.x<.13||p.x>.74||p.y>(phone?.46:.68))return base;
- vec2 neck=phone?vec2(.536,.437):vec2(.515,.634);
- vec2 src=turn(p,neck,-pose.x);
- // Blue marks loose hair only. Roots follow the skull, tips lag the gust.
- float tips=texture(helm,src).b*(1.-smoothstep(.21,.39,src.x));
- float gust=.71*sin(44.*src.x+T*6.)+.29*sin(78.*src.x+T*9.3);
- src.y+=tips*(phone?.0022:.005)*gust;
- vec3 face=composite(p,src,neck,pose.x,base,true);
- // Blink with the upper lid, leaving the brow, nose and cheeks rigid.
- vec2 left=phone?vec2(.512,.333):vec2(.492,.276);
- vec2 right=phone?vec2(.594,.331):vec2(.572,.27);
- vec2 radius=phone?vec2(.018,.0036):vec2(.016,.0105);
- vec2 eye=(src-(src.x<(left.x+right.x)*.5?left:right))/radius;
- float lid=(1.-smoothstep(.56,1.04,dot(eye,eye)))*
-           (1.-smoothstep(-.22,.22,eye.y+1.25-2.5*pose.z));
- vec3 skin=texture(plate,src-vec2(0.,radius.y*1.28)).rgb;
- return mix(face,skin*.76,lid);
-}
+uniform sampler2D lightning;
 // Place the entire discharge in open sky, in physical pixels independent of the rig.
 float strike(){
  vec2 pos=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
- float x=shot==3?.215:shot==1?.85:shot==4?.836:shot==2?.754:.79;
- float end=shot==3?.53:shot==1?.41:shot==4?.365:shot==2?.365:.60;
+ float x=shot==3?.215:shot==2?.754:.79;
+ float end=shot==3?.53:shot==2?.365:.60;
  float bottom=min(.66,.5+(end-R.y)/R.w);
  float start=.035;
  float size=min((bottom-start)*screen.y,1.8*min(x,1.-x)*screen.x);
@@ -994,14 +952,7 @@ void main(){
   alpha*=1.-smoothstep(.735,.764,p.y);
   c*=1.17;
  }
- if(shot==1||shot==4){
-  bool phone=shot==4;
-  c=captain(p,phone,c);
-  vec2 lantern=phone?vec2(.10,.333):vec2(.069,.307);
-  float flicker=.122+.021*sin(T*14.)+.028*sin(T*7.32);
-  c+=vec3(1.,.45,.09)*spot(p-lantern,phone?vec2(.131,.085):vec2(.089,.19))*flicker;
-  c+=vec3(.22,.31,.38)*flash*(.21+.79*p.x)*(.39+.61*smoothstep(.025,.34,c.b));
- }else{
+ {
   if(shot!=0){
    vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
    float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.196;
@@ -1041,7 +992,7 @@ void main(){
    c+=vec3(.83,.62,.42)*glare*spot(l,vec2(.35,.006));
   }
  }
- if(flash>.001 && (layer!=1||shot==1||shot==4))c+=vec3(.69,.83,1.)*flash*strike();
+ if(flash>.001 && layer!=1)c+=vec3(.69,.83,1.)*flash*strike();
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
  color=vec4(c,alpha);
 }`;
@@ -1054,14 +1005,14 @@ void main(){
  float ratio=screen.x/(screen.y*.62*frameRatio);
  vec2 crop=.9*min(vec2(1.),vec2(ratio,1./ratio));
  vec2 uvSky=vec2(.5,.5)+(view/vec2(1.,.62)-.5)*crop;
- vec2 wind=vec2(.018,.004)*T;
- vec3 haze=texture(weather,uvSky*.58+wind).rgb;
- uvSky.x+=.032*sin(.16*T);
- vec3 cloud=texture(clouds,uvSky+.018*(haze.gb-.5)).rgb;
+ // Translate the complete sky as a single rigid view from the deck.
+ // No per-pixel turbulence, scaling or vertical camera movement.
+ uvSky.x+=.036*sin(T*.115)+.004*sin(T*.47);
+ vec3 cloud=texture(clouds,uvSky).rgb;
  float mist=smoothstep(.35,.59,view.y);
  vec3 c=mix(cloud*.84,vec3(.27,.36,.43),mist*.88);
  if(flash>.001){
-   float x=.5+.23*sin(floor(T/7.89)*4.1+.78);
+   float x=shot==1?.83:.5+.23*sin(floor(T/7.89)*4.1+.78);
    float size=min(.435*screen.y,1.8*min(x,1.-x)*screen.x);
    vec2 q=(view-vec2(x,.145))*screen/size;
    float bolt=texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
@@ -1069,6 +1020,79 @@ void main(){
    c+=flash*vec3(.68,.83,1.)*(.16+.62*glow+2.2*bolt);
  }
  color=vec4(c,1.);
+}`;
+    // Render the captain after the complete ocean. Coordinates below are in
+    // the native 1536 x 1024 artwork so joint pivots never depend on viewport.
+    const captainF = common + `
+uniform sampler2D joints,lids,deck;
+uniform vec3 pose;
+out vec4 color;
+const vec2 extent=vec2(1536.,1024.);
+vec4 sampleActor(vec2 p){
+ return texture(plate,clamp(p/extent,0.,1.));
+}
+vec3 blink(vec3 face,vec2 p){
+ bool left=p.x<823.;
+ vec2 e=p-(left?vec2(779.,211.):vec2(871.,210.5));
+ float x=e.x/24.;
+ float weight=1.-smoothstep(.76,1.1,length(vec2(x,e.y/13.)));
+ if(weight<=0.||pose.z<=0.)return face;
+ // Follow the actual lid margins. The upper lid covers the iris on
+ // descent, while the lower lid rises just slightly to meet the lashes.
+ float arch=max(0.,1.-x*x);
+ float closed=3.8*arch;
+ float top=mix(-6.*arch,closed,pose.z);
+ float bottom=mix(6.5*arch,closed,pose.z);
+ float opening=smoothstep(top-1.,top+1.,e.y)*(1.-smoothstep(bottom-1.,bottom+1.,e.y));
+ float margin=e.y<.5*(top+bottom)?top:bottom;
+ vec2 uv=(e+vec2(0.,closed-margin))/vec2(280.,136.);
+ uv+=vec2(left?.348:.683,.433);
+ vec3 lid=texture(lids,uv).rgb;
+ return mix(face,lid,weight*smoothstep(0.,.34,pose.z)*(1.-opening*(1.-smoothstep(.86,.99,pose.z))));
+}
+void main(){
+ vec2 view=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
+ float scale=min(.93*screen.y,1.20*screen.x)/extent.y;
+ vec2 p=(view-vec2(.5*screen.x,screen.y))/scale+vec2(792.,997.);
+ // The camera is fixed to the deck, separate from the wheel and head.
+ vec2 d=view/screen;
+ float crop=min(1.,screen.x/(screen.y*frameRatio));
+ d.x=d.x*crop+min(.035,(1.-crop)*.5);
+ vec4 rail=texture(deck,d);
+ float flame=.82+.11*sin(7.2*T)+.07*sin(13.5*T+.8);
+ rail.rgb*=.86+.3*flash+vec3(.18,.08,.025)*flame;
+ float glow=spot(d-vec2(.083,.45),vec2(.053,.091))*flame;
+ rail.rgb+=vec3(1.,.55,.13)*glow*.31;
+ rail.a=max(rail.a,glow*.25);
+ if(p.x<120.||p.x>1430.||p.y<0.){color=rail;return;}
+
+ // The helm and both grips turn as one solid assembly. The head braces
+ // about the neck, independently of the coat and the wheel.
+ vec2 hub=vec2(792.,1184.);
+ vec2 neck=vec2(811.,379.);
+ vec2 grip=hub+rot(pose.x)*(p-hub);
+ vec2 head=neck+rot(pose.y)*(p-neck);
+ float tip=(1.-smoothstep(405.,704.,head.x))*smoothstep(194.,262.,head.y);
+ float gust=sin(T*5.2+head.x*.021)+.42*sin(T*8.1+head.x*.053);
+ head.y+=tip*gust*6.;
+ vec2 rest=texture(joints,p/extent).rg;
+ float hand=texture(joints,grip/extent).r;
+ float skull=texture(joints,head/extent).g;
+ // Reveal the sea behind moving outlines. At internal seams the
+ // adjacent stationary cloth extends underneath the moving parts.
+ vec2 back=p;
+ if(rest.r>hand)back+=normalize(grip-p+vec2(.0001))*min(33.,length(grip-p)+3.);
+ if(rest.g>skull)back+=normalize(head-p+vec2(.0001))*min(17.,length(head-p)+2.);
+ vec4 base=sampleActor(back);
+ vec4 face=sampleActor(head);
+ face.rgb=blink(face.rgb,head);
+ vec4 c=mix(mix(base,face,skull),sampleActor(grip),hand);
+
+ float rim=.5+.5*sin(3.1*T+.4*sin(6.2*T));
+ c.rgb*=vec3(.94,.98,1.04)+vec3(.13,.063,.012)*rim*(1.-p.x/extent.x);
+ c.rgb+=flash*vec3(.31,.48,.69)*(.13+.87*c.b)*(.26+p.x/extent.x);
+ float a=c.a+rail.a*(1.-c.a);
+ color=vec4((c.rgb*c.a+rail.rgb*rail.a*(1.-c.a))/max(a,.0001),a);
 }`;
     const seaV =
       common +
@@ -1124,16 +1148,6 @@ in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
 out vec4 color;
 void main(){
  float z=proj.y-coast();
- bool captain=shot==1||shot==4;
- float seaGate=1.;
- if(captain){
-   bool m=shot==4;
-   vec2 q=proj;
-   float outer=m?(.388+(q.x-.672)*.47):(.398+(q.x-.625)*.762);
-   float edge=m?(.42+max(0.,q.x-.797)*.62):(.462+max(0.,q.x-.829)*1.27);
-   seaGate=smoothstep(m?.68:.73,m?.76:.79,q.x)*(1.-smoothstep(min(outer,edge)-.038,min(outer,edge),q.y));
-   if(seaGate<.002)discard;
- }
  // Rotate and refract the shorter bands independently to break up tiling.
  vec2 water=P.xy-vec2(.17,.79)*T;
  vec3 drift=texture(weather,water*.018,1.).rgb-.5;
@@ -1169,10 +1183,10 @@ void main(){
  float w=shot==0?.11:.026;
  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
  float blink=shot==3?.48+.49*sin(T*1.029+.62):shot==2?.84+.16*sin(12.*T):.16;
- if(shot!=5)c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
+ if(shot!=5&&shot!=1)c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
- if(captain)c=c*.76+vec3(.06,.087,.107);color=vec4(c,edge*seaGate*(captain?.66:1.));
+ color=vec4(c,edge);
 }`;
     const vaporV =
       common +
@@ -1270,17 +1284,7 @@ void main(){
 }`;
 
     const aspect = 1672 / 941;
-    // Use the wide captain portrait on narrow screens and preserve sea below the horizon.
     function composition(i, ratio) {
-      if (i === 4) {
-        let w = Math.min(0.99, ratio * aspect);
-        let h = w / (ratio * aspect);
-        return [0.5, Math.min(0.5, Math.max(h * 0.5, 0.47)), w, h];
-      }
-      if (i === 1) {
-        let w = Math.min(0.99, ratio / aspect);
-        return [0.5, 0.499, w, (w * aspect) / ratio];
-      }
       const width = Math.max(
         i === 0 ? 0.46 : i === 2 ? 0.555 : 0.525,
         Math.min(1, ratio / aspect),
@@ -1352,106 +1356,78 @@ void main(){
       return canvas;
     }
 
-    // Trace the hands, rim and spokes in each portrait's own reference coordinates.
-    // The wheel support, deck and coat stay on the stationary plate.
-    function captainMask(phone) {
+    // Red selects the helm, hands and cuffs. Green selects the head and hair.
+    function captainJoints() {
       const canvas = document.createElement("canvas");
-      canvas.width = (phone ? 470 : 836) * 2;
-      canvas.height = (phone ? 836 : 470) * 2;
+      canvas.width = 1536;
+      canvas.height = 1024;
       const ctx = canvas.getContext("2d");
-      ctx.scale(2, 2);
-      ctx.fillRect(0, 0, 836, 836);
-      ctx.fillStyle = ctx.strokeStyle = "red";
-      if (!phone) {
-        ctx.fill(
-          new Path2D(
-            "M128 471L165 451L161 423L157 380Q100 424 103 366L111 316L119 285L120 257Q144 217 166 268L174 277Q219 281 200 313L199 369L222 422Q413 343 603 409L630 364L621 296Q615 272 647 274L656 239Q677 211 701 241L699 271Q719 288 713 318L718 373Q717 406 665 375L659 435L743 473L606 475Q421 398 238 475Z",
-          ),
-        );
-      } else {
-        ctx.fill(
-          new Path2D(
-            "M23 711Q19 550 127 485L120 435Q83 465 86 424L95 389L99 368Q113 350 125 382L141 386L140 432L154 468Q239 435 324 468L345 432L343 387L357 382Q362 351 382 365L388 387L393 430Q392 457 363 436L351 485Q452 551 445 713L405 713Q417 490 240 487Q63 493 68 711Z",
-          ),
-        );
-        ctx.beginPath();
-        ctx.arc(240, 635, 51, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.lineWidth = 21;
-        ctx.stroke(
-          new Path2D(
-            "M240 485V603M157 508L220 605M323 508L262 605M85 582L202 622M395 582L278 622M65 672L196 652M401 689L285 651M0 577L46 591M470 567L427 587",
-          ),
-        );
-      }
-      // Hat, skull, beard and hair move together. Keep the shoulder seams,
-      // lantern, coat collar and deck out of this channel.
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 1536, 1024);
+      ctx.fillStyle = "red";
+      ctx.fill(new Path2D(
+        "M380 543L433 494L444 467Q424 394 484 401Q510 406 515 453Q563 462 545 485L549 585L534 609L577 673L517 707L472 615L445 683L408 721Z " +
+        "M1035 679L1058 614Q1028 604 1046 560L1046 488L1074 464Q1093 383 1148 425L1139 482L1175 534L1202 565L1205 652L1182 697L1149 635L1114 612L1081 691Z"
+      ));
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 82;
+      ctx.beginPath();
+      ctx.arc(792, 1184, 540, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+      for (const path of [
+        "M352 855L174 785 M1224 861L1400 783",
+        "M479 775L715 1030 M792 671L782 1024 M1094 780L863 1030",
+      ]) ctx.stroke(new Path2D(path));
+      ctx.beginPath();
+      ctx.arc(784, 1059, 169, 0, 2 * Math.PI);
+      ctx.fill();
       ctx.fillStyle = "lime";
-      ctx.fill(
-        new Path2D(
-          phone
-            ? "M125 256Q167 200 248 201L274 213L283 208Q317 224 336 270L334 274L297 277L306 322L290 348L270 366L252 358L229 373L182 335L117 354L145 322L104 330L125 294L164 274Z"
-            : "M198 90Q242 23 361 0H426L468 25L484 8Q543 25 589 115L586 130L508 131L536 198L514 273L471 300L452 280L422 308L350 259L302 214L151 239L194 184L125 187L173 131L250 118Z",
-        ),
-      );
-      ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = "blue";
-      ctx.fill(
-        new Path2D(
-          phone
-            ? "M115 299L175 276L209 277L179 326L121 350L149 317L108 330Z"
-            : "M137 172L211 123L319 120L276 189L165 225L200 175Z",
-        ),
-      );
+      ctx.fill(new Path2D(
+        "M500 0H1080V219L960 245L956 329L916 402L851 503L797 536L703 459L676 363L648 390L589 345L467 346L390 371L400 224L551 209Z"
+      ));
       return canvas;
     }
 
-    // A six-second performance keyed in 60 fps frame coordinates. Brace the
-    // head just before the hands pull, then release the wheel in smaller steps.
-    // Cyclic cubic interpolation keeps velocity continuous across the loop.
+    // One eight-second take. Columns are frame at 60 Hz, wheel angle
+    // and head angle in radians. The captain braces before each pull.
     const takes = [
-      // frame, head angle (radians), steering effort
-      [0, 0, -0.13],
-      [24, -0.006, 0.08],
-      [47, -0.011, 0.52],
-      [64, -0.008, 0.75],
-      [93, 0.003, 0.36],
-      [115, 0.009, -0.38],
-      [130, 0.007, -0.58],
-      [157, 0.003, -0.26],
-      [181, -0.004, 0.17],
-      [205, -0.012, 0.67],
-      [223, -0.009, 0.91],
-      [249, 0.006, 0.35],
-      [278, 0.012, -0.46],
-      [302, 0.008, -0.76],
-      [329, 0.001, -0.31],
-      [345, 0.002, -0.19],
+      [0, -.009, .004], [21, -.005, -.013], [48, .026, -.022],
+      [67, .031, -.006], [92, .013, .014], [125, -.023, .026],
+      [144, -.031, .013], [172, -.011, -.007], [204, .008, -.011],
+      [221, .005, .003], [249, -.016, .018], [271, -.009, -.009],
+      [309, .034, -.028], [330, .029, -.013], [354, .016, -.002],
+      [389, -.002, .016], [413, -.031, .022], [437, -.022, .005],
+      [461, -.012, .009],
     ];
+    // Fast downstroke, brief closure, slower recovery. Sample every
+    // frame of the blink instead of running a symmetric opacity pulse.
+    const lids = [0, .08, .36, .75, .97, 1, 1, .92, .76, .53, .33, .17, .07, .02, 0];
     function captainPose(seconds) {
-      const frame = (seconds % 6) * 60;
+      const frame = (seconds % 8) * 60;
       const next = takes.findIndex(([tick]) => tick > frame);
       const i = next < 0 ? takes.length - 1 : next - 1;
       const a = takes[(i + takes.length - 1) % takes.length];
       const b = takes[i],
         c = takes[(i + 1) % takes.length];
       const d = takes[(i + 2) % takes.length];
-      const span = (c[0] - b[0] + 360) % 360;
+      const span = (c[0] - b[0] + 480) % 480;
       const t = (frame - b[0]) / span;
       function sample(k) {
-        const m = ((c[k] - a[k]) * span) / ((c[0] - a[0] + 360) % 360);
-        const n = ((d[k] - b[k]) * span) / ((d[0] - b[0] + 360) % 360);
+        const m = ((c[k] - a[k]) * span) / ((c[0] - a[0] + 480) % 480);
+        const n = ((d[k] - b[k]) * span) / ((d[0] - b[0] + 480) % 480);
         return (
           b[k] +
           (c[k] - b[k]) * t * t * (3 - 2 * t) +
           t * (1 - t) * ((1 - t) * m - t * n)
         );
       }
-      const blink = (center) => {
-        const x = (frame - center) / (frame < center ? 3 : 6);
-        return Math.max(0, 1 - x * x) ** 2;
-      };
-      return [sample(1), sample(2), blink(82) + blink(267)];
+      function blink(start) {
+        const tick = frame - start;
+        if (tick < 0 || tick >= lids.length - 1) return 0;
+        const n = Math.floor(tick);
+        return lids[n] + (lids[n + 1] - lids[n]) * (tick - n);
+      }
+      return [sample(1), sample(2), blink(77) + blink(296)];
     }
 
     function makeRenderer(surface, images, parity) {
@@ -1496,7 +1472,9 @@ void main(){
           "clouds",
           "weather",
           "lightning",
-          "helm",
+          "deck",
+          "joints",
+          "lids",
         ])
           u[k] = gl.getUniformLocation(p, k);
         gl.useProgram(p);
@@ -1504,8 +1482,10 @@ void main(){
         gl.uniform1i(u.clouds, 6);
         return { p, u };
       }
-      const sky = program(backgroundV, openSea ? stormF : photoF),
-        actor = !openSea && program(figureV, photoF),
+      const stormSky = (openSea || parity === 1) && program(backgroundV, stormF),
+        sky = !openSea && program(backgroundV, photoF),
+        captain = parity === 1 && program(backgroundV, captainF),
+        actor = parity === 0 && program(figureV, photoF),
         sea = program(seaV, seaF),
         particles = !openSea && program(vaporV, vaporF);
       const channels = openSea
@@ -1605,7 +1585,7 @@ void main(){
         );
       }
       const plane = grid(1, 1),
-        rig = !openSea && grid(162, 116),
+        rig = parity === 0 && grid(162, 116),
         ocean = grid(columns, rows);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1613,7 +1593,7 @@ void main(){
         throw Error("Voyage texture upload failed");
       return function (scene, seconds) {
         const ratio = innerWidth / innerHeight;
-        const i = scene === 1 && ratio < 1.45 ? 4 : scene;
+        const i = scene;
         const target = Math.min(
           devicePixelRatio,
           2560 / innerWidth,
@@ -1630,8 +1610,9 @@ void main(){
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         // The open sea occupies the lower 43% in both portrait and landscape.
         const height = Math.min(1.2, 1.65 / ratio);
-        const layout = openSea
-          ? [0.5, 0.764 - 0.07 * height, height * ratio / aspect, height]
+        const horizon = i === 1 ? Math.max(.42, .78 - .48 * ratio) : .57;
+        const layout = openSea || i === 1
+          ? [0.5, 0.764 + (0.5 - horizon) * height, height * ratio / aspect, height]
           : composition(i, ratio);
         // Keep the mast clear of the nav throughout its roll. Measure in document
         // space so scrolling the header out of view never moves the camera.
@@ -1652,9 +1633,11 @@ void main(){
           gl.useProgram(p);
           gl.uniform1i(u.shot, i);
           gl.uniform1i(u.plate, i);
-          gl.uniform1i(u.helm, i === 4 ? 8 : i === 1 ? 7 : 0);
+          gl.uniform1i(u.deck, 8);
+          gl.uniform1i(u.joints, 7);
+          gl.uniform1i(u.lids, 4);
           gl.uniform1i(u.lightning, openSea || scene < 2 ? 9 : 10);
-          gl.uniform1f(u.frameRatio, i === 4 ? 1 / aspect : aspect);
+          gl.uniform1f(u.frameRatio, aspect);
           gl.uniform1f(u.T, seconds);
           gl.uniform1f(u.shipScale, shipScale);
           gl.uniform1f(u.flash, flash);
@@ -1662,21 +1645,20 @@ void main(){
           gl.uniform2f(u.screen, w, h);
           return u;
         }
-        if (i !== 1 && i !== 4) {
-          use(sky);
-          plane();
-        }
-        if (i === 1 || i === 4 || i === 0) {
+        use(openSea || i === 1 ? stormSky : sky);
+        plane();
+        if (i === 0) {
           gl.uniform1i(use(actor).layer, 1);
-          if (scene === 1) gl.uniform3fv(actor.u.pose, captainPose(seconds));
-          if (scene === 1) plane();
-          else rig();
+          rig();
         }
         gl.enable(gl.DEPTH_TEST);
         use(sea);
         ocean();
         gl.disable(gl.DEPTH_TEST);
-        if (!openSea && i !== 1 && i !== 4) {
+        if (i === 1) {
+          gl.uniform3fv(use(captain).pose, captainPose(seconds));
+          plane();
+        } else if (!openSea) {
           gl.bindVertexArray(null);
           gl.uniform1i(use(particles).kind, 0);
           gl.drawArrays(gl.POINTS, 0, 16300);
@@ -1688,13 +1670,13 @@ void main(){
       };
     }
 
-    // Textures 0–3 are the four shots, 4 is the phone captain, 5 and 6 are shared.
+    // Textures 0–3 are the four shots, 4 is the closed eyelids, 5 and 6 are shared.
     const textures = [
       "ship",
-      "captain",
+      "helmsman",
       "island",
       "beacon",
-      "captain-phone",
+      "lids",
       "noise",
       "sky",
     ];
@@ -1732,8 +1714,11 @@ void main(){
         })
       )
         throw Error("WebGL 2 unavailable");
-      const images = await Promise.all(textures.map(loadTexture));
-      images.push(captainMask(false), captainMask(true));
+      const images = await Promise.all([
+        ...textures.map(loadTexture),
+        captainJoints(),
+        loadTexture("quarterdeck"),
+      ]);
       const renderers = canvas.map((surface, i) =>
         makeRenderer(surface, images, i),
       );
