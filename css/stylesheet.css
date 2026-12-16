@@ -1867,12 +1867,24 @@ html.alien-planet body {
   .index-page .index-scene-note[data-scene="1"] { bottom: 3svh; }
 }
 
-/* Keep the cove in frame when the voyage uses reduced motion. */
+/* Separate reduced-motion frames keep the skull and beacon in view. */
 .index-page .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=cove56");
+  --still: url("../img/island.webp?v=reach57");
+}
+.index-page .voyage-stills a:nth-child(4) {
+  --still: url("../img/beacon.webp?v=reach57");
 }
 @media (orientation: portrait) {
   .index-page .voyage-stills a:nth-child(3) {
-    --still: url("../img/island-phone.webp?v=cove56");
+    --still: url("../img/island-phone.webp?v=reach57");
+  }
+  .index-page .voyage-stills a:nth-child(4) {
+    --still: url("../img/beacon-phone.webp?v=reach57");
+  }
+}
+
+@media (orientation: landscape) {
+  .index-page .playing .index-scene-note[data-scene="2"] {
+    bottom: 5svh;
   }
 }
