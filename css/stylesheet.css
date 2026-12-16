@@ -1872,20 +1872,20 @@ html.alien-planet body {
 }
 /* Separate reduced-motion frames keep the skull and beacon in view. */
 .index-page .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=reef59");
+  --still: url("../img/island.webp?v=surf61");
 }
 .index-page .voyage-stills a:nth-child(4) {
-  --still: url("../img/beacon.webp?v=reef59");
+  --still: url("../img/beacon.webp?v=surf61");
 }
 @media (orientation: portrait) {
   .index-page .voyage-stills a:nth-child(1) {
     --still: url("../img/voyage/ship-storm-phone.webp?v=stern60");
   }
   .index-page .voyage-stills a:nth-child(3) {
-    --still: url("../img/island-phone.webp?v=reef59");
+    --still: url("../img/island-phone.webp?v=surf61");
   }
   .index-page .voyage-stills a:nth-child(4) {
-    --still: url("../img/beacon-phone.webp?v=reef59");
+    --still: url("../img/beacon-phone.webp?v=surf61");
   }
 }
 
