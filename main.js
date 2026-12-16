@@ -1967,7 +1967,7 @@ void main(){
     ];
     async function loadTexture(name) {
       const image = new Image();
-      const ext = name === "mattes" ? ".png?v=surf55" : ".webp";
+      const ext = name === "mattes" ? ".png?v=stern60" : ".webp";
       const revision = name === "headland" || name === "watch" ? "?v=reef59" : "";
       image.src = assetURL("img/voyage/" + name + ext + revision);
       await image.decode();
