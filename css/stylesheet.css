@@ -1866,3 +1866,13 @@ html.alien-planet body {
 @media (max-height: 580px) and (orientation: landscape) {
   .index-page .index-scene-note[data-scene="1"] { bottom: 3svh; }
 }
+
+/* Keep the cove in frame when the voyage uses reduced motion. */
+.index-page .voyage-stills a:nth-child(3) {
+  --still: url("../img/island.webp?v=cove56");
+}
+@media (orientation: portrait) {
+  .index-page .voyage-stills a:nth-child(3) {
+    --still: url("../img/island-phone.webp?v=cove56");
+  }
+}
