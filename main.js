@@ -873,30 +873,25 @@ vec3 gradeSky(vec3 bank){
  return mix(vec3(l),bank,.54)*tint;
 }
 // World coordinates are shared by the rocks, reflected rays and spray.
-const vec2 coveSize=vec2(.855,.76);
-const vec2 coveCorner=vec2(.0725,.127);
-const vec2 cave=vec2(.298,.707);
-const vec2 lens=vec2(.483,.159);
-const vec2 nearLamp=vec2(.553,.204);
-// The far lantern sits over the grassy summit, opposite the ruins.
-vec2 ridgeLamp(){return vec2(.742,.218);}
+const vec2 coveSize=vec2(.79,.70);
+const vec2 coveCorner=vec2(.09,.095);
+const vec2 cave=vec2(.535,.814);
+const vec2 lens=vec2(.501,.162);
+const vec2 nearLamp=vec2(.526,.212);
+vec2 covePoint(vec2 u){return coveCorner+coveSize*u;}
+// The same tower overlooks the descending eastern ridge.
+vec2 ridgeLamp(){return covePoint(vec2(.721,.323));}
 vec2 lampUV(vec2 p,bool distant){
- vec2 uv=lens+(p-(distant?ridgeLamp():nearLamp))/(distant?vec2(-.145,.172):vec2(.657,.778));
- // The outer shelf slopes down to the surf beyond the keeper's house.
- if(distant){
-  // Bury the foot of the far tower behind the descending ridge.
-  uv.x-=1.7*max(.365-uv.x,0.);
-  uv.y-=.67*max(uv.y-.704,0.);
- }
- return uv;
+ return lens+(p-(distant?ridgeLamp():nearLamp))/(distant?vec2(-.196,.174):vec2(.904,.804));
 }
 float shelf(vec2 uv){
- float edge=.717+.37*(uv.y-.54)+.009*sin(uv.y*59.)+.004*sin(uv.y*143.);
- return 1.-smoothstep(edge-.003,edge+.003,uv.x);
+ // Taper both sides of the rock foundation below the palms.
+ float edge=abs(uv.x-.5)-.483-.12*(uv.y-.82)+.002*sin(uv.y*95.)+.001*sin(uv.y*217.);
+ return 1.-smoothstep(-.004,.004,edge);
 }
 float sweep(){return .62+T*.78539816;}
 vec2 coveUV(vec2 p){return (p-coveCorner)/coveSize;}
-vec2 covePoint(vec2 u){return coveCorner+coveSize*u;}
+
 float cavePulse(){
  return .88+.11*sin(7.93*T)+.07*sin(16.4*T+sin(T*3.7))+.04*sin(31.*T);
 }
@@ -1021,7 +1016,7 @@ vec3 wetGranite(vec3 base,vec3 smoothRock,vec2 uv){
 vec3 lighthouse(vec3 sky,vec2 p,bool distant){
  vec2 uv=lampUV(p,distant);
  vec4 stone=texture(watch,clamp(uv,0.,1.));
- float mask=cutout(uv,stone.a)*shelf(uv);
+ float mask=cutout(uv,stone.a)*(distant?1.-smoothstep(.14,.17,abs(uv.x-.5)):shelf(uv));
  vec3 broad=textureLod(watch,clamp(uv,0.,1.),distant?3.5:2.5).rgb;
  float warm=smoothstep(.08,.25,stone.r-stone.b);
  vec3 rock=mix(wetGranite(stone.rgb,broad,uv),stone.rgb,warm);
@@ -1039,12 +1034,12 @@ vec3 lighthouse(vec3 sky,vec2 p,bool distant){
  float fog=textureLod(weather,p*vec2(.8,.51)+vec2(.024*T,0.),3.).r;
  float beam=cone*pow(1.-h,1.52)*smoothstep(.005,.08,d)*(.68+.54*fog);
  float glare=pow(max(front,0.),26.);
- float glass=spot(l,vec2(.072,.043));
+ float glass=spot(l,vec2(.056,.037));
  rock+=vec3(1.,.52,.13)*glass*(.38+.44*front);
  vec3 c=mix(sky,mix(rock,vec3(.22,.32,.37),distant?.22:.05),mask);
  vec3 gold=vec3(1.,.714,.387);
  c+=gold*beam*(.74+.47*front)*(1.-mask*step(front,0.));
- c+=gold*spot(l,vec2(.122,.085))*(.31+.93*glare);
+ c+=gold*spot(l,vec2(.103,.073))*(.31+.93*glare);
  c+=vec3(.62,.46,.22)*glare*spot(l,vec2(.39,.006));
  return c;
 }
@@ -1080,20 +1075,20 @@ void main(){
  }else{
   float horizon=.5+(coast()-R.y)/R.w;
   vec3 sky=stormSky(horizon);
+  if(shot==2||shot==3)sky*=vec3(.64,.74,.81);
   if(shot==2){
    float alphaRock=cutout(u,image.a);
-   float mist=.09*smoothstep(.64,.985,u.x)+.09*smoothstep(.64,.73,u.y);
+   float mist=.19*smoothstep(.64,.985,u.x)+.09*smoothstep(.64,.73,u.y);
    vec3 broad=textureLod(plate,clamp(u,0.,1.),2.12).rgb;
-   // Preserve the grass and ruins above the tide line. Reflections
+   // Preserve the palms and ruins above the tide line. Reflections
    // collect on the bare granite ledges at the water's edge.
-   float face=spot(u-vec2(.298,.464),vec2(.084,.188));
+   float face=spot(u-vec2(.524,.437),vec2(.206,.298));
    broad=mix(broad,c,.61*face);
    float granite=smoothstep(.413,.618,u.y);
    vec3 rock=mix(c*vec3(.8,.94,.99)*(1.+flash*.72),
                  wetGranite(c,broad,u)*(1.22+.28*face),granite);
-   float windows=spot(u-vec2(.148,.297),vec2(.003,.006))
-                +spot(u-vec2(.212,.29),vec2(.003,.006));
-   rock+=vec3(1.,.51,.14)*windows*(.77+.09*sin(T*5.));
+   float torch=smoothstep(.06,.23,c.r-c.b);
+   rock=mix(rock,c*(.94+.14*sin(T*5.+u.x*60.)),torch);
    // Firelight catches the wet lip of the cavern.
    vec2 throat=(u-cave)*vec2(3.55,1.46);
    float bounce=spot(throat+vec2(0.,.084),vec2(.272,.171));
@@ -1346,7 +1341,7 @@ void main(){
   float front=max(0.,sin(sweep()));
   float scatter=.79*bubbles+.44*(fine.g-.5);
   float beam=fireTrail(proj.x-nearLamp.x,max(z,0.),.029,nn,scatter);
-  float cottage=fireTrail(proj.x-.669,max(z,0.),.016,nn,scatter);
+  float cottage=fireTrail(proj.x-.62,max(z,0.),.016,nn,scatter);
   float glow=beam*(.21+.28*front+1.21*pow(front,16.))+.31*cottage;
   c+=vec3(1.,.633,.29)*glow*(1.-.79*froth);
  }else if(shot==0){
@@ -1421,7 +1416,7 @@ void main(){
   }else if(shot==2){
     // Five impact sites along the new headland. Sample the incoming
     // wave at birth, then carry each droplet downwind under gravity.
-    float rock=bank==0.?.119:bank==1.?.216:bank==2.?.382:bank==3.?.65:.889;
+    float rock=bank==0.?.119:bank==1.?.31:bank==2.?.43:bank==3.?.65:.85;
     float x=covePoint(vec2(rock+.098*(n-.5),.94)).x;
     vec2 sea=surfaceAt(x,birth);
     float crest=coast()-sea.x-.24*sea.y;
@@ -1430,7 +1425,7 @@ void main(){
     origin=vec2(x,sea.x+.004);
     side=2.*h-1.;
   }else{
-    float x=.295+bank*.126;
+    float x=.164+bank*.176;
     x+=(n-.5)*.064;
     vec2 sea=surfaceAt(x,birth);
     float surge=smoothstep(-.009,.016,coast()-sea.x-.21*sea.y);
@@ -1519,9 +1514,9 @@ void main(){
     function composition(i, ratio) {
       if (i === 2 || i === 3) {
         // Hold the face and the lantern clear of the header in portrait.
-        const minWidth = i === 2 ? .931 : .539;
+        const minWidth = i === 2 ? .551 : .68;
         const height = Math.max(1, minWidth * aspect / ratio);
-        const center = i === 2 ? .5 : .544;
+        const center = i === 2 ? .51 : .526;
         return [center, .484, height * ratio / aspect, height];
       }
       const width = Math.max(
@@ -1973,7 +1968,7 @@ void main(){
     async function loadTexture(name) {
       const image = new Image();
       const ext = name === "mattes" ? ".png?v=surf55" : ".webp";
-      const revision = name === "headland" || name === "watch" ? "?v=rain58" : "";
+      const revision = name === "headland" || name === "watch" ? "?v=reef59" : "";
       image.src = assetURL("img/voyage/" + name + ext + revision);
       await image.decode();
       return image;
