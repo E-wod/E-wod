@@ -45,17 +45,17 @@ body.index-page {
   --still: url("../img/black-tide.jpg");
 }
 .voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp?v=tide52");
+  --still: url("../img/captain.webp?v=surf61");
   background-position: 50% 17%;
 }
 @media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
   .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp?v=tide52");
+    --still: url("../img/captain-wide.webp?v=surf61");
     background-position: 50% 36%;
   }
 }
 .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=tide52");
+  --still: url("../img/island.webp?v=surf61");
 }
 .voyage-stills a:nth-child(4) {
   --still: url("../img/beacon.webp");
