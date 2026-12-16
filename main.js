@@ -388,9 +388,7 @@
     const outreach = voyage.querySelector(".index-outreach");
     const sceneNotes = Array.from(voyage.querySelectorAll(".index-scene-note"));
     const isIndex = document.body.classList.contains("index-page");
-    const phone = matchMedia(
-      "(max-width: 699px), (max-height: 480px) and (pointer: coarse)",
-    );
+    const phone = matchMedia("(orientation: portrait)");
     const crest = voyage.querySelector(".voyage-crest");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const last = shots.length - 1;
@@ -869,6 +867,23 @@ vec4 screenPos(vec2 p){return vec4(2.*((p-R.xy)/R.zw)*vec2(1,-1),0.,1.);}
 float hash(float id){return fract(sin(mod(id,899.3)*14.57)*16519.39);}
 float coast(){return shot==0?.735:shot==2?.684:.764;}
 `;
+    // Offset entire cloud banks in the same wind. Fade each sample out
+    // before it resets so there is no reversal or local UV distortion.
+    const cloudMotion = `
+vec3 windSky(vec2 uv){
+ vec2 phase=fract(vec2(0.,.5)+T/16.);
+ vec2 drift=.32*(phase-.5);
+ vec2 sky=vec2(.5+.8*(uv.x-.5),uv.y);
+ vec3 a=texture(clouds,sky+vec2(drift.x,0.)).rgb;
+ vec3 b=texture(clouds,sky+vec2(drift.y,0.)).rgb;
+ vec3 bank=mix(b,a,smoothstep(.0,.5,min(phase.x,1.-phase.x)));
+ // Fast low scud cuts moving shadows across the slower backlit bank.
+ float low=textureLod(weather,uv*vec2(.32,.59)+vec2(.017*T,0.),3.2).r;
+ float wisps=textureLod(weather,uv*vec2(.71,1.36)+vec2(.038*T,.34),2.5).g;
+ float cover=smoothstep(.29,.68,.75*low+.25*wisps);
+ return bank*(1.21-.52*cover)+vec3(.016,.025,.035)*(1.-cover);
+}
+`;
     const backgroundV =
       common +
       `
@@ -906,7 +921,7 @@ void main(){
 }
 `;
     const photoF =
-      common +
+      common + cloudMotion +
       `
 in vec2 st;
 in vec2 world;
@@ -936,7 +951,7 @@ void main(){
  vec3 c=texture(plate,u).rgb;
  float alpha=1.;
  if(shot==0 && layer==0){
-  c=texture(clouds,vec2(.51+.81*(p.x-.5)+.045*sin(.16*T),.48+.56*(p.y-.17))).rgb*.77;
+  c=windSky(vec2(.51+.81*(p.x-.5),.48+.56*(p.y-.17)))*.82;
   c=mix(c,vec3(.19,.256,.30),smoothstep(.56,.758,p.y)*.62);
  }
  if(shot==0 && layer==1){
@@ -957,8 +972,17 @@ void main(){
  }
  {
   if(shot!=0){
-   vec3 upper=texture(clouds,vec2(.51+(p.x-.5)*.91+.022*sin(.17*T),.44+p.y*.69)).rgb*.48;
+   vec3 upper=windSky(vec2(.5+(p.x-.5)*.91,.44+p.y*.69))*.59;
    float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.07;
+   // Keep the rock, beacon, moon and silhouette in registration.
+   float side=abs(p.x-.484);
+   float tower=smoothstep(.04,.065,side)+1.-smoothstep(.025,.064,p.y);
+   float bay=1.-smoothstep(.4+.39*side,.45+.39*side,p.y);
+   float ridge=smoothstep(.53,.65,p.x)*(1.-smoothstep(.50*p.x-.23,.56*p.x-.19,p.y));
+   float clearSky=shot==3?sat(tower)*bay:ridge;
+   float density=textureLod(weather,vec2(.31*p.x+.016*T,.57*p.y),4.).b;
+   float shade=smoothstep(.28,.72,density);
+   c=mix(c,c*(1.13-.48*shade)+upper*(.24+.19*(1.-shade)),clearSky);
    c=mix(upper,c,smoothstep(0.,blend,p.y));
   }
   if(shot!=0||layer==0){
@@ -1005,7 +1029,7 @@ void main(){
  color=vec4(c,alpha);
 }`;
     // A separate sky pass keeps the open sea independent of every voyage plate.
-    const stormF = common + `
+    const stormF = common + cloudMotion + `
 uniform sampler2D lightning;
 out vec4 color;
 void main(){
@@ -1013,10 +1037,7 @@ void main(){
  float ratio=screen.x/(screen.y*.62*frameRatio);
  vec2 crop=.9*min(vec2(1.),vec2(ratio,1./ratio));
  vec2 uvSky=vec2(.5,.5)+(view/vec2(1.,.62)-.5)*crop;
- // Translate the complete sky as a single rigid view from the deck.
- // No per-pixel turbulence, scaling or vertical camera movement.
- uvSky.x+=.019*sin(T*.082);
- vec3 cloud=texture(clouds,uvSky).rgb;
+ vec3 cloud=windSky(uvSky);
  float mist=smoothstep(.35,.59,view.y);
  vec3 c=mix(cloud*.84,vec3(.27,.36,.43),mist*.88);
  if(flash>.001){
@@ -1050,10 +1071,16 @@ vec3 snarl(vec3 face,vec2 p){
  return mix(face,mix(lips,seal,expression.y),mask);
 }
 uniform vec3 pose;
+uniform vec4 vessel; // roll, heave, lateral shift, crew counterbalance
 out vec4 color;
 const vec2 extent=vec2(1536.,1024.);
 vec4 sampleActor(vec2 p){
- return texture(plate,clamp(p/extent,0.,1.));
+ // Explicit LOD keeps seams and subpixel strands from picking up
+ // distant mip levels at the edges of the moving joint masks.
+ float lod=max(0.,log2(extent.y/min(.942*screen.y,1.16*screen.x)));
+ vec4 part=textureLod(plate,clamp(p/extent,0.,1.),lod);
+ part.a*=step(0.,p.y)*step(0.,p.x)*step(p.x,extent.x);
+ return part;
 }
 vec3 blink(vec3 face,vec2 p){
  bool left=p.x<823.;
@@ -1076,27 +1103,37 @@ vec3 blink(vec3 face,vec2 p){
 }
 void main(){
  vec2 view=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
- float scale=min(.93*screen.y,1.20*screen.x)/extent.y;
- vec2 p=(view-vec2(.5*screen.x,screen.y))/scale+vec2(792.,997.);
- // The camera is fixed to the deck, separate from the wheel and head.
- vec2 d=view/screen;
- float crop=min(1.,screen.x/(screen.y*frameRatio));
- d.x=d.x*crop+min(.035,(1.-crop)*.5);
+ // Project the entire deck into the same moving frame as the helm.
+ // The horizon and water stay in world space. Overscan the deck to
+ // keep the frame covered throughout the roll on ultrawide screens.
+ float size=min(.942*screen.y,1.16*screen.x);
+ vec2 pivot=screen*vec2(.5,.72);
+ vec2 local=pivot+rot(vessel.x)*(view-pivot-size*vessel.zy);
+ vec2 p=(local-vec2(.5*screen.x,screen.y))*extent.y/size+vec2(792.,944.);
+ float ratio=screen.x/screen.y;
+ float overscan=1.08+.068*ratio;
+ float deckWidth=max(screen.x+.14*screen.y,screen.y*frameRatio*1.08);
+ vec2 d=vec2((local.x-.5*screen.x)/deckWidth+.5,
+             (local.y-.5*screen.y)/(screen.y*overscan)+.5);
+ // Preserve the lantern in the tighter portrait framing.
+ d.x-=max(0.,.5-.5*screen.x/deckWidth-.036);
  vec4 rail=texture(deck,d);
  float flame=.82+.11*sin(7.2*T)+.07*sin(13.5*T+.8);
  rail.rgb*=.86+.3*flash+vec3(.18,.08,.025)*flame;
  float glow=spot(d-vec2(.083,.45),vec2(.053,.091))*flame;
  rail.rgb+=vec3(1.,.55,.13)*glow*.31;
  rail.a=max(rail.a,glow*.25);
- if(p.x<120.||p.x>1430.||p.y<0.){color=rail;return;}
+
 
  // The helm and both grips turn as one solid assembly. The head braces
  // about the neck, independently of the coat and the wheel.
  vec2 hub=vec2(792.,1184.);
  vec2 neck=vec2(811.,379.);
  vec2 grip=hub+rot(pose.x)*(p-hub);
- vec2 brace=vec2(2.3*sin(T*2.4),3.1*sin(T*3.4)-expression.x*.82);
- vec2 head=neck+rot(pose.y)*(p-neck-brace);
+ // The crew leans against the roll while the wheel remains on its axle.
+ p=hub+rot(vessel.w)*(p-hub);
+ vec2 brace=vec2(3.8*sin(T*2.4),4.5*sin(T*3.4)-expression.x*1.15);
+ vec2 head=neck+rot(pose.y+.34*vessel.w)*(p-neck-brace);
  float tip=(1.-smoothstep(405.,704.,head.x))*smoothstep(194.,262.,head.y);
  float gust=sin(T*5.2+head.x*.021)+.42*sin(T*8.1+head.x*.053);
  head.y+=tip*gust*8.;
@@ -1528,6 +1565,7 @@ void main(){
           "screen",
           "cells",
           "pose",
+          "vessel",
           "frameRatio",
           "shipScale",
           "plate",
@@ -1630,10 +1668,9 @@ void main(){
         rows = 196;
       gl.useProgram(sea.p);
       gl.uniform2f(sea.u.cells, columns, rows);
+      // Share the sea spectrum between the water, spray and deck response.
+      const swell = [], dispersion = [];
       if (!openSea) {
-        // Match only the five long waves used to locate spray at the waterline.
-        const swell = [],
-          dispersion = [];
         for (let j = 0; j < 5; j++) {
           const angle = Math.sin(j * 4.17 + 0.29) * (0.65 + 0.042 * j);
           const k = 0.405 * 2 ** (0.306 * j + 0.113 * Math.sin(3.72 * j));
@@ -1647,6 +1684,23 @@ void main(){
           dispersion,
         );
       }
+      function deckMotion(time) {
+        let lift = 0, slope = 0, lean = 0;
+        // Sample the wave heights across the beam with a short inertial
+        // lag. The hull filters the short chop and the crew reacts later.
+        for (let j = 0; j < dispersion.length; j++) {
+          const [dx, dy, k, amplitude] = swell.slice(j * 4, j * 4 + 4);
+          const phase = k * dy * 5.6 + j * 2.39996 - dispersion[j] * (time - .25);
+          const weight = amplitude / (1 + .19 * j * j);
+          const across = Math.sin(k * dx * 2.4);
+          lift += weight * Math.cos(phase);
+          slope += weight * across * Math.sin(phase);
+          lean += weight * across * Math.sin(phase + dispersion[j] * .19);
+        }
+        const roll = .065 * Math.tanh(4.6 * slope);
+        return [roll, -.043 * lift, .23 * roll, -.022 * Math.tanh(5 * lean)];
+      }
+
       const plane = grid(1, 1),
         rig = parity === 0 && grid(162, 116),
         ocean = grid(columns, rows);
@@ -1724,6 +1778,7 @@ void main(){
           gl.uniform1i(u.pressed, 12);
           gl.uniform2fv(u.expression, captainExpression(seconds));
           gl.uniform3fv(u.pose, captainPose(seconds));
+          gl.uniform4fv(u.vessel, deckMotion(seconds));
           plane();
         } else if (!openSea) {
           gl.bindVertexArray(null);
