@@ -475,7 +475,7 @@
       { x: 0.5, y: 0.46, start: 1, end: 1.018 },
       { x: 0.5, y: 0.17, start: 1, end: 1 },
       { x: 0.5, y: 0.51, start: 1, end: 1 },
-      { x: 0.46, y: 0.43, start: 1.04, end: 1 },
+      { x: 0.5, y: 0.5, start: 1, end: 1 },
     ];
 
     function frameShot(index, amount) {
@@ -872,10 +872,26 @@ vec3 gradeSky(vec3 bank){
  vec3 tint=mix(vec3(.59,.87,.93),vec3(.96,1.,1.02),smoothstep(.16,.89,l));
  return mix(vec3(l),bank,.54)*tint;
 }
-// The island art is 1536 x 1024. Use the same transform for the
-// cliff, reflections, spray emitters and floating embers.
-const vec2 coveSize=vec2(.50,.5926);
-const vec2 coveCorner=vec2(.292,.135);
+// World coordinates are shared by the rocks, reflected rays and spray.
+const vec2 coveSize=vec2(.974,.735);
+const vec2 coveCorner=vec2(.042,.085);
+const vec2 cave=vec2(.413,.896);
+const vec2 lens=vec2(.489,.143);
+const vec2 nearLamp=vec2(.553,.204);
+// Expose the lower, outer ridge beneath the menu on wide screens.
+vec2 ridgeLamp(){return mix(vec2(.735,.135),vec2(.803,.249),smoothstep(.64,.91,R.z));}
+vec2 lampUV(vec2 p,bool distant){
+ vec2 uv=lens+(p-(distant?ridgeLamp():nearLamp))/(distant?vec2(-.201,.238):vec2(.657,.778));
+ // The outer shelf slopes down to the surf beyond the keeper's house.
+ if(distant){
+  // Bury the foot of the far tower behind the descending ridge.
+  uv.x-=1.7*max(.365-uv.x,0.);
+  uv.y-=.67*max(uv.y-.704,0.);
+ }
+ uv.y-=.62*smoothstep(.811,1.021,uv.x);
+ return uv;
+}
+float sweep(){return .62+T*.78539816;}
 vec2 coveUV(vec2 p){return (p-coveCorner)/coveSize;}
 vec2 covePoint(vec2 u){return coveCorner+coveSize*u;}
 float cavePulse(){
@@ -884,7 +900,7 @@ float cavePulse(){
 float setPhase(float j){
  return j*2.39996+(shot==2?1.8+.61*j:0.);
 }
-float coast(){return shot==0?.735:shot==2?.697:.764;}
+float coast(){return shot==0?.735:shot==2?.745:.764;}
 `;
     // A single wind-driven sky behind every silhouette. Only the narrow
     // join between the ends of the panorama needs a feathered overlap.
@@ -977,11 +993,44 @@ in vec2 st;
 in vec2 world;
 uniform int layer;
 out vec4 color;
-uniform sampler2D mattes;
+uniform sampler2D mattes,watch;
+float cutout(vec2 uv,float a){
+ return smoothstep(.18,.93,a)*step(0.,uv.y)*step(uv.y,1.)*step(0.,uv.x)*step(uv.x,1.);
+}
+// The skull overlooks the opposite shore. Mirror the building and
+// advance the beam by half a turn when viewed from that direction.
+vec3 lighthouse(vec3 sky,vec2 p,bool distant){
+ vec2 uv=lampUV(p,distant);
+ vec4 stone=texture(watch,clamp(uv,0.,1.));
+ float mask=cutout(uv,stone.a);
+ vec3 rock=stone.rgb*vec3(.85,.96,1.)*(1.+flash*(.38+.51*(1.-uv.x)));
+ vec2 l=(p-(distant?ridgeLamp():nearLamp))*vec2(1.777,1.);
+ float scale=distant?.31:1.;
+ l/=scale;
+ float phase=sweep()+(distant?3.14159265:0.);
+ float front=sin(phase),side=cos(phase);
+ float d=l.x*sign(side);
+ float reach=1.76*abs(side)+.012;
+ float h=sat(d/reach);
+ float axis=l.y-.143*front*h;
+ float radius=.022+(.118+.048*front)*h;
+ float cone=exp(-sq(axis/radius)*1.95)+.19*exp(-sq(axis/(radius*2.8)));
+ float fog=textureLod(weather,p*vec2(.8,.51)+vec2(.024*T,0.),3.).r;
+ float beam=cone*pow(1.-h,1.52)*smoothstep(.005,.08,d)*(.68+.54*fog);
+ float glare=pow(max(front,0.),26.);
+ float glass=spot(l,vec2(.072,.043));
+ rock+=vec3(1.,.52,.13)*glass*(.38+.44*front);
+ vec3 c=mix(sky,mix(rock,vec3(.22,.32,.37),distant?.22:.05),mask);
+ vec3 gold=vec3(1.,.714,.387);
+ c+=gold*beam*(.74+.47*front)*(1.-mask*step(front,0.));
+ c+=gold*spot(l,vec2(.122,.085))*(.31+.93*glare);
+ c+=vec3(.62,.46,.22)*glare*spot(l,vec2(.39,.006));
+ return c;
+}
 // Turbulent updraft inside the cave. The fire and reflected
 // highlights share the same energy envelope.
 vec3 caveLight(vec2 u){
- vec2 q=(u-vec2(.316,.922))*vec2(1.5,-1.);
+ vec2 q=(u-cave)*vec2(2.4,-1.);
  float pulse=cavePulse();
  vec3 amber=vec3(1.,.31,.056);
  vec3 glow=amber*spot(q-vec2(0.,.045),vec2(.128,.145))*.39*pulse;
@@ -1009,36 +1058,14 @@ void main(){
   float horizon=.5+(coast()-R.y)/R.w;
   vec3 sky=stormSky(horizon);
   if(shot==2){
-   float alphaRock=smoothstep(.16,.94,image.a)*step(0.,u.y)*step(u.y,1.)
-                  *step(0.,u.x)*step(u.x,1.);
-   float mist=.16*smoothstep(.54,.94,u.x)+.13*smoothstep(.74,.98,u.y);
-   vec3 rock=c*vec3(.89,1.02,1.04)*(1.+flash*(.29+.57*(1.-u.x)));
+   float alphaRock=cutout(u,image.a);
+   float mist=.14*smoothstep(.64,.985,u.x)+.09*smoothstep(.80,.97,u.y);
+   vec3 rock=c*vec3(.87,1.04,1.08)*(1.+flash*(.38+.61*(1.-u.x)));
    rock+=caveLight(u);
-   // Flickering watch fires in the two high windows.
-   rock+=vec3(1.,.44,.11)*(.79+.21*sin(T*8.6))*
-    (spot(u-vec2(.404,.067),vec2(.005,.010))+
-     spot(u-vec2(.495,.132),vec2(.005,.009)));
-   c=mix(sky,mix(rock,vec3(.29,.397,.43),mist),alphaRock);
+   vec3 ridge=lighthouse(sky,p,true);
+   c=mix(ridge,mix(rock,vec3(.23,.33,.38),mist),alphaRock);
   }else if(shot==3){
-   vec3 coverage=texture(mattes,clamp(p,0.,1.)).rgb;
-   float tower=coverage.b*step(0.,p.y)*step(0.,p.x)*step(p.x,1.);
-   c=mix(sky,c*(1.+.22*flash),tower);
-   vec2 l=(p-vec2(.4835,.1425))*vec2(1.777,1.);
-   float sn=sin(.62+T*.78539816),cs=cos(.62+T*.78539816);
-   // Perspective narrows the sweep on the far side of the tower.
-   float d=l.x*sign(cs);
-   float reach=1.42*abs(cs)+.008;
-   float h=sat(d/reach);
-   float width=.008+h*(.069+.032*sn);
-   float axis=l.y-.069*sn*h;
-   float cone=exp(-sq(axis/width)*1.68)+.18*exp(-sq(axis/(width*2.6)));
-   float fog=textureLod(weather,p*vec2(.8,.53)+vec2(.027*T,0.),3.).r;
-   float beam=cone*sq(1.-h)*smoothstep(.002,.032,d)*(.83+.38*fog);
-   float glare=pow(max(sn,0.),32.);
-   c+=vec3(1.,.74,.45)*beam*(.72+.45*sn)*(1.-tower*step(sn,0.));
-   c+=vec3(1.,.7,.34)*spot(l,vec2(.054,.044))*(.64+glare*1.82);
-   c+=vec3(1.,.91,.72)*spot(l,vec2(.013,.012))*(1.1+.48*sn);
-   c+=vec3(.83,.62,.42)*glare*spot(l,vec2(.35,.006));
+   c=lighthouse(sky,p,false);
   }else c=sky;
  }
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
@@ -1235,12 +1262,12 @@ void main(){
  vec3 ref=reflect(-V,nn);
  vec2 env=vec2(.5+.49*ref.x,.28-.23*ref.z);
  vec3 sky=gradeSky(textureLod(clouds,env,4.6).rgb);
- if(shot==2){
-  // Project the wave normal into the reflected fortress. Blur
-  // distant detail so the battlements break apart in the chop.
+ if(shot==2||shot==3){
+  // Project reflected rays onto the visible shore and soften the
+  // image as distance and surface roughness spread the highlights.
   float depth=max(0.,z);
   vec2 mirror=vec2(proj.x,coast()-depth)+vec2(nn.x,-nn.y)*(.046+.46*depth);
-  vec2 uvRock=coveUV(mirror);
+  vec2 uvRock=shot==2?coveUV(mirror):lampUV(mirror,false);
   vec4 cliff=textureLod(plate,clamp(uvRock,0.,1.),2.4+depth*4.);
   float occ=cliff.a*step(0.,uvRock.y)*step(0.,uvRock.x)*step(uvRock.x,1.);
   sky=mix(sky*1.38,cliff.rgb*vec3(.77,1.07,1.13),occ*.92);
@@ -1260,7 +1287,7 @@ void main(){
  float cap=smoothstep(.39,.98,peak+bubbles);
  float trail=smoothstep(.31,.84,breaking.y+.18*shore+bubbles);
  float froth=sat(cap+.64*trail*(1.-cap));
- if(shot==2){
+ if(shot==2||shot==3){
    // Emerald transmission beneath thin crests and cool glints
    // across the smaller wavelets between breakers.
    float crest=smoothstep(.06,.96,P.z+.31*breaking.x);
@@ -1274,21 +1301,25 @@ void main(){
  if(shot==2){
   float depth=max(0.,z);
   float sparkle=.74*bubbles+.41*(fine.g-.5);
-  float fire=1.24*cavePulse()*fireTrail(proj.x-covePoint(vec2(.316,.922)).x,depth,.024,nn,sparkle);
+  float fire=1.24*cavePulse()*fireTrail(proj.x-covePoint(cave).x,depth,.024,nn,sparkle);
   c+=vec3(1.36,.523,.108)*fire*(1.-.73*froth);
   c+=vec3(.85,.68,.39)*sq(fire)*(1.-froth);
- }else if(shot==0||shot==3){
-  float focus=shot==3?.484:.47;
-  float w=shot==0?.11:.026;
-  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
-  float blink=shot==3?.48+.49*sin(T*.78539816+.62):.16;
-  c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
+ }else if(shot==3){
+  float front=max(0.,sin(sweep()));
+  float scatter=.79*bubbles+.44*(fine.g-.5);
+  float beam=fireTrail(proj.x-nearLamp.x,max(z,0.),.029,nn,scatter);
+  float cottage=fireTrail(proj.x-.669,max(z,0.),.016,nn,scatter);
+  float glow=beam*(.21+.28*front+1.21*pow(front,16.))+.31*cottage;
+  c+=vec3(1.,.633,.29)*glow*(1.-.79*froth);
+ }else if(shot==0){
+  float path=spot(vec2(proj.x-.47+.029*nn.x,z),vec2(.11+max(0.,z)*.24,.209));
+  c+=vec3(1.,.492,.152)*path*.16*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
  }
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
- if(shot==2){
+ if(shot==2||shot==3){
   // Open water reaches the horizon beyond the sea stacks.
-  float offshore=smoothstep(.218,.264,abs(proj.x-.542));
+  float offshore=shot==2?smoothstep(.392,.478,abs(proj.x-.529)):smoothstep(.225,.323,abs(proj.x-.578));
   edge=mix(edge,smoothstep(-.034,-.023,z),offshore);
  }
  color=vec4(c,edge);
@@ -1325,7 +1356,7 @@ void main(){
  spark=0.;mist=0.;
  if(kind==2){
    float life=fract(m+T*(.51+.74*q));
-   vec2 ember=vec2(.316+.068*(n-.5)-.037*life*life+.005*sin(T*8.+n*314.),.919-.214*life*h);
+   vec2 ember=cave+vec2(.046*(n-.5)-.022*life*life+.003*sin(T*8.+n*314.),-.19*life*h);
    gl_Position=screenPos(covePoint(ember));
    power=(1.-life)*.89;gl_PointSize=1.+q*2.;spark=1.;
  }else{
@@ -1352,7 +1383,7 @@ void main(){
   }else if(shot==2){
     // Five impact sites along the new headland. Sample the incoming
     // wave at birth, then carry each droplet downwind under gravity.
-    float rock=bank==0.?.086:bank==1.?.207:bank==2.?.456:bank==3.?.687:.922;
+    float rock=bank==0.?.149:bank==1.?.29:bank==2.?.538:bank==3.?.675:.853;
     float x=covePoint(vec2(rock+.098*(n-.5),.94)).x;
     vec2 sea=surfaceAt(x,birth);
     float crest=coast()-sea.x-.24*sea.y;
@@ -1361,18 +1392,20 @@ void main(){
     origin=vec2(x,sea.x+.004);
     side=2.*h-1.;
   }else{
-    float x=.185+bank*.15;
+    float x=.295+bank*.126;
     x+=(n-.5)*.064;
     vec2 sea=surfaceAt(x,birth);
     float surge=smoothstep(-.009,.016,coast()-sea.x-.21*sea.y);
-    strength=.07+.93*surge;
+    strength=.10+.90*surge;
+    scale=bank==1.?1.34:bank==3.?1.18:1.;
+    side=2.*h-1.;
     origin=vec2(x,sea.x+.005);
   }
   // Dense white sheet at contact, windblown mist and faster outliers.
   float seed=hash(i*.346+72.);
   mist=step(.64,seed);
   float launch=(.12+.51*sqrt(strength))*(.32+.68*q)*(1.-.17*mist);
-  if(shot==2)launch*=1.08;
+  if(shot==2||shot==3)launch*=1.1;
   float gravity=1.52-.31*mist;
   float rise=age*(launch-.5*gravity*age);
   float drift=side*(.018+.157*strength)*(.27+.87*h)*age-(.053+.06*mist)*age*age;
@@ -1381,7 +1414,7 @@ void main(){
   float density=smoothstep(.0,.018,rise+.006)*fade*strength;
   // A soft plume shares the launch fan with the fast fine droplets.
   power=density*mix(.72,.046,mist)*(1.-smoothstep(.04,.18,rise)*.54);
-  if(shot==2)power*=mix(1.35,1.9,mist);
+  if(shot==2||shot==3)power*=mix(1.35,1.9,mist);
   gl_Position=screenPos(p);
   gl_PointSize=clamp(mix(.0014+.0032*seed,.033+.023*age,mist)*scale*screen.y/R.w,1.,58.);
   if(power<.00015)gl_Position=vec4(2.,2.,0.,1.);
@@ -1405,18 +1438,19 @@ void main(){
 
     const aspect = 1672 / 941;
     function composition(i, ratio) {
-      if (i === 2) {
-        const height = Math.max(1, .594 * aspect / ratio);
-        // Leave the lower left free for the existing scene caption.
-        const pan = Math.max(0, Math.min(.064, (ratio - 1.07) * .11));
-        return [.53 - pan, .493, height * ratio / aspect, height];
+      if (i === 2 || i === 3) {
+        // Hold the face and the lantern clear of the header in portrait.
+        const minWidth = i === 2 ? .635 : .539;
+        const height = Math.max(1, minWidth * aspect / ratio);
+        const center = i === 2 ? .487 : .544;
+        return [center, .484, height * ratio / aspect, height];
       }
       const width = Math.max(
         i === 0 ? 0.46 : 0.525,
         Math.min(1, ratio / aspect),
       );
       const h = Math.max(0.879, (width * aspect) / ratio);
-      const center = i === 3 ? 0.484 : 0.505;
+      const center = 0.505;
       return [
         Math.min(Math.max(center, width / 2), 1 - width / 2),
         h > 1 ? 0.516 : 0.49,
@@ -1618,7 +1652,7 @@ void main(){
           "plate",
           "clouds",
           "weather",
-          "lightning", "mattes",
+          "lightning", "mattes", "watch",
           "deck",
           "mouth", "pressed", "expression",
           "joints",
@@ -1628,7 +1662,10 @@ void main(){
         gl.useProgram(p);
         gl.uniform1i(u.weather, 5);
         gl.uniform1i(u.clouds, 6);
-        if (!openSea) gl.uniform1i(u.mattes, 13);
+        if (!openSea) {
+          gl.uniform1i(u.mattes, 13);
+          gl.uniform1i(u.watch, 3);
+        }
         return { p, u };
       }
       const stormSky = (openSea || parity === 1) && program(backgroundV, stormF),
@@ -1640,11 +1677,11 @@ void main(){
       const channels = openSea
         ? [discharge(54)]
         : parity
-          ? [discharge(23), discharge(97)]
+          ? [discharge(23), discharge(39)]
           : [discharge(71), discharge(48)];
       images.slice(0, 9).concat(channels, images.slice(9)).forEach((img, i) => {
         if (parity === 0 && [7, 8, 11, 12].includes(i)) return;
-        if (!openSea && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
+        if (!openSea && i !== 3 && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
         gl.activeTexture(gl.TEXTURE0 + i);
         const tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1831,7 +1868,7 @@ void main(){
         } else if (!openSea) {
           gl.bindVertexArray(null);
           gl.uniform1i(use(particles).kind, 0);
-          gl.drawArrays(gl.POINTS, 0, i === 2 ? 24500 : 16300);
+          gl.drawArrays(gl.POINTS, 0, i === 2 || i === 3 ? 24500 : 16300);
           if (i === 2) {
             gl.uniform1i(particles.u.kind, 2);
             gl.drawArrays(gl.POINTS, 0, 130);
@@ -1844,8 +1881,8 @@ void main(){
     const textures = [
       "ship",
       "helmsman",
-      "fortress",
-      "beacon",
+      "headland",
+      "watch",
       "lids",
       "noise",
       "squall",
