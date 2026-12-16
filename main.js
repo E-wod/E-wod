@@ -867,21 +867,52 @@ vec4 screenPos(vec2 p){return vec4(2.*((p-R.xy)/R.zw)*vec2(1,-1),0.,1.);}
 float hash(float id){return fract(sin(mod(id,899.3)*14.57)*16519.39);}
 float coast(){return shot==0?.735:shot==2?.684:.764;}
 `;
-    // Offset entire cloud banks in the same wind. Fade each sample out
-    // before it resets so there is no reversal or local UV distortion.
+    // A single wind-driven sky behind every silhouette. Only the narrow
+    // join between the ends of the panorama needs a feathered overlap.
     const cloudMotion = `
-vec3 windSky(vec2 uv){
- vec2 phase=fract(vec2(0.,.5)+T/16.);
- vec2 drift=.32*(phase-.5);
- vec2 sky=vec2(.5+.8*(uv.x-.5),uv.y);
- vec3 a=texture(clouds,sky+vec2(drift.x,0.)).rgb;
- vec3 b=texture(clouds,sky+vec2(drift.y,0.)).rgb;
- vec3 bank=mix(b,a,smoothstep(.0,.5,min(phase.x,1.-phase.x)));
- // Fast low scud cuts moving shadows across the slower backlit bank.
- float low=textureLod(weather,uv*vec2(.32,.59)+vec2(.017*T,0.),3.2).r;
- float wisps=textureLod(weather,uv*vec2(.71,1.36)+vec2(.038*T,.34),2.5).g;
- float cover=smoothstep(.29,.68,.75*low+.25*wisps);
- return bank*(1.21-.52*cover)+vec3(.016,.025,.035)*(1.-cover);
+uniform sampler2D lightning;
+vec3 cloudBank(float phase,float v,vec2 dx,vec2 dy){
+ float x=mod(phase,.88);
+ vec3 bank=textureGrad(clouds,vec2(x,v),dx,dy).rgb;
+ if(x<.12){
+  vec3 tail=textureGrad(clouds,vec2(x+.88,v),dx,dy).rgb;
+  bank=mix(tail,bank,smoothstep(0.,.12,x));
+ }
+ return bank;
+}
+vec3 stormSky(float horizon){
+ vec2 view=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y)/screen;
+ float height=clamp(horizon,.38,.85);
+ float y=clamp(view.y/height,0.,1.);
+ float aspect=screen.x/(screen.y*height*1.5);
+ vec2 span=min(vec2(1.),vec2(aspect,1./aspect));
+ float v=.57+(y-.57)*span.y;
+ // Sample two independent translations. A velocity gradient in the
+ // texture coordinates would shear the clouds over a long visit.
+ float offset=shot==3?.13:shot==2?.29:shot==1?.28:shot==5?.16:.0;
+ float origin=.48+(view.x-.5)*span.x*.86+offset;
+ vec2 dx=vec2(.86*span.x/screen.x,0.);
+ vec2 dy=vec2(0.,span.y/(height*screen.y));
+ vec3 bank=cloudBank(origin+T*.009,v,dx,dy);
+ if(v>.68){
+  vec3 low=cloudBank(origin+T*.015,v,dx,dy);
+  bank=mix(bank,low,smoothstep(.68,.85,v));
+ }
+ vec3 sky=bank*vec3(.76,.85,.94);
+ sky=mix(sky,vec3(.24,.32,.38),.78*smoothstep(.78,1.,y));
+ if(flash>.001){
+  float storm=T+(shot==5?0.:float(shot)*1.17);
+  float event=floor(storm/7.89);
+  float center=shot==3?.22:shot==2?.81:shot==5?.34:.78;
+  center+=.052*sin(4.1*event+float(shot));
+  float size=min(.91*height*screen.y,2.42*min(center,1.-center)*screen.x);
+  vec2 q=(view-vec2(center,height*.11))*screen/size;
+  q.x*=mod(event,2.)<1.?1.:-1.;
+  float core=texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
+  float halo=spot(q-vec2(0.,.26),vec2(.42,.37));
+  sky+=vec3(.69,.84,1.)*flash*(.068+(.15+.64*bank.g)*halo+2.05*core);
+ }
+ return sky;
 }
 `;
     const backgroundV =
@@ -927,72 +958,23 @@ in vec2 st;
 in vec2 world;
 uniform int layer;
 out vec4 color;
-uniform sampler2D lightning;
-// Place the entire discharge in open sky, in physical pixels independent of the rig.
-float strike(){
- vec2 pos=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y);
- float x=shot==3?.215:shot==2?.81:.79;
- float end=shot==3?.53:shot==2?.365:.60;
- float bottom=min(.66,.5+(end-R.y)/R.w);
- float start=.035;
- float size=min((bottom-start)*screen.y,1.8*min(x,1.-x)*screen.x);
- if(size<8.)return 0.;
- vec2 q=(pos-vec2(x*screen.x,start*screen.y))/size;
- float glow=spot(q-vec2(.0,.22),vec2(.32,.21));
- return .46*glow+2.1*texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
-}
+uniform sampler2D mattes;
 void main(){
  vec2 p=st;
- vec2 u=fract(p*.5)*2.;u=1.-abs(1.-u);
- if(p.y<0.)u.y=0.; // Never reflect the lighthouse into the extended sky.
- // The cliff texture ends above the photographed waterline. Sample
- // only rock and sky. The sea surface is rendered as geometry below.
- if(shot==2)u=clamp(vec2(p.x,p.y/.694),0.,1.);
- vec3 c=texture(plate,u).rgb;
+ vec2 u=shot==2?vec2(p.x,p.y/.694):p;
+ vec3 c=texture(plate,clamp(u,0.,1.)).rgb;
+ // RGB stores the ship, cliff and tower coverage at native resolution.
+ // Sample before compositing so lightning cannot bleed onto the subjects.
+ vec3 coverage=texture(mattes,clamp(u,0.,1.)*vec2(1.,shot==2?738./941.:1.)).rgb;
  float alpha=1.;
- if(shot==0 && layer==0){
-  c=windSky(vec2(.51+.81*(p.x-.5),.48+.56*(p.y-.17)))*.82;
-  c=mix(c,vec3(.19,.256,.30),smoothstep(.56,.758,p.y)*.62);
- }
- if(shot==0 && layer==1){
-  if(p.y>.775||p.x<.30||p.x>.71||p.y<.09)discard;
-  float start=p.y<.275?.377:p.y<.38?.349:.323;
-  float right=p.y<.194?.516:p.y<.33?.598:p.y<.418?.635:.696;
-  float lum=dot(c,vec3(.25,.58,.17));
-  float silhouette=1.-smoothstep(.114,.202,lum);
-  float deck=smoothstep(.548,.62,p.y)*(1.-smoothstep(.577,.641,p.x))*smoothstep(.331,.346,p.x);
-  float light=step(c.b*1.14,c.r);
-  float canvas=spot(p-vec2(.448,.151),vec2(.047,.031));
-  alpha=max(silhouette,max(deck,max(light,smoothstep(.465,.67,canvas)*(1.-smoothstep(.443,.452,p.x)))));
-  float sail=spot(p-vec2(.51,.392),vec2(.071,.063));
-  alpha=max(alpha,smoothstep(.32,.46,sail));
-  alpha*=smoothstep(start,start+.012,p.x)*(1.-smoothstep(right-.007,right,p.x));
-  alpha*=1.-smoothstep(.735,.764,p.y);
-  c*=1.17;
- }
- {
-  if(shot!=0){
-   vec3 upper=windSky(vec2(.5+(p.x-.5)*.91,.44+p.y*.69))*.59;
-   float blend=shot==3?.065+.13*smoothstep(.05,.29,abs(p.x-.484)):.07;
-   // Keep the rock, beacon, moon and silhouette in registration.
-   float side=abs(p.x-.484);
-   float tower=smoothstep(.04,.065,side)+1.-smoothstep(.025,.064,p.y);
-   float bay=1.-smoothstep(.4+.39*side,.45+.39*side,p.y);
-   float ridge=smoothstep(.53,.65,p.x)*(1.-smoothstep(.50*p.x-.23,.56*p.x-.19,p.y));
-   float clearSky=shot==3?sat(tower)*bay:ridge;
-   float density=textureLod(weather,vec2(.31*p.x+.016*T,.57*p.y),4.).b;
-   float shade=smoothstep(.28,.72,density);
-   c=mix(c,c*(1.13-.48*shade)+upper*(.24+.19*(1.-shade)),clearSky);
-   c=mix(upper,c,smoothstep(0.,blend,p.y));
-  }
-  if(shot!=0||layer==0){
-   float sk=shot==2?1.-smoothstep(.24,.36,u.y):1.-smoothstep(.42,.68,u.y);
-   if(shot==3)sk*=.28+.72*smoothstep(.05,.19,c.b);
-   if(shot==0)sk=1.-smoothstep(.57,.73,p.y);
-   vec3 veil=texture(weather,p*vec2(.28,.47)+vec2(.017*T,.005*T)).rgb;
-   c+=sk*(veil.r-.49)*.046;
-   c+=flash*sk*vec3(.64,.78,1.)*(.21+veil.r*.11);
-  }
+ if(layer==1){
+  alpha=coverage.r;
+  c*=1.17+.12*flash;
+ }else{
+  float horizon=.5+(coast()-R.y)/R.w;
+  float mask=shot==2?coverage.g:shot==3?coverage.b:0.;
+  mask*=step(0.,u.y)*step(0.,u.x)*step(u.x,1.);
+  c=mix(stormSky(horizon),c*(1.+.22*flash),mask);
   if(shot==2){
    vec2 fire=(p-vec2(.558,.676))*vec2(1.77,-1.);
    float x=fire.x,z=fire.y;
@@ -1012,43 +994,31 @@ void main(){
   }
   if(shot==3){
    vec2 l=(p-vec2(.4835,.1425))*vec2(1.777,1.);
-   float sn=sin(.62+T*1.029),cs=cos(.62+T*1.029);
+   float sn=sin(.62+T*.78539816),cs=cos(.62+T*.78539816);
+   // Perspective narrows the sweep on the far side of the tower.
    float d=l.x*sign(cs);
-   float far=1.38*abs(cs)+.008,h=d/far;
-   float spread=.009+.084*sat(h);
-   float beam=exp(-sq((l.y-.054*h)/spread)*1.73)*sat(1.-h)*smoothstep(.009,.046,d);
-   float cloud=texture(weather,p*vec2(.91,.49)+vec2(T*.061,.0)).r;
-   c+=vec3(1.,.69,.36)*((.62+.32*sn)*beam*(.77+.42*cloud));
-   float glare=pow(max(sn,0.),40.);
-   c+=vec3(1.,.615,.218)*spot(l,vec2(.061,.043))*(.4+glare*1.62);
+   float reach=1.42*abs(cs)+.008;
+   float h=sat(d/reach);
+   float width=.008+h*(.069+.032*sn);
+   float axis=l.y-.069*sn*h;
+   float cone=exp(-sq(axis/width)*1.68)+.18*exp(-sq(axis/(width*2.6)));
+   float fog=textureLod(weather,p*vec2(.8,.53)+vec2(.027*T,0.),3.).r;
+   float beam=cone*sq(1.-h)*smoothstep(.002,.032,d)*(.83+.38*fog);
+   float glare=pow(max(sn,0.),32.);
+   c+=vec3(1.,.74,.45)*beam*(.72+.45*sn)*(1.-mask*step(sn,0.));
+   c+=vec3(1.,.7,.34)*spot(l,vec2(.054,.044))*(.64+glare*1.82);
+   c+=vec3(1.,.91,.72)*spot(l,vec2(.013,.012))*(1.1+.48*sn);
    c+=vec3(.83,.62,.42)*glare*spot(l,vec2(.35,.006));
   }
  }
- if(flash>.001 && layer!=1)c+=vec3(.69,.83,1.)*flash*strike();
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
  color=vec4(c,alpha);
 }`;
     // A separate sky pass keeps the open sea independent of every voyage plate.
     const stormF = common + cloudMotion + `
-uniform sampler2D lightning;
 out vec4 color;
 void main(){
- vec2 view=vec2(gl_FragCoord.x,screen.y-gl_FragCoord.y)/screen;
- float ratio=screen.x/(screen.y*.62*frameRatio);
- vec2 crop=.9*min(vec2(1.),vec2(ratio,1./ratio));
- vec2 uvSky=vec2(.5,.5)+(view/vec2(1.,.62)-.5)*crop;
- vec3 cloud=windSky(uvSky);
- float mist=smoothstep(.35,.59,view.y);
- vec3 c=mix(cloud*.84,vec3(.27,.36,.43),mist*.88);
- if(flash>.001){
-   float x=shot==1?.83:.5+.23*sin(floor(T/7.89)*4.1+.78);
-   float size=min(.435*screen.y,1.8*min(x,1.-x)*screen.x);
-   vec2 q=(view-vec2(x,.145))*screen/size;
-   float bolt=texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
-   float glow=spot(q-vec2(0.,.26),vec2(.41,.34));
-   c+=flash*vec3(.68,.83,1.)*(.16+.62*glow+2.2*bolt);
- }
- color=vec4(c,1.);
+ color=vec4(stormSky(.5+(.764-R.y)/R.w),1.);
 }`;
     // Render the captain after the complete ocean. Coordinates below are in
     // the native 1536 x 1024 artwork so joint pivots never depend on viewport.
@@ -1249,7 +1219,7 @@ void main(){
  float focus=shot==2?.551:shot==3?.484:.47;
  float w=shot==0?.11:.026;
  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
- float blink=shot==3?.48+.49*sin(T*1.029+.62):shot==2?.84+.16*sin(12.*T):.16;
+ float blink=shot==3?.48+.49*sin(T*.78539816+.62):shot==2?.84+.16*sin(12.*T):.16;
  if(shot!=5&&shot!=1)c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
@@ -1395,7 +1365,7 @@ void main(){
             path.lineTo(x + dx, y + dy);
             return;
           }
-          const jitter = (random() - 0.5) * 0.58;
+          const jitter = (random() - 0.5) * 0.48;
           const a = dx / 2 + dy * jitter,
             b = dy / 2 - dx * jitter;
           if (strength === 1 && depth === 6) forks.push([x + a, y + b]);
@@ -1421,14 +1391,14 @@ void main(){
         }
       }
       arc(384, 65, 18, 650, 1);
-      forks.slice(0, 3).forEach(([x, y], i) => {
+      forks.slice(0, 5).forEach(([x, y], i) => {
         const side = x < 360 ? 1 : -1;
         arc(
           x,
           y,
           side * (125 + random() * 76),
           Math.min(710 - y, 180 + random() * 110),
-          0.36 - i * 0.07,
+          0.37 - i * 0.055,
         );
         arc(x, y, -side * 76, 123, 0.16);
       });
@@ -1571,7 +1541,7 @@ void main(){
           "plate",
           "clouds",
           "weather",
-          "lightning",
+          "lightning", "mattes",
           "deck",
           "mouth", "pressed", "expression",
           "joints",
@@ -1581,6 +1551,7 @@ void main(){
         gl.useProgram(p);
         gl.uniform1i(u.weather, 5);
         gl.uniform1i(u.clouds, 6);
+        if (!openSea) gl.uniform1i(u.mattes, 13);
         return { p, u };
       }
       const stormSky = (openSea || parity === 1) && program(backgroundV, stormF),
@@ -1595,7 +1566,7 @@ void main(){
           ? [discharge(23), discharge(97)]
           : [discharge(71), discharge(48)];
       images.slice(0, 9).concat(channels, images.slice(9)).forEach((img, i) => {
-        if (parity === 0 && (i === 7 || i === 8 || i >= 11)) return;
+        if (parity === 0 && [7, 8, 11, 12].includes(i)) return;
         if (!openSea && i < 5 && (i === 4 ? 1 : i % 2) !== parity) return;
         gl.activeTexture(gl.TEXTURE0 + i);
         const tex = gl.createTexture();
@@ -1800,11 +1771,11 @@ void main(){
       "beacon",
       "lids",
       "noise",
-      "sky",
+      "squall",
     ];
     async function loadTexture(name) {
       const image = new Image();
-      image.src = assetURL("img/voyage/" + name + ".webp");
+      image.src = assetURL("img/voyage/" + name + (name === "mattes" ? ".png" : ".webp"));
       await image.decode();
       return image;
     }
@@ -1815,7 +1786,7 @@ void main(){
       const images = new Array(9);
       await Promise.all(
         [5, 6].map(async (i) => {
-          images[i] = await loadTexture(i === 6 ? "stratus" : textures[i]);
+          images[i] = await loadTexture(textures[i]);
         }),
       );
       const render = makeRenderer(canvas, images, "openSea");
@@ -1842,6 +1813,7 @@ void main(){
         loadTexture("quarterdeck"),
         loadTexture("mouth"),
         loadTexture("pressed"),
+        loadTexture("mattes"),
       ]);
       const renderers = canvas.map((surface, i) =>
         makeRenderer(surface, images, i),
