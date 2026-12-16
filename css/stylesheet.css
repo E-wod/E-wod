@@ -1850,7 +1850,7 @@ html.alien-planet body {
   left: 50%;
   translate: -50% 0;
   bottom: max(3.6rem, 7svh);
-  width: min(89vw, 60svh, 42rem);
+  width: min(89vw, 72svh, 48rem);
 }
 
 .index-page .index-scene-note #captain-note-title {
@@ -1860,7 +1860,7 @@ html.alien-planet body {
   font-family: Georgia, serif;
   font-style: italic;
   color: #ffedba;
-  filter: drop-shadow(0 3px 4px #020407) drop-shadow(0 0 12px #000a);
+  filter: drop-shadow(0 2px 2px #010306) drop-shadow(0 5px 9px #000e);
 }
 
 @media (max-height: 580px) and (orientation: landscape) {
