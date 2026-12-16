@@ -45,17 +45,17 @@ body.index-page {
   --still: url("../img/black-tide.jpg");
 }
 .voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp?v=helm51");
+  --still: url("../img/captain.webp?v=tide52");
   background-position: 50% 17%;
 }
 @media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
   .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp?v=helm51");
+    --still: url("../img/captain-wide.webp?v=tide52");
     background-position: 50% 36%;
   }
 }
 .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp");
+  --still: url("../img/island.webp?v=tide52");
 }
 .voyage-stills a:nth-child(4) {
   --still: url("../img/beacon.webp");
@@ -435,25 +435,4 @@ html:has(.index-page #voyage.playing),
   .index-page .playing .index-outreach-actions {
     margin-top: .45rem;
   }
-}
-
-/* Keep the captain's eyes and both grips clear of the scene title. */
-.index-page .index-scene-note[data-scene="1"] {
-  left: 50%;
-  translate: -50% 0;
-  bottom: max(4.2rem, 9svh);
-  width: min(92vw, 54rem);
-}
-
-.index-page #captain-note-title {
-  margin: 0 auto;
-  max-width: 30ch;
-  font-size: clamp(1.3rem, min(4.9vw, 4.5svh), 3rem);
-  line-height: 1.06;
-  text-align: center;
-  text-wrap: balance;
-}
-
-@media (max-height: 580px) and (orientation: landscape) {
-  .index-page .index-scene-note[data-scene="1"] { bottom: 5svh; }
 }
