@@ -865,6 +865,16 @@ vec2 turn(vec2 p,vec2 center,float angle){
 vec2 uv(vec2 xy){return (xy-.5)*R.zw+R.xy;}
 vec4 screenPos(vec2 p){return vec4(2.*((p-R.xy)/R.zw)*vec2(1,-1),0.,1.);}
 float hash(float id){return fract(sin(mod(id,899.3)*14.57)*16519.39);}
+// Carry the sea's blue-green midtones into the clouds. Let the
+// highlights approach the neutral silver of the breaking foam.
+vec3 gradeSky(vec3 bank){
+ float l=dot(bank,vec3(.2126,.7152,.0722));
+ vec3 tint=mix(vec3(.59,.87,.93),vec3(.96,1.,1.02),smoothstep(.16,.89,l));
+ return mix(vec3(l),bank,.54)*tint;
+}
+float cavePulse(){
+ return .74+.13*sin(8.2*T)+.09*sin(17.7*T+3.*sin(T));
+}
 float coast(){return shot==0?.735:shot==2?.684:.764;}
 `;
     // A single wind-driven sky behind every silhouette. Only the narrow
@@ -898,8 +908,8 @@ vec3 stormSky(float horizon){
   vec3 low=cloudBank(origin+T*.015,v,dx,dy);
   bank=mix(bank,low,smoothstep(.68,.85,v));
  }
- vec3 sky=bank*vec3(.76,.85,.94);
- sky=mix(sky,vec3(.24,.32,.38),.78*smoothstep(.78,1.,y));
+ vec3 sky=gradeSky(bank);
+ sky=mix(sky,vec3(.20,.307,.338),.78*smoothstep(.78,1.,y));
  if(flash>.001){
   float storm=T+(shot==5?0.:float(shot)*1.17);
   float event=floor(storm/7.89);
@@ -910,7 +920,7 @@ vec3 stormSky(float horizon){
   q.x*=mod(event,2.)<1.?1.:-1.;
   float core=texture(lightning,clamp(q+vec2(.5,0.),0.,1.)).r;
   float halo=spot(q-vec2(0.,.26),vec2(.42,.37));
-  sky+=vec3(.69,.84,1.)*flash*(.068+(.15+.64*bank.g)*halo+2.05*core);
+  sky+=vec3(.74,.91,1.)*flash*(.068+(.15+.64*bank.g)*halo+2.05*core);
  }
  return sky;
 }
@@ -973,12 +983,18 @@ void main(){
  }else{
   float horizon=.5+(coast()-R.y)/R.w;
   float mask=shot==2?coverage.g:shot==3?coverage.b:0.;
+  if(shot==2){
+   // Mist obscures the distant headlands progressively.
+   float mist=smoothstep(.77,1.,p.x)*smoothstep(.34,.69,p.y);
+   mask*=1.-.82*mist;
+   c*=vec3(1.05,1.13,1.11);
+  }
   mask*=step(0.,u.y)*step(0.,u.x)*step(u.x,1.);
   c=mix(stormSky(horizon),c*(1.+.22*flash),mask);
   if(shot==2){
    vec2 fire=(p-vec2(.558,.676))*vec2(1.77,-1.);
    float x=fire.x,z=fire.y;
-   float pulse=.74+.13*sin(8.2*T)+.09*sin(17.7*T+3.*sin(T));
+   float pulse=cavePulse();
    vec2 cave=p-vec2(.557,.606);
    c+=vec3(.49,.139,.029)*pulse*spot(cave,vec2(.062,.082));
    c+=vec3(1.,.36,.07)*(.47+.3*sin(10.*T))*spot(p-vec2(.385,.57),vec2(.015,.024));
@@ -1176,6 +1192,17 @@ void main(){
     const seaF =
       common +
       `
+uniform sampler2D mattes;
+// Reflected fire spreads on facets facing the cave and breaks up in
+// the troughs. Lateral displacement grows towards the camera.
+float fireTrail(float x,float depth,float width,vec3 normal,float breakup){
+ float reach=sat(depth*2.1);
+ float ray=x+normal.x*(.024+.142*reach)+breakup*(.009+.044*reach);
+ float spread=width*(1.+2.9*reach);
+ float lobe=exp(-sq(ray/spread));
+ float facets=smoothstep(-.23,.48,normal.y+.61*breakup);
+ return (lobe*(.08+facets*1.6)+.11*exp(-sq(ray/(spread*2.5))))*exp(-depth*3.4);
+}
 in vec3 P;in vec3 N;in vec2 breaking;in vec2 proj;
 out vec4 color;
 void main(){
@@ -1194,7 +1221,17 @@ void main(){
  vec3 V=normalize(vec3(-P.xy,5.1-P.z));
  vec3 ref=reflect(-V,nn);
  vec2 env=vec2(.5+.49*ref.x,.28-.23*ref.z);
- vec3 sky=textureLod(clouds,env,4.6).rgb;
+ vec3 sky=gradeSky(textureLod(clouds,env,4.6).rgb);
+ if(shot==2){
+  // Trace the reflected view back to the cliff and its moving sky.
+  float distanceToShore=max(z,0.);
+  vec2 hit=vec2(proj.x,coast()-distanceToShore)
+           +vec2(ref.x+V.x,-ref.z-V.z)*(.046+.34*distanceToShore);
+  vec2 uvRock=clamp(hit/vec2(1.,.694),0.,1.);
+  float rock=textureLod(mattes,uvRock*vec2(1.,738./941.),2.6).g*step(0.,hit.y);
+  vec3 cliff=textureLod(plate,uvRock,2.5).rgb;
+  sky=mix(sky*1.38,cliff*vec3(.87,1.15,1.2),rock*.87);
+ }
  float f=.025+.975*pow(1.-sat(dot(nn,V)),5.);
  float bright=smoothstep(-.12,.49,ref.z);
  float light=smoothstep(-.68,.88,P.z+.44*nn.y);
@@ -1211,16 +1248,31 @@ void main(){
  float trail=smoothstep(.31,.84,breaking.y+.18*shore+bubbles);
  float froth=sat(cap+.64*trail*(1.-cap));
  if(shot==2){
+   // Emerald transmission beneath thin crests and cool glints
+   // across the smaller wavelets between breakers.
+   float crest=smoothstep(.06,.96,P.z+.31*breaking.x);
+   c+=vec3(.014,.235,.218)*crest*(.24+.76*bright);
+   c+=vec3(.61,.89,.95)*pow(glint,82.)*(.34+.61*f);
    float wash=exp(-abs(z)*19.);
    froth=max(froth,wash*smoothstep(.06,.59,.42+bubbles+.34*breaking.x));
  }
  vec3 foamLight=vec3(.74,.85,.89)*(.26+.26*light+.24*n1.r+.45*fine.b);
  c=mix(c,foamLight,froth);
- float focus=shot==2?.551:shot==3?.484:.47;
- float w=shot==0?.11:.026;
- float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
- float blink=shot==3?.48+.49*sin(T*.78539816+.62):shot==2?.84+.16*sin(12.*T):.16;
- if(shot!=5&&shot!=1)c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
+ if(shot==2){
+  float depth=max(0.,z);
+  float sparkle=.74*bubbles+.41*(fine.g-.5);
+  float fire=cavePulse()*fireTrail(proj.x-.558,depth,.028,nn,sparkle)
+   +.34*(.74+.26*sin(10.*T))*fireTrail(proj.x-.385,depth,.012,nn,sparkle)
+   +.39*(.76+.24*sin(7.*T))*fireTrail(proj.x-.742,depth,.014,nn,sparkle);
+  c+=vec3(1.36,.523,.108)*fire*(1.-.73*froth);
+  c+=vec3(.85,.68,.39)*sq(fire)*(1.-froth);
+ }else if(shot==0||shot==3){
+  float focus=shot==3?.484:.47;
+  float w=shot==0?.11:.026;
+  float path=spot(vec2(proj.x-focus+.029*nn.x,z),vec2(w+max(0.,z)*.24,.209));
+  float blink=shot==3?.48+.49*sin(T*.78539816+.62):.16;
+  c+=vec3(1.,.492,.152)*path*blink*smoothstep(.34,.94,n1.r*.5+.35*n1.b+.38*nn.y+.16);
+ }
  c+=flash*(.081+bright*.166)*vec3(.71,.85,1.);
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
  color=vec4(c,edge);
@@ -1775,7 +1827,7 @@ void main(){
     ];
     async function loadTexture(name) {
       const image = new Image();
-      image.src = assetURL("img/voyage/" + name + (name === "mattes" ? ".png" : ".webp"));
+      image.src = assetURL("img/voyage/" + name + (name === "mattes" ? ".png?v=surf55" : ".webp"));
       await image.decode();
       return image;
     }
