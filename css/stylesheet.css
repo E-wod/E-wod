@@ -1845,26 +1845,68 @@ html.alien-planet body {
   height: 100%;
 }
 
-/* The helm title follows the existing scene reveal, clear of the grips. */
-.index-page .index-scene-note[data-scene="1"] {
+/* Keep the two-line wordmark below the helm and above the scroll cue. */
+.index-page .playing .index-scene-note[data-scene="1"] {
   left: 50%;
   translate: -50% 0;
-  bottom: max(3.6rem, 7svh);
-  width: min(89vw, 72svh, 48rem);
+  bottom: max(4.25rem, 8svh);
+  width: max-content;
+  max-width: none;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
-.index-page .index-scene-note #captain-note-title {
+.index-page #captain-note-title {
   margin: 0;
   max-width: none;
+  font: 900 min(11vw, 9svh, 5.5rem)/1 system-ui, sans-serif;
+  letter-spacing: -.055em;
   text-align: center;
-  font-family: Georgia, serif;
-  font-style: italic;
-  color: #ffedba;
-  filter: drop-shadow(0 2px 2px #010306) drop-shadow(0 5px 9px #000e);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #f3f9ff;
+  text-shadow: 0 2px 3px #020912, 0 4px 16px #000;
+}
+
+.index-page #captain-note-title span {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  margin: .4em .18em 0;
+  color: #90edff;
+  font-size: .33em;
+  font-weight: 700;
+  letter-spacing: .55em;
+  line-height: 1.2;
+}
+
+.index-page #captain-note-title span::before,
+.index-page #captain-note-title span::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  box-shadow: 0 1px 3px #041120;
+}
+
+.index-page #captain-note-title span::after {
+  margin-left: -.55em;
+  transform: scaleX(-1);
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  .index-page #captain-note-title {
+    font-size: min(8.5vw, 4.75rem);
+  }
 }
 
 @media (max-height: 580px) and (orientation: landscape) {
-  .index-page .index-scene-note[data-scene="1"] { bottom: 3svh; }
+  .index-page .playing .index-scene-note[data-scene="1"] {
+    left: 4vw;
+    translate: none;
+    bottom: 5svh;
+  }
 }
 
 .index-page .voyage-stills a:nth-child(1) {

@@ -413,8 +413,7 @@
         const reveal = ease(clamp(1 + local / 0.48));
         const fade = ease(clamp(1 - local / 0.48));
         const opacity = reveal * fade;
-        const mask = opacity;
-        const maskEnd = note.dataset.scene === "1" ? mask * 1.15 : clamp(mask * 1.15);
+        const maskEnd = clamp(opacity * 1.15);
         const maskStart = clamp(maskEnd - 0.15);
         note.style.setProperty("--scene-opacity", String(opacity));
         note.style.setProperty(
