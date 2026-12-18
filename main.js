@@ -320,12 +320,13 @@
     video.addEventListener("ended", () => {
       clearTimeout(timeout);
       const reveal = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 400,
+        duration: 1150,
+        easing: "ease-in-out",
         fill: "forwards",
       });
       reveal.finished.then(dismiss, dismiss);
     });
-    video.src = assetURL(phone ? "video/gold-phone.mp4" : "video/gold.mp4");
+    video.src = assetURL(phone ? "video/gold-phone.mp4?v=pan64" : "video/gold.mp4?v=pan64");
     video.play().catch(dismiss);
   }
 
