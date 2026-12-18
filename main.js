@@ -279,60 +279,54 @@
 
   function startSplash() {
     const splash = document.querySelector(".splash-screen");
-    const ocean = splash.querySelector("video");
-    const pirate = splash.querySelector(".aurora-pirate");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const video = splash.querySelector("video");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) {
       splash.remove();
       return;
     }
 
-    // Skip the intro if playback is blocked or the connection stalls.
-    let timeout = setTimeout(dismiss, 1500);
-    let frame;
+    // Select one clip per visit. Keep its playback position on rotation.
+    const portrait = matchMedia("(orientation: portrait)");
+    const phone = portrait.matches;
+    function fitClip() {
+      splash.classList.toggle("rotated", portrait.matches !== phone);
+    }
+
+    let timeout = setTimeout(dismiss, 2000);
     function dismiss() {
       if (!splash.isConnected) return;
-      cancelAnimationFrame(frame);
-      ocean.pause();
       clearTimeout(timeout);
+      portrait.removeEventListener("change", fitClip);
+      reduced.removeEventListener("change", dismiss);
+      video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
-    // Tie the light sweep to playback, including pauses on slow connections.
-    function paint() {
-      const time = ocean.currentTime;
-      const fade = Math.max(0, Math.min(1, time / 0.46, (2.967 - time) / 0.62));
-      pirate.style.setProperty(
-        "--pirate-opacity",
-        fade * fade * (3 - 2 * fade),
-      );
-      const sweep = Math.max(0, Math.min(1, (time - 0.63) / 1.94));
-      pirate.style.setProperty("--sweep", (1 - sweep) * 100 + "%");
-      if (!ocean.paused) frame = requestAnimationFrame(paint);
-    }
-    ocean.addEventListener("playing", () => {
+
+    portrait.addEventListener("change", fitClip);
+    reduced.addEventListener("change", dismiss);
+    video.addEventListener("error", dismiss);
+    video.addEventListener("playing", () => {
       clearTimeout(timeout);
-      cancelAnimationFrame(frame);
-      paint();
+      timeout = setTimeout(dismiss, 5500);
     });
-    ocean.addEventListener("waiting", () => {
-      if (ocean.currentTime > 0) {
+    video.addEventListener("waiting", () => {
+      if (video.currentTime > 0) {
         clearTimeout(timeout);
-        timeout = setTimeout(dismiss, 500);
+        timeout = setTimeout(dismiss, 750);
       }
     });
-    ocean.addEventListener("error", dismiss);
-    ocean.addEventListener("ended", () => {
-      cancelAnimationFrame(frame);
-      pirate.style.setProperty("--pirate-opacity", 0);
+    video.addEventListener("ended", () => {
       clearTimeout(timeout);
       const reveal = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 875,
+        duration: 400,
         fill: "forwards",
       });
       reveal.finished.then(dismiss, dismiss);
     });
-    ocean.src = assetURL("img/aurora.mp4?v=blue");
-    ocean.play().catch(dismiss);
+    video.src = assetURL(phone ? "video/gold-phone.mp4" : "video/gold.mp4");
+    video.play().catch(dismiss);
   }
 
   function initGalleryPreview() {
