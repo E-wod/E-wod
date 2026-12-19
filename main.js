@@ -122,7 +122,7 @@
           if (isIntersecting && video.preload === "none") video.preload = "metadata";
           if (!isIntersecting && !video.paused) video.pause();
         }
-      }, {rootMargin: "120px"});
+      }, {rootMargin: "0px", threshold: 0.01});
       videos.forEach((video) => observer.observe(video));
     }
     document.addEventListener("visibilitychange", () => {
