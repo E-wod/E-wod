@@ -23,7 +23,7 @@ body.index-page {
 .voyage-view {
   display: none;
 }
-.voyage-stills a {
+.voyage-stills > * {
   display: flex;
   justify-content: center;
   align-items: end;
@@ -41,7 +41,7 @@ body.index-page {
   text-shadow: 0 2px 6px #000;
   background: linear-gradient(transparent 60%, #02080dc9), var(--still) center / cover;
 }
-.voyage-stills a:nth-child(1) {
+.voyage-stills > :nth-child(1) {
   --still: url("../img/black-tide.jpg");
 }
 .voyage-stills a:nth-child(2) {
@@ -436,3 +436,17 @@ html:has(.index-page #voyage.playing),
     margin-top: .45rem;
   }
 }
+
+/* Keep the compact shared navigation above the cinematic focal points. */
+.index-page:has(#voyage.playing) .header .navBannerFrame { max-width: min(100%, 37rem); }
+.index-page:has(#voyage.playing) .header .portfolio-logo { width: min(100%, 250px, 43svh); }
+.index-page .scene-contact {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem;
+  background: #123643de; border: 1px solid #95deec99; border-radius: 9px;
+  color: #f3fbff; font-weight: 650;
+}
+@media (max-width: 600px) {
+  .index-page:has(#voyage.playing) .header { grid-template-columns: minmax(90px,2fr) minmax(0,3fr); }
+  .index-page:has(#voyage.playing) .header .portfolio-logo { width: min(100%,180px,37svh); }
+}
+.index-page .index-scene-note.is-visible .scene-contact { pointer-events: auto; margin-top: .7rem; }
