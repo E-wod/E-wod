@@ -45,12 +45,12 @@ body.index-page {
   --still: url("../img/black-tide.jpg");
 }
 .voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp?v=surf61");
+  --still: url("../img/captain.webp?v=helm71");
   background-position: 50% 17%;
 }
 @media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
   .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp?v=surf61");
+    --still: url("../img/captain-wide.webp?v=helm71");
     background-position: 50% 36%;
   }
 }

@@ -1159,12 +1159,12 @@ uniform sampler2D joints,lids,deck;
 // move together below the bite line while the upper teeth stay fixed.
 vec2 jawPosition(vec2 p){
  float x=(p.x-825.)/43.;
- float bite=309.8-2.2*x*x;
+ float bite=313.2-2.2*x*x;
  float weight=(1.-smoothstep(.48,1.24,abs(x)))*smoothstep(bite-1.3,bite+4.,p.y)
              *(1.-smoothstep(329.,380.,p.y));
  float phase=T*.78539816;
  float strain=.5-.5*cos(3.*phase+.38*sin(phase));
- float opening=2.75*strain*strain+.4*sin(5.*phase);
+ float opening=2.15*strain*strain+.32*sin(5.*phase);
  return p-vec2(0.,opening*weight);
 }
 uniform vec3 pose;
@@ -1181,7 +1181,7 @@ vec4 sampleActor(vec2 p){
 }
 vec3 blink(vec3 face,vec2 p){
  bool left=p.x<823.;
- vec2 e=p-(left?vec2(779.,211.):vec2(871.,210.5));
+ vec2 e=p-(left?vec2(778.,212.):vec2(870.,211.));
  float x=e.x/24.;
  float weight=1.-smoothstep(.76,1.1,length(vec2(x,e.y/13.)));
  if(weight<=0.||pose.z<=0.)return face;
@@ -1703,7 +1703,7 @@ void main(){
       ctx.fill();
       ctx.fillStyle = "lime";
       ctx.fill(new Path2D(
-        "M500 0H1080V219L960 245L956 329L916 402L851 503L797 536L703 459L676 363L648 390L589 345L467 346L390 371L400 224L551 209Z"
+        "M500 0H1080V224L939 239L953 344L907 375L858 410L790 410L736 374L675 375L620 363L532 384L483 374L401 393L302 418L301 197L527 191Z"
       ));
       return canvas;
     }
@@ -2030,7 +2030,7 @@ void main(){
     async function loadTexture(name) {
       const image = new Image();
       const ext = name === "mattes" ? ".png?v=stern60" : ".webp";
-      const revision = name === "headland" ? "?v=moon70" : name === "watch" ? "?v=reef59" : "";
+      const revision = name === "helmsman" ? "?v=helm71" : name === "headland" ? "?v=moon70" : name === "watch" ? "?v=reef59" : "";
       image.src = assetURL("img/voyage/" + name + ext + revision);
       await image.decode();
       return image;
