@@ -337,7 +337,7 @@
       reveal.finished.then(dismiss, dismiss);
       timeout = setTimeout(dismiss, delay + 2 * duration + 250);
     }, { once: true });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=cove67" : "video/gold.mp4?v=cove67");
+    video.src = assetURL(phone ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
     video.play().catch(dismiss);
   }
 
@@ -890,24 +890,21 @@ vec3 gradeSky(vec3 bank){
  return mix(vec3(l),bank,.54)*tint;
 }
 // World coordinates are shared by the rocks, reflected rays and spray.
-const vec2 coveSize=vec2(.9,.85);
-const vec2 coveCorner=vec2(.05,.013);
-const vec2 cave=vec2(.404,.755);
+vec2 coveSize(){return vec2(1.02,.99*min(1.,R.w));}
+const vec2 coveAnchor=vec2(-.01,.685);
+const vec2 coveShore=vec2(0.,.916);
+const vec2 cave=vec2(.54,.839);
 const vec2 lens=vec2(.501,.162);
 const vec2 nearLamp=vec2(.526,.212);
-vec2 covePoint(vec2 u){return coveCorner+coveSize*u;}
-// The same tower overlooks the descending eastern ridge.
-vec2 ridgeLamp(){return covePoint(vec2(.708,.175));}
-vec2 lampUV(vec2 p,bool distant){
- return lens+(p-(distant?ridgeLamp():nearLamp))/(distant?vec2(-.196,.174):vec2(.904,.804));
-}
+vec2 covePoint(vec2 u){return coveAnchor+coveSize()*(u-coveShore);}
+vec2 lampUV(vec2 p){return lens+(p-nearLamp)/vec2(.904,.804);}
 float shelf(vec2 uv){
  // Taper both sides of the rock foundation below the palms.
  float edge=abs(uv.x-.5)-.483-.12*(uv.y-.82)+.002*sin(uv.y*95.)+.001*sin(uv.y*217.);
  return 1.-smoothstep(-.004,.004,edge);
 }
 float sweep(){return .62+T*.78539816;}
-vec2 coveUV(vec2 p){return (p-coveCorner)/coveSize;}
+vec2 coveUV(vec2 p){return coveShore+(p-coveAnchor)/coveSize();}
 
 float cavePulse(){
  return .88+.11*sin(7.93*T)+.07*sin(16.4*T+sin(T*3.7))+.04*sin(31.*T);
@@ -953,7 +950,7 @@ vec3 stormSky(float horizon){
  if(flash>.001){
   float storm=T+(shot==5?0.:float(shot)*1.17);
   float event=floor(storm/7.89);
-  float center=shot==3?.22:shot==2?.20:shot==5?.34:.78;
+  float center=shot==3?.22:shot==2?.69:shot==5?.34:.78;
   center+=.052*sin(4.1*event+float(shot));
   float size=min(.91*height*screen.y,2.42*min(center,1.-center)*screen.x);
   vec2 q=(view-vec2(center,height*.11))*screen/size;
@@ -1014,8 +1011,6 @@ uniform sampler2D watch;
 float cutout(vec2 uv,float a){
  return smoothstep(.18,.93,a)*step(0.,uv.y)*step(uv.y,1.)*step(0.,uv.x)*step(uv.x,1.);
 }
-// The skull overlooks the opposite shore. Mirror the building and
-// advance the beam by half a turn when viewed from that direction.
 // Keep large fracture planes. Rain fills the shallow pits, darkening
 // diffuse stone while exposed ledges pick up the broad sky reflection.
 vec3 wetGranite(vec3 base,vec3 smoothRock,vec2 uv){
@@ -1030,17 +1025,15 @@ vec3 wetGranite(vec3 base,vec3 smoothRock,vec2 uv){
  stone*=1.-.24*smoothstep(.61,.72,uv.y+.042*(channel-.5));
  return stone*(1.+flash*.71)+sheen*(1.+flash*.34);
 }
-vec3 lighthouse(vec3 sky,vec2 p,bool distant){
- vec2 uv=lampUV(p,distant);
+vec3 lighthouse(vec3 sky,vec2 p){
+ vec2 uv=lampUV(p);
  vec4 stone=texture(watch,clamp(uv,0.,1.));
- float mask=cutout(uv,stone.a)*(distant?1.-smoothstep(.14,.17,abs(uv.x-.5)):shelf(uv));
- vec3 broad=textureLod(watch,clamp(uv,0.,1.),distant?3.5:2.5).rgb;
+ float mask=cutout(uv,stone.a)*shelf(uv);
+ vec3 broad=textureLod(watch,clamp(uv,0.,1.),2.5).rgb;
  float warm=smoothstep(.08,.25,stone.r-stone.b);
  vec3 rock=mix(wetGranite(stone.rgb,broad,uv),stone.rgb,warm);
- vec2 l=(p-(distant?ridgeLamp():nearLamp))*vec2(1.777,1.);
- float scale=distant?.22:1.;
- l/=scale;
- float phase=sweep()+(distant?3.14159265:0.);
+ vec2 l=(p-nearLamp)*vec2(1.777,1.);
+ float phase=sweep();
  float front=sin(phase),side=cos(phase);
  float d=l.x*sign(side);
  float reach=1.76*abs(side)+.012;
@@ -1053,7 +1046,7 @@ vec3 lighthouse(vec3 sky,vec2 p,bool distant){
  float glare=pow(max(front,0.),26.);
  float glass=spot(l,vec2(.056,.037));
  rock+=vec3(1.,.52,.13)*glass*(.38+.44*front);
- vec3 c=mix(sky,mix(rock,vec3(.22,.32,.37),distant?.22:.05),mask);
+ vec3 c=mix(sky,mix(rock,vec3(.22,.32,.37),.05),mask);
  vec3 gold=vec3(1.,.714,.387);
  c+=gold*beam*(.74+.47*front)*(1.-mask*step(front,0.));
  c+=gold*spot(l,vec2(.103,.073))*(.31+.93*glare);
@@ -1081,7 +1074,14 @@ vec3 caveLight(vec2 u){
 void main(){
  vec2 p=st;
  vec2 u=shot==2?coveUV(p):p;
- vec4 image=texture(plate,clamp(u,0.,1.));
+ // Only the windblown crowns move. Leave the masonry and granite rigid.
+ vec2 sampleUV=u;
+ if(shot==2){
+   float palms=spot(u-vec2(.432,.126),vec2(.068,.054))+
+               spot(u-vec2(.68,.345),vec2(.056,.075));
+   sampleUV.x+=.0028*palms*sin(T*3.14+u.x*67.+u.y*9.);
+ }
+ vec4 image=texture(plate,clamp(sampleUV,0.,1.));
  vec3 c=image.rgb;
  float alpha=1.;
  if(layer==1){
@@ -1094,27 +1094,51 @@ void main(){
   vec3 sky=stormSky(horizon);
   if(shot==2||shot==3)sky*=vec3(.64,.74,.81);
   if(shot==2){
-   float alphaRock=cutout(u,image.a);
-   float mist=.11*smoothstep(.64,.985,u.x)+.043*smoothstep(.68,.79,u.y);
-   vec3 broad=textureLod(plate,clamp(u,0.,1.),2.12).rgb;
-   // Preserve the palms and ruins above the tide line. Reflections
-   // collect on the bare granite ledges at the water's edge.
-   float face=spot(u-vec2(.38,.454),vec2(.206,.298));
-   broad=mix(broad,c,.61*face);
-   float granite=smoothstep(.413,.618,u.y);
-   vec3 rock=mix(c*vec3(.52,.65,.73)*(1.+flash*.72),
-                 wetGranite(c,broad,u)*(.72+.33*face),granite);
-   float torch=smoothstep(.06,.23,c.r-c.b);
-   rock=mix(rock,c*(.94+.14*sin(T*5.+u.x*60.)),torch);
-   // Firelight catches the wet lip of the cavern.
+   float alphaRock=cutout(sampleUV,image.a);
+   // Moonlight filtered by the moving cloud bank, behind the matte.
+   float portrait=1.-smoothstep(.52,.95,R.z);
+   vec2 moonPos=vec2(mix(.914,.731,portrait),mix(.242,.112,portrait));
+   vec2 lunar=(u-moonPos)*vec2(1.83/min(1.,R.w),1.);
+   float d=length(lunar);
+   float clouds=smoothstep(.07,.36,sky.g);
+   float haze=exp(-sq(d/.126));
+   float disc=1.-smoothstep(.033,.036,d);
+   float maria=textureLod(weather,lunar*4.8,2.).g;
+   sky+=vec3(.8,.89,.97)*(.32*haze+.22*exp(-sq(d/.051)))*(.68+.32*clouds);
+   sky=mix(sky,vec3(.92,.958,1.)*(.77+.28*maria),disc*(.72+.25*clouds));
+   // Slick stone reflects the sky on its upward-facing planes.
+   float ledge=smoothstep(.18,.63,c.g);
+   float rain=textureLod(weather,u*vec2(5.8,1.4)-vec2(0.,T*.21),1.).r;
+   vec3 rock=c*vec3(.82,.92,1.)*(.96+.82*flash);
+   rock+=vec3(.17,.24,.29)*ledge*ledge*rain;
+   float gust=textureLod(weather,u*vec2(1.48,2.4)+vec2(.047*T,0.),1.).g;
+   float whorl=textureLod(weather,u*vec2(3.4,5.1)+vec2(.071*T,.033*T),1.).r;
+   float fog=smoothstep(.29,.79,.67*gust+.33*whorl);
+   float bank=spot(u-vec2(.853,.69),vec2(.175,.185))
+             +spot(u-vec2(.205,.554),vec2(.104,.115));
+   float distanceFog=smoothstep(.654,1.,u.x);
+   rock=mix(rock,vec3(.32,.434,.5)*(.86+flash),
+       min(.87,.54*distanceFog+bank*(.08+.39*fog)));
+   // Reverse view from sea: fire on the threshold, chest and hoard farther in.
+   float pulse=cavePulse();
    vec2 throat=(u-cave)*vec2(3.55,1.46);
-   float bounce=spot(throat+vec2(0.,.084),vec2(.272,.171));
-   rock+=vec3(.84,.23,.045)*bounce*cavePulse()*broad.g;
-   rock+=caveLight(u);
-   vec3 ridge=lighthouse(sky,p,true);
-   c=mix(ridge,mix(rock,vec3(.23,.33,.38),mist),alphaRock);
+   float bounce=spot(throat+vec2(0.,.054),vec2(.256,.157));
+   vec3 amber=vec3(1.,.408,.081);
+   rock+=amber*bounce*pulse*(c.g+.048);
+   float vault=spot(u-vec2(.573,.83),vec2(.036,.034));
+   float gold=smoothstep(.015,.14,c.r-c.b);
+   float glint=textureLod(weather,u*vec2(46.,26.)+vec2(.29,.37)*T,0.).r;
+   rock+=vault*(c*(1.22+1.02*pulse)+amber*gold*(.16+.69*glint)*pulse);
+   float lamps=spot(u-vec2(.411,.776),vec2(.015,.024))
+              +spot(u-vec2(.624,.78),vec2(.016,.026));
+   rock+=amber*lamps*(.17+.039*sin(T*8.5+u.x*42.)+.024*sin(T*14.3));
+   rock+=caveLight(cave+1.7*(u-cave));
+   float smoke=spot(throat+vec2(.018+.04*(gust-.5),.123),vec2(.058,.107));
+   float wisp=textureLod(weather,throat*vec2(5.,2.)+vec2(.035,.32)*T,1.).g;
+   rock+=vec3(.22,.16,.118)*smoke*wisp*wisp;
+   c=mix(sky,rock,alphaRock);
   }else if(shot==3){
-   c=lighthouse(sky,p,false);
+   c=lighthouse(sky,p);
   }else c=sky;
  }
  c*=1.+.11*(1.-smoothstep(.0,.52,c.g));
@@ -1313,7 +1337,8 @@ void main(){
   // image as distance and surface roughness spread the highlights.
   float depth=max(0.,z);
   vec2 mirror=vec2(proj.x,coast()-depth)+vec2(nn.x,-nn.y)*(.046+.46*depth);
-  vec2 uvRock=shot==2?coveUV(mirror):lampUV(mirror,false);
+  vec2 uvRock=shot==2?coveUV(mirror):lampUV(mirror);
+
   vec4 cliff=textureLod(plate,clamp(uvRock,0.,1.),2.4+depth*4.);
   float occ=cliff.a*step(0.,uvRock.y)*step(0.,uvRock.x)*step(uvRock.x,1.);
   if(shot==3)occ*=shelf(uvRock);
@@ -1366,7 +1391,7 @@ void main(){
  float edge=smoothstep(-.022,.014,z+(n1.g-.5)*.014);
  if(shot==2||shot==3){
   // Open water reaches the horizon beyond the sea stacks.
-  float offshore=shot==2?smoothstep(.431,.457,abs(proj.x-.50)):smoothstep(.225,.323,abs(proj.x-.578));
+  float offshore=shot==2?smoothstep(.865,.96,proj.x):smoothstep(.225,.323,abs(proj.x-.578));
   edge=mix(edge,smoothstep(-.034,-.023,z),offshore);
  }
  color=vec4(shot==1?c*vec3(.77,.83,.86):c,edge);
@@ -1403,7 +1428,7 @@ void main(){
  spark=0.;mist=0.;
  if(kind==2){
    float life=fract(m+T*(.51+.74*q));
-   vec2 ember=cave+vec2(.024*(n-.5)-.008*life*life+.001*sin(T*8.+n*314.),-.094*life*h);
+   vec2 ember=cave+vec2(.014*(n-.5)-.006*life*life+.001*sin(T*8.+n*314.),-.066*life*h);
    gl_Position=screenPos(covePoint(ember));
    power=(1.-life)*.89;gl_PointSize=1.+q*2.;spark=1.;
  }else{
@@ -1439,16 +1464,25 @@ void main(){
     // Release a short fan when an advancing crest meets a boulder.
     // Group by impact site but vary the direction on each new strike.
     float rock=bank==0.?.108:bank==1.?.284:bank==2.?.534:bank==3.?.713:.896;
-    float center=shot==2?covePoint(vec2(rock,.8)).x:.166+bank*.174;
+    if(shot==2)rock=bank==0.?.086:bank==1.?.266:bank==2.?.439:bank==3.?.687:.843;
+    float center=shot==2?covePoint(vec2(rock,.85)).x:.166+bank*.174;
+    float flank=sin(4.712389*birth+bank*3.76);
     float x=center+.052*(n-.5);
+    if(shot==2)x+=.021*flank+.019*(q-.5);
     vec2 sea=surfaceAt(x,birth);
     float surge=coast()-sea.x-.155*sea.y;
     float impact=smoothstep(.0005,.014,surge)*(1.-smoothstep(-.002,.012,sea.y));
     strength=.055+.945*impact;
-    scale=(shot==2?.88:1.)*(.88+.18*hash(bank+1.8));
+    if(shot==2){
+      // Local shelves deflect each crest in a different direction.
+      float shelf=sin(3.92699*birth+bank*2.73+.83*flank);
+      strength*=.2+.8*smoothstep(-.68,.83,shelf);
+    }
+    scale=(shot==2?.96:1.)*(.88+.18*hash(bank+1.8));
     origin=vec2(x,sea.x+.004);
     float gust=sin(2.7*birth+bank*3.4);
     side=2.*h-1.+.32*gust;
+    if(shot==2)side+=.37*flank-.12;
   }
   if(shore){
     float seed=hash(i*.346+72.);
@@ -1471,6 +1505,10 @@ void main(){
     float size=mix((.003+.006*seed)*(1.-.7*spreadTime),.018+.032*spreadTime,mist);
     size+=.012*sheet;
     power=density*mix(.97,.115,mist)*(1.-.48*spreadTime);
+    if(shot==2){
+      power*=mix(.59,.76,mist);
+      size*=mix(.77,1.25,mist);
+    }
     gl_PointSize=clamp(size*scale*screen.y/R.w,1.,52.);
     gl_Position=power<.00015?vec4(2.,2.,0.,1.):screenPos(p);
     return;
@@ -1509,21 +1547,21 @@ void main(){
  float t=T*speed+hash(id*.967+61.);
  float wind=.245+.054*sin(T*1.22)+.021*sin(T*3.24);
  vec2 head=vec2(fract(hash(id*.421+9.)-.25*t*screen.y/screen.x),fract(t));
- float exposure=mix(.006,.023,depth*depth);
+ float exposure=mix(.006,.023,depth*depth)*(shot==2?1.34:1.);
  vec2 v=vec2(vertex==0||vertex==3||vertex==5?-1.:1.,
              vertex==2||vertex==4||vertex==5?1.:0.);
  trail=v;
  vec2 xy=head*screen+vec2(v.x*(.55+.52*depth),0.)+vec2(wind,-1.)*v.y*exposure*screen.y;
  vec2 p=uv(head);
- vec2 delta=(p-(shot==2?ridgeLamp():nearLamp))*vec2(1.777,1.);
- float phase=sweep()+(shot==2?3.14159265:0.);
+ vec2 delta=(p-nearLamp)*vec2(1.777,1.);
+ float phase=sweep();
  float along=delta.x*sign(cos(phase));
- float scale=shot==2?.22:1.;
- float progress=along/(scale*(1.76*abs(cos(phase))+.012));
- float axis=delta.y/scale-.143*sin(phase)*progress;
- float beam=shot==0?0.:smoothstep(0.,.04,progress)*(1.-smoothstep(.26,1.,progress))
+ float progress=along/(1.76*abs(cos(phase))+.012);
+ float axis=delta.y-.143*sin(phase)*progress;
+ float beam=shot==0||shot==2?0.:smoothstep(0.,.04,progress)*(1.-smoothstep(.26,1.,progress))
              *(1.-smoothstep(.025,.14,abs(axis)));
  float intensity=(.105+.14*depth+.24*flash+.34*beam)*(.46+.54*hash(id+79.));
+ if(shot==2)intensity*=1.27;
  tint=vec4(mix(vec3(.69,.83,.91),vec3(1.,.82,.55),beam),intensity);
  gl_Position=vec4((xy/screen-.5)*vec2(2.,-2.),0.,1.);
 }`;
@@ -1552,11 +1590,19 @@ void main(){
 
     const aspect = 1672 / 941;
     function composition(i, ratio) {
-      if (i === 2 || i === 3) {
-        // Hold the face and the lantern clear of the header in portrait.
-        const minWidth = i === 2 ? .658 : .68;
+      if (i === 2) {
+        const width = Math.min(1, Math.max(.54, ratio / aspect));
+        const height = width * aspect / ratio;
+        const center = .524 - .024 * Math.max(0, (width - .72) / .28);
+        // Leave room for the ruins and moon, even on wide displays.
+        const tideLine = .802 - .098 * Math.min(1, Math.max(0, height - 1));
+        return [center, .685 - (tideLine - .5) * height, width, height];
+      }
+      if (i === 3) {
+        // Hold the lantern clear of the header in portrait.
+        const minWidth = .68;
         const height = Math.max(1, minWidth * aspect / ratio);
-        const center = i === 2 ? .477 : .526;
+        const center = .526;
         return [center, .484, height * ratio / aspect, height];
       }
       const width = Math.max(
@@ -1965,7 +2011,7 @@ void main(){
             gl.drawArrays(gl.POINTS, 0, 130);
           }
           use(rain);
-          const drops = Math.min(4400, Math.round(w * h / 470));
+          const drops = Math.min(4400, Math.round(w * h / (i === 2 ? 320 : 470)));
           gl.drawArrays(gl.TRIANGLES, 0, drops * 6);
         }
       };
@@ -1984,7 +2030,7 @@ void main(){
     async function loadTexture(name) {
       const image = new Image();
       const ext = name === "mattes" ? ".png?v=stern60" : ".webp";
-      const revision = name === "headland" ? "?v=surf61" : name === "watch" ? "?v=reef59" : "";
+      const revision = name === "headland" ? "?v=moon70" : name === "watch" ? "?v=reef59" : "";
       image.src = assetURL("img/voyage/" + name + ext + revision);
       await image.decode();
       return image;
