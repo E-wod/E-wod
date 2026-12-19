@@ -1,0 +1,7 @@
+# Publish this static site from the repository root in deploy previews.
+[build]
+  publish = "."
+  command = ""
+
+[build.environment]
+  NODE_VERSION = "20"
