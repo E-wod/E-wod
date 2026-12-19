@@ -1,7 +1,10 @@
 /home /index.html 200
-/animation /animation-video.html 200
-/photography /photo.html 200
-/3dmodeling /3-d-modeling.html 200
+/animation /animation.html 200
+/photography /photography.html 200
+/3dmodeling /3dmodeling.html 200
+/animation-video.html /animation 301
+/photo.html /photography 301
+/3-d-modeling.html /3dmodeling 301
 /Home /home 301
 /About /about 301
 /Services /services 301
