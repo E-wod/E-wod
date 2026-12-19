@@ -309,7 +309,7 @@
     video.addEventListener("error", dismiss);
     video.addEventListener("playing", () => {
       clearTimeout(timeout);
-      timeout = setTimeout(dismiss, 5500);
+      timeout = setTimeout(dismiss, 6500);
     });
     video.addEventListener("waiting", () => {
       if (video.currentTime > 0) {
@@ -320,12 +320,13 @@
     video.addEventListener("ended", () => {
       clearTimeout(timeout);
       const reveal = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 400,
+        duration: 700,
+        easing: "cubic-bezier(0.333333, 0, 0.666667, 1)",
         fill: "forwards",
       });
       reveal.finished.then(dismiss, dismiss);
     });
-    video.src = assetURL(phone ? "video/gold-phone.mp4" : "video/gold.mp4");
+    video.src = assetURL(phone ? "video/gold-phone.mp4?v=treasure66" : "video/gold.mp4?v=treasure66");
     video.play().catch(dismiss);
   }
 
@@ -451,6 +452,11 @@
     let target = 0;
     let position = 0;
     let previous = 0;
+    const intro = document.querySelector(".splash-screen video");
+    if (intro) {
+      intro.addEventListener("ended", schedule, { once: true });
+      document.addEventListener("splashcomplete", schedule, { once: true });
+    }
     let pending = false;
     let failed = false;
     let restarting = false;
@@ -605,6 +611,9 @@
         cue.classList.toggle("restart", end);
         cue.setAttribute("aria-label", end ? "Back to top" : "Next scene");
       }
+      // Prime the ship behind the opaque intro, then animate it from
+      // the first frame of the homepage fade, including on slower GPUs.
+      if (live && intro?.isConnected && !intro.ended) return;
       if (live || transition) schedule();
     }
 
