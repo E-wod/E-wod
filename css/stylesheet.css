@@ -2109,3 +2109,29 @@ body.contact-page { display: flex; flex-direction: column; min-height: 100dvh; b
 .project-dialog button { cursor: pointer; display: block; margin: 0 0 .7rem auto; min-height: 44px; border: 1px solid var(--site-line); border-radius: 8px; background: #1d4150; color: white; padding-inline: 1rem; font: inherit; }
 .project-dialog h2 { font: 600 1rem/1.4 system-ui, sans-serif; color: var(--site-ink); margin: .5rem 0 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .header *, .gallery-page *, .about-page * { animation: none !important; transition: none !important; } }
+
+
+/* Navigation, CTA, and compact About refresh */
+.header .navBannerFrame .nav-menu {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.55rem}
+.header .navBannerFrame .nav-menu > li {flex:0 1 auto}
+.header .navBannerFrame .navBar a,.header .portfolio-menu summary,
+.home-actions a,.category-links a,.portfolio-next a,.artist-intro a,.resume-link,
+.contact-links a {border:1px solid #477b8a;border-radius:10px;background:linear-gradient(160deg,#163541,#091c27);color:#e8faff;box-shadow:inset 0 1px #ffffff16;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:.65rem 1.05rem;font-weight:650;text-decoration:none}
+.header .navBannerFrame .navBar a:hover,.header .portfolio-menu summary:hover,
+.home-actions a:hover,.category-links a:hover,.portfolio-next a:hover,.artist-intro a:hover,.resume-link:hover,
+.contact-links a:hover {background:#225164;border-color:#91e4f4;color:#fff}
+.header .portfolio-menu summary {cursor:pointer;list-style:none}
+.header .portfolio-menu summary::-webkit-details-marker {display:none}
+.header .portfolio-menu summary::after {content:"⌄";margin-left:.5rem;font-size:1rem}
+.header .portfolio-submenu {min-width:13rem}
+.header .portfolio-submenu a {width:100%}
+.about-page .bkg {max-width:72rem}
+.about-page .testimonial-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.4rem 0 2rem}
+.about-page .testimonial-grid .obJects {margin:0;min-width:0}
+.about-page .testimonial-grid .picFrame {width:100%;height:100%;margin:0;padding:.55rem;border:1px solid var(--site-line);border-radius:12px;background:#071923df}
+.about-page .testimonial-grid .picFrame figcaption {display:none}
+.about-page .testimonial-grid img {display:block;width:100%;height:auto;max-height:210px;object-fit:contain}
+.about-page .bkg > .obJects .picFrame {width:100%;max-width:68rem}
+.about-page .bkg > .obJects iframe {width:100%;height:min(85vh,950px);min-height:550px;border:1px solid var(--site-line);border-radius:10px;background:#fff}
+@media(max-width:700px){.about-page .testimonial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header .navBannerFrame .nav-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.header .navBannerFrame .nav-menu>li{min-width:0}.header .navBannerFrame .navBar a,.header .portfolio-menu summary{width:100%;padding:.5rem .25rem;font-size:.8rem}}
+@media(max-width:420px){.about-page .testimonial-grid{grid-template-columns:1fr 1fr}.about-page .bkg > .obJects iframe{min-height:420px}}
