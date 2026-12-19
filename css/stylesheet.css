@@ -2149,3 +2149,15 @@ body h1{font-size:clamp(2.7rem,5vw,5.6rem)}body h2{font-size:clamp(1.8rem,3vw,3.
 .service-categories{scroll-margin-top:170px}.service-categories a{min-height:105px;padding:1.2rem;border-radius:24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.35rem}.service-categories a strong{font-family:"adobe-caslon-pro",Baskerville,Georgia,serif;font-size:clamp(1.35rem,2vw,1.9rem)}
 @media(max-width:700px){.header .navBannerFrame .nav-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.header .navBannerFrame .navBar a{width:100%;padding:.5rem .25rem;font-size:.8rem}.service-categories a{min-height:90px;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){.header .navBannerFrame .navBar a,.service-categories a{transition:none!important}}
+
+
+/* Editorial typography and restrained navigation */
+:root { --text: #d1e1e4; --accent: #52c7cb; --accent-bright: #a6e3d7; }
+body { color: var(--text); }
+body h1, body h2, body h3, body h4, body h5, body h6 { font-family: "adobe-caslon-pro", Baskerville, Georgia, serif; letter-spacing: -.035em; text-shadow: 0 2px 20px rgba(0,0,0,.5); }
+body h1 { color: #e7d2ab; }
+body h2 { color: #e2c79d; }
+body h3, body h4, body h5, body h6 { color: #a9d5d0; }
+.home-byline, .index-scene-eyebrow, .index-outreach-eyebrow { color: #a6d8d2; letter-spacing: .15em; text-transform: uppercase; }
+.header .navBar a[aria-current="page"] { color: #f0d7a7; border-color: rgba(228,190,129,.65); }
+.beNook, .navBannerFrame { animation: none; }
