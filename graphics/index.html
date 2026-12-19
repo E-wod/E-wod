@@ -42,7 +42,7 @@
     </div>
 
     <section class="bkg" aria-label="Graphic and digital art portfolio">
-      <nav class="category-links" aria-label="Portfolio categories"><a href="#branding-print">Automotive concepts</a><a href="#automotive-concepts">Branding &amp; print</a><a href="#illustration-concept-art">Illustration &amp; concept art</a></nav>
+      <nav class="category-links" aria-label="Portfolio categories"><button type="button" data-scroll-target="branding-print">Automotive concepts</button><button type="button" data-scroll-target="automotive-concepts">Branding &amp; print</button><button type="button" data-scroll-target="illustration-concept-art">Illustration &amp; concept art</button></nav>
 <section class="project-group" aria-labelledby="branding-print"><h2 id="branding-print">Automotive concepts</h2><div class="project-grid">
 <div class="obJects"><figure class="picFrame"><a class="project-image" href="../img/carConcept2.jpg" aria-label="View Car Concept at full size"><img fetchpriority="high" src="../img/carConcept2.jpg" srcset="../img/car-480.webp 480w, ../img/car-800.webp 800w, ../img/car-1280.webp 1280w, ../img/carConcept2.jpg 3840w" sizes="(max-width: 768px) 88vw, 50vw" width="3840" height="2160" alt="Concept Car" loading="eager" decoding="async" fetchpriority="high"></a><figcaption><h3>Car Concept</h3><p class="project-tools">Photoshop&nbsp;Beta&nbsp;AI&nbsp;assist</p></figcaption></figure></div>
 <div class="obJects"><figure class="picFrame"><a class="project-image" href="../img/carConcept5.jpg" aria-label="View Car Concept at full size"><img src="../img/carConcept5.jpg" alt="Concept Car" loading="lazy" decoding="async"></a><figcaption><h3>Car Concept</h3><p class="project-tools">Photoshop&nbsp;Beta&nbsp;AI&nbsp;assist</p></figcaption></figure></div>
@@ -118,5 +118,5 @@
     </section>
     <div class="portfolio-next"><a href="/services/">Explore services</a><a href="/contact/">Discuss a project</a></div>
   </main>
-</body>
+<script>document.querySelectorAll('[data-scroll-target]').forEach(function(button){button.addEventListener('click',function(){var target=document.getElementById(button.dataset.scrollTarget);if(target)target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});});</script></body>
 </html>
