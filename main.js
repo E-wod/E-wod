@@ -4,18 +4,6 @@
   const scriptURL = document.currentScript.src;
   const assetURL = (path) => new URL(path, scriptURL).href;
 
-  // Clean up old bookmarks without reloading the page or restarting the intro.
-  const canonical = document.querySelector('link[rel="canonical"]');
-  const { pathname, protocol, search, hash } = location;
-  if (canonical && /^https?:$/.test(protocol) && /^\/[^/]+$/.test(pathname)) {
-    const path = /^\/home(?:\.html)?$/i.test(pathname)
-      ? "/home"
-      : new URL(canonical.href).pathname;
-    if (path !== pathname) {
-      history.replaceState(history.state, "", path + search + hash);
-    }
-  }
-
   if (document.querySelector(".splash-screen")) startSplash();
   if (document.querySelector(".hold-photo-preview")) initGalleryPreview();
   if (document.getElementById("voyage"))
@@ -71,19 +59,6 @@
 
   // The navigation stays usable with mouse, keyboard and touch.
   function setupPortfolio() {
-    const menu = document.querySelector(".portfolio-menu");
-    if (menu) {
-      document.addEventListener("click", (event) => {
-        if (!menu.contains(event.target)) menu.open = false;
-      });
-      menu.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && menu.open) {
-          menu.open = false;
-          menu.querySelector("summary").focus();
-          event.preventDefault();
-        }
-      });
-    }
     const gallery = document.querySelector(".gallery-page");
     if (!gallery) return;
     const dialog = document.createElement("dialog");
