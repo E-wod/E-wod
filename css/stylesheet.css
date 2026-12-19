@@ -1913,3 +1913,7 @@ html.alien-planet body {
     bottom: 5svh;
   }
 }
+
+/* Keep the existing testimonial presentation; make the résumé visible immediately. */
+.embedded-resume {display:block;width:100%;height:80vh;min-height:580px;border:0;background:#fff}
+@media(max-width:600px){.embedded-resume{height:75vh;min-height:440px}}
