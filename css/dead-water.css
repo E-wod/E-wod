@@ -55,7 +55,7 @@ body.index-page {
   }
 }
 .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=surf61");
+  --still: url("../img/island.webp?v=moon70");
 }
 .voyage-stills a:nth-child(4) {
   --still: url("../img/beacon.webp");
