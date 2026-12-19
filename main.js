@@ -328,18 +328,12 @@
       return;
     }
 
-    // Select one clip per visit. Keep its playback position on rotation.
-    const portrait = matchMedia("(orientation: portrait)");
-    const phone = portrait.matches;
-    function fitClip() {
-      splash.classList.toggle("rotated", portrait.matches !== phone);
-    }
-
+    // Preserve playback through rotation; CSS always fits the current viewport.
+    const phone = matchMedia("(orientation: portrait)").matches;
     let timeout = setTimeout(dismiss, 2000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      portrait.removeEventListener("change", fitClip);
       reduced.removeEventListener("change", dismiss);
       video.pause();
       splash.remove();

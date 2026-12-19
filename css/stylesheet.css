@@ -308,24 +308,10 @@ body.index-page .header {
 }
 
 .beNook::before,
-.navBannerFrame::before {
-  content: none;
-}
+.navBannerFrame::before { content: none; }
 
 .navBannerFrame > img,
-.beNook > img {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  z-index: 1;
-  width: 100%;
-  height: clamp(82px, 7.8vw, 126px);
-  object-fit: fill;
-  object-position: center;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-}
+.beNook > img { display: none; }
 
 .navBannerFrame .navBar,
 .beNook .navBar,
@@ -456,6 +442,10 @@ body.index-page .header {
 .splash-screen {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 1000;
   display: grid;
   place-items: center;
@@ -464,20 +454,19 @@ body.index-page .header {
   pointer-events: none;
 }
 
-/* Keep the title within the safe area on tall phones and ultrawide screens. */
+/* The splash follows the viewport, including orientation changes. */
 .splash-screen video {
+  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-width: 210dvh;
-  max-height: 200vw;
+  max-width: none;
+  max-height: none;
   object-fit: cover;
-  min-width: 0;
-  min-height: 0;
+  object-position: center;
 }
 
-.splash-screen.rotated video {
-  object-fit: contain;
-}
 
 .animate-text {
   width: 100%;
@@ -2701,3 +2690,11 @@ html:has(.index-page #voyage.playing),
 }
 .index-page .index-scene-note.is-visible .scene-contact { pointer-events: auto; margin-top: .7rem; }
 
+
+/* Remove legacy decorative navigation art across all breakpoints. */
+.header .beNook::before, .header .navBannerFrame::before,
+.header .beNook::after, .header .navBannerFrame::after { content:none; display:none; background:none; }
+.header .navBannerFrame > img, .header .beNook > img { display:none; }
+.header .navBannerFrame, .header .beNook { background-image:none; animation:none; }
+/* Named portfolio anchors */
+.project-group { scroll-margin-top: 1.5rem; }
