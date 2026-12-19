@@ -2161,3 +2161,24 @@ body h3, body h4, body h5, body h6 { color: #a9d5d0; }
 .home-byline, .index-scene-eyebrow, .index-outreach-eyebrow { color: #a6d8d2; letter-spacing: .15em; text-transform: uppercase; }
 .header .navBar a[aria-current="page"] { color: #f0d7a7; border-color: rgba(228,190,129,.65); }
 .beNook, .navBannerFrame { animation: none; }
+
+/* TYPOGRAPHIC SYSTEM — editorial display / disciplined supporting copy */
+:root { --type-gold:#e9c992; --type-ivory:#f2e9d8; --type-seaglass:#8ccac7; --type-muted:#afc0c3; }
+body { color:var(--type-muted); }
+:is(.landingContent,.home-main,.index-page) h1,
+:is(.landingContent,.home-main,.index-page) h2,
+:is(.landingContent,.home-main,.index-page) h3 { font-family:"adobe-caslon-pro",Baskerville,Georgia,serif; font-kerning:normal; text-wrap:balance; }
+:is(.landingContent,.home-main,.index-page) h1 { font-size:clamp(3.1rem,7.5vw,8rem); font-weight:600; line-height:.91; letter-spacing:-.055em; color:var(--type-ivory); text-shadow:0 4px 25px rgba(0,0,0,.55),0 0 38px rgba(191,148,79,.12); }
+:is(.landingContent,.home-main,.index-page) h2 { font-size:clamp(2.1rem,4.1vw,4.6rem); font-weight:600; line-height:1.06; letter-spacing:-.043em; color:var(--type-gold); text-wrap:balance; }
+:is(.landingContent,.home-main,.index-page) h3 { font-size:clamp(1.3rem,2vw,2rem); font-weight:600; line-height:1.13; color:var(--type-seaglass); }
+:is(.landingContent,.home-main,.index-page) :is(h1,h2)::selection { background:#42787b; color:#fff; }
+:is(.landingContent,.home-main,.index-page) :is(h2,h3) { position:relative; }
+:is(.landingContent,.home-main,.index-page) :is(.scroller,.home-hero) h1 { max-width:15ch; }
+.home-byline,.index-scene-eyebrow,.index-outreach-eyebrow { font-family:"proxima-nova",Arial,sans-serif; font-size:clamp(.73rem,.95vw,.88rem); font-weight:700; letter-spacing:.23em; line-height:1.6; color:var(--type-seaglass); text-transform:uppercase; }
+:is(.landingContent,.home-main,.index-page) :is(p,li,figcaption) { line-height:1.68; }
+:is(.landingContent,.home-main,.index-page) :is(.home-intro,.artist-intro p,.index-outreach-copy) { font-size:clamp(1.05rem,1.4vw,1.28rem); color:#c5d4d4; line-height:1.68; }
+.header .navBar a { font-family:"proxima-nova",Arial,sans-serif; font-weight:650; letter-spacing:.075em; text-transform:uppercase; }
+.service-categories a strong { font-family:"adobe-caslon-pro",Baskerville,Georgia,serif; font-weight:600; letter-spacing:-.025em; font-size:clamp(1.45rem,2.2vw,2.2rem); color:var(--type-ivory); }
+.project-group > h2, .landingContent > .scroller h1 { text-wrap:balance; }
+.project-group > h2 { padding-bottom:.35em; border-bottom:1px solid rgba(233,201,146,.32); }
+@media(max-width:700px) { :is(.landingContent,.home-main,.index-page) h1 { font-size:clamp(2.65rem,10.8vw,4.5rem); line-height:.98; } :is(.landingContent,.home-main,.index-page) h2 { font-size:clamp(1.85rem,7vw,3rem); } .home-byline,.index-scene-eyebrow,.index-outreach-eyebrow { letter-spacing:.14em; } }
