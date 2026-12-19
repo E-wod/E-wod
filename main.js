@@ -4,6 +4,18 @@
   const scriptURL = document.currentScript.src;
   const assetURL = (path) => new URL(path, scriptURL).href;
 
+  // Clean up old bookmarks without reloading the page or restarting the intro.
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const { pathname, protocol, search, hash } = location;
+  if (canonical && /^https?:$/.test(protocol) && /^\/[^/]+$/.test(pathname)) {
+    const path = /^\/Home(?:\.html)?$/.test(pathname)
+      ? "/Home"
+      : new URL(canonical.href).pathname;
+    if (path !== pathname) {
+      history.replaceState(history.state, "", path + search + hash);
+    }
+  }
+
   if (document.querySelector(".splash-screen")) startSplash();
   if (document.querySelector(".hold-photo-preview")) initGalleryPreview();
   if (document.getElementById("voyage"))
