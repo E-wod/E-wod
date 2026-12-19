@@ -464,19 +464,17 @@ body.index-page .header {
   pointer-events: none;
 }
 
-/* Keep the title within the safe area on tall phones and ultrawide screens. */
+/* Splash: fill the visible viewport at every aspect ratio, including rotation. */
 .splash-screen video {
+  display: block;
   width: 100%;
   height: 100%;
-  max-width: 210dvh;
-  max-height: 200vw;
+  max-width: none;
+  max-height: none;
   object-fit: cover;
+  object-position: center center;
   min-width: 0;
   min-height: 0;
-}
-
-.splash-screen.rotated video {
-  object-fit: contain;
 }
 
 .animate-text {
