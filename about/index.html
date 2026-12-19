@@ -52,8 +52,8 @@
       <div class="obJects">
         <figure class="picFrame">
           <figcaption><h2>Résumé</h2></figcaption>
-            <iframe src="../docs/2026-Eric-Souza-Resume.pdf#toolbar=0&navpanes=0&view=FitH" title="Eric Souza Resume" loading="eager">
-            </iframe>
+            <div class="resume-pages" id="resume-pages" aria-label="Résumé pages"><p class="resume-loading">Loading résumé…</p></div>
+            <p class="resume-download"><a href="/docs/2026-Eric-Souza-Resume.pdf" target="_blank" rel="noopener">Open or download résumé PDF</a></p>
         </figure>
       </div>
 
@@ -131,5 +131,31 @@
     </section>
   <div class="home-actions back-to-top"><button type="button" onclick="window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top ↑</button></div>
   </main>
+<script type="module">
+(async () => {
+  const holder = document.getElementById('resume-pages');
+  const pdfUrl = '/docs/2026-Eric-Souza-Resume.pdf';
+  try {
+    const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    const pdf = await pdfjs.getDocument(pdfUrl).promise;
+    holder.replaceChildren();
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1.65 });
+      const canvas = document.createElement('canvas');
+      canvas.className = 'resume-page-canvas';
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Résumé page ' + pageNumber + ' of ' + pdf.numPages);
+      holder.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    }
+  } catch (error) {
+    holder.textContent = 'The inline résumé preview is unavailable. Use the PDF link below to view the document.';
+  }
+})();
+</script>
 </body>
 </html>
