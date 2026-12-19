@@ -2135,3 +2135,17 @@ body.contact-page { display: flex; flex-direction: column; min-height: 100dvh; b
 .about-page .bkg > .obJects iframe {width:100%;height:min(85vh,950px);min-height:550px;border:1px solid var(--site-line);border-radius:10px;background:#fff}
 @media(max-width:700px){.about-page .testimonial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header .navBannerFrame .nav-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.header .navBannerFrame .nav-menu>li{min-width:0}.header .navBannerFrame .navBar a,.header .portfolio-menu summary{width:100%;padding:.5rem .25rem;font-size:.8rem}}
 @media(max-width:420px){.about-page .testimonial-grid{grid-template-columns:1fr 1fr}.about-page .bkg > .obJects iframe{min-height:420px}}
+
+/* PR71 glass and typography */
+body{font-family:"proxima-nova","Avenir Next","Segoe UI",sans-serif}
+body h1,body h2,body h3,body h4,body h5,body h6{font-family:"adobe-caslon-pro",Baskerville,Georgia,serif;font-weight:600;letter-spacing:-.03em;line-height:1.12;text-wrap:balance}
+body h1{font-size:clamp(2.7rem,5vw,5.6rem)}body h2{font-size:clamp(1.8rem,3vw,3.3rem)}body h3{font-size:clamp(1.3rem,2vw,2.1rem)}
+.header .navBannerFrame .nav-menu{display:flex;flex-wrap:nowrap;gap:.55rem;justify-content:flex-end}
+.header .navBannerFrame .nav-menu>li,.header .navBannerFrame .navBar a{animation:none!important}
+.header .navBannerFrame .navBar a,.home-actions a,.category-links a,.portfolio-next a,.artist-intro a,.contact-links a,.index-outreach-actions a,.scene-contact,.service-categories a,.voyage-stills a,.project-dialog button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);transition:background .22s,border-color .22s,box-shadow .22s;transform:none}
+.header .navBannerFrame .navBar a:hover,.home-actions a:hover,.category-links a:hover,.portfolio-next a:hover,.artist-intro a:hover,.contact-links a:hover,.index-outreach-actions a:hover,.scene-contact:hover,.service-categories a:hover,.voyage-stills a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65);transform:none}
+.header .navBannerFrame .navBar a[aria-current="page"]{border-color:rgba(175,238,247,.75);background:linear-gradient(155deg,rgba(172,235,247,.27),rgba(13,62,82,.32))}
+.header .navBannerFrame .navBar a:focus-visible,.service-categories a:focus-visible{outline:2px solid #9ee8f3;outline-offset:3px}
+.service-categories{scroll-margin-top:170px}.service-categories a{min-height:105px;padding:1.2rem;border-radius:24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.35rem}.service-categories a strong{font-family:"adobe-caslon-pro",Baskerville,Georgia,serif;font-size:clamp(1.35rem,2vw,1.9rem)}
+@media(max-width:700px){.header .navBannerFrame .nav-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.header .navBannerFrame .navBar a{width:100%;padding:.5rem .25rem;font-size:.8rem}.service-categories a{min-height:90px;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.header .navBannerFrame .navBar a,.service-categories a{transition:none!important}}
