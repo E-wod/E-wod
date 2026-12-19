@@ -307,26 +307,37 @@
     portrait.addEventListener("change", fitClip);
     reduced.addEventListener("change", dismiss);
     video.addEventListener("error", dismiss);
+    // Run both fades on the document timeline. Leave 200 ms of moving
+    // footage after the midpoint so playback never has to hold on black.
     video.addEventListener("playing", () => {
+      if (!splash.isConnected) return;
       clearTimeout(timeout);
-      timeout = setTimeout(dismiss, 6500);
-    });
-    video.addEventListener("waiting", () => {
-      if (video.currentTime > 0) {
-        clearTimeout(timeout);
-        timeout = setTimeout(dismiss, 750);
-      }
-    });
-    video.addEventListener("ended", () => {
-      clearTimeout(timeout);
-      const reveal = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 700,
-        easing: "cubic-bezier(0.333333, 0, 0.666667, 1)",
+      const duration = 400;
+      const delay = 4000;
+      const fade = [{ opacity: 1 }, { opacity: 0 }];
+      const out = video.animate(fade, { delay, duration, fill: "forwards" });
+      const reveal = splash.animate(fade, {
+        delay: delay + duration,
+        duration,
         fill: "forwards",
       });
+      out.startTime = reveal.startTime = document.timeline.currentTime;
+      // If buffering persists, fade the current frame instead of freezing it.
+      video.addEventListener("waiting", () => {
+        setTimeout(() => {
+          if (!splash.isConnected || video.readyState >= 3 || out.currentTime >= delay) return;
+          out.currentTime = reveal.currentTime = delay;
+        }, 250);
+      });
+      out.finished.then(() => {
+        if (!splash.isConnected) return;
+        video.pause();
+        document.dispatchEvent(new Event("splashreveal"));
+      }, dismiss);
       reveal.finished.then(dismiss, dismiss);
-    });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=treasure66" : "video/gold.mp4?v=treasure66");
+      timeout = setTimeout(dismiss, delay + 2 * duration + 250);
+    }, { once: true });
+    video.src = assetURL(phone ? "video/gold-phone.mp4?v=cove67" : "video/gold.mp4?v=cove67");
     video.play().catch(dismiss);
   }
 
@@ -452,10 +463,14 @@
     let target = 0;
     let position = 0;
     let previous = 0;
-    const intro = document.querySelector(".splash-screen video");
-    if (intro) {
-      intro.addEventListener("ended", schedule, { once: true });
-      document.addEventListener("splashcomplete", schedule, { once: true });
+    let introPlaying = Boolean(document.querySelector(".splash-screen"));
+    function resumeVoyage() {
+      introPlaying = false;
+      schedule();
+    }
+    if (introPlaying) {
+      document.addEventListener("splashreveal", resumeVoyage, { once: true });
+      document.addEventListener("splashcomplete", resumeVoyage, { once: true });
     }
     let pending = false;
     let failed = false;
@@ -613,7 +628,7 @@
       }
       // Prime the ship behind the opaque intro, then animate it from
       // the first frame of the homepage fade, including on slower GPUs.
-      if (live && intro?.isConnected && !intro.ended) return;
+      if (live && introPlaying) return;
       if (live || transition) schedule();
     }
 
