@@ -2717,15 +2717,19 @@ html:has(.index-page #voyage.playing),
 /* Match subcategory links to the other-service pill buttons. */
 .category-links a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.65rem 1.2rem;border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);text-decoration:none;font-weight:600;transition:background .22s,border-color .22s,box-shadow .22s}.category-links a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65)}.category-links a:focus-visible{outline:3px solid #74e5ff;outline-offset:3px}
 
-/* Contact-page cinematic typography. The storm-sea background remains unchanged. */
+/* Contact hero: editorial scale, restrained motion, existing storm sea behind it. */
 .contact-page .contact-links{margin:auto auto 0;row-gap:clamp(.65rem,1.4vw,1.1rem)}
-.contact-intro{grid-column:1/-1;text-align:center;max-width:58rem;margin:0 auto clamp(1.4rem,4vh,3rem);padding:clamp(1rem,3vh,2rem) .5rem 0;isolation:isolate}
-.contact-eyebrow{margin:0 0 .9rem;font-size:clamp(.7rem,1.1vw,.85rem);letter-spacing:.3em;font-weight:700;color:#b5dbe7;animation:contact-rise .9s ease both}
-.contact-intro h1{margin:0;font-size:clamp(2.5rem,7.4vw,6.5rem);font-weight:850;line-height:1.05;letter-spacing:-.055em;color:#f4fbff;text-shadow:0 4px 30px rgba(0,0,0,.55);animation:contact-rise 1.1s .12s cubic-bezier(.2,.7,.2,1) both}
-.contact-intro h1 span{display:inline-block;background:linear-gradient(105deg,#e6f9ff 8%,#a9e6f5 34%,#e8c28b 58%,#a9e6f5 82%,#e6f9ff);background-size:210% auto;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:contact-shimmer 9s ease-in-out 1.4s infinite alternate}
-.contact-intro-copy{margin:1.15rem auto 0;max-width:37rem;font-size:clamp(1rem,1.8vw,1.25rem);line-height:1.55;color:#d5e6ed;animation:contact-rise 1s .32s both}
-.contact-intro-rule{display:block;width:clamp(5rem,13vw,9rem);height:2px;margin:1.5rem auto 0;background:linear-gradient(90deg,transparent,#a5e6f5,#dfbc84,transparent);box-shadow:0 0 18px #78d5ec88;animation:contact-rise 1s .5s both}
-@keyframes contact-rise{from{opacity:0;transform:translateY(22px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
-@keyframes contact-shimmer{from{background-position:0% center}to{background-position:100% center}}
-@media(max-width:639px){.contact-intro{padding-top:clamp(1rem,5vh,2.5rem);margin-bottom:1.5rem}.contact-intro h1{font-size:clamp(2.35rem,10vw,4rem)}.contact-eyebrow{letter-spacing:.18em}}
-@media(prefers-reduced-motion:reduce){.contact-eyebrow,.contact-intro h1,.contact-intro h1 span,.contact-intro-copy,.contact-intro-rule{animation:none!important}}
+.contact-intro{grid-column:1/-1;width:100%;text-align:center;margin:0 auto clamp(1.25rem,4vh,2.8rem);padding:clamp(.8rem,3vh,1.8rem) 0 0;isolation:isolate}
+.contact-eyebrow{margin:0 0 clamp(.75rem,2vh,1.2rem);font-size:clamp(.65rem,1vw,.82rem);font-weight:750;letter-spacing:.23em;color:#b8d8e4;animation:contact-reveal .85s ease both}
+.contact-intro h1{margin:0;line-height:.91;letter-spacing:-.065em;font-family:inherit;font-weight:900;text-shadow:0 5px 35px rgba(0,0,0,.48)}
+.contact-line{display:block;white-space:nowrap}
+.contact-line-one{font-size:clamp(2.35rem,6.8vw,5.9rem);color:#f3f7f9;animation:contact-reveal .95s .12s cubic-bezier(.2,.7,.2,1) both}
+.contact-line-two{font-size:clamp(3.4rem,10.5vw,9.2rem);color:#b5e8f4;letter-spacing:-.075em;animation:contact-reveal 1.1s .25s cubic-bezier(.2,.7,.2,1) both}
+.contact-period{color:#d9b57b}
+.contact-horizon{position:relative;width:min(80%,28rem);height:1px;margin:clamp(1rem,3vh,1.8rem) auto 0;background:linear-gradient(90deg,transparent,#c1eaf1aa,transparent);overflow:visible;animation:contact-reveal 1s .4s both}
+.contact-horizon span{position:absolute;top:-1px;left:0;width:24%;height:3px;background:linear-gradient(90deg,transparent,#d6f8ff,transparent);box-shadow:0 0 12px #b0f2ff77;animation:contact-sweep 7s 1.2s ease-in-out infinite alternate}
+.contact-intro-copy{margin:clamp(.9rem,2.5vh,1.5rem) auto 0;max-width:34rem;font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.55;color:#d4e4eb;animation:contact-reveal .95s .48s both}
+@keyframes contact-reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes contact-sweep{from{left:0}to{left:76%}}
+@media(max-width:639px){.contact-intro{padding-top:1rem;margin-bottom:1.2rem}.contact-line-one{font-size:clamp(2rem,8vw,3.4rem)}.contact-line-two{font-size:clamp(3rem,13vw,5.5rem)}.contact-eyebrow{letter-spacing:.12em}.contact-intro-copy{font-size:.95rem}}
+@media(prefers-reduced-motion:reduce){.contact-eyebrow,.contact-line-one,.contact-line-two,.contact-horizon,.contact-horizon span,.contact-intro-copy{animation:none!important}}
