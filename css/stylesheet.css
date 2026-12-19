@@ -2716,3 +2716,17 @@ html:has(.index-page #voyage.playing),
 
 /* Match subcategory links to the other-service pill buttons. */
 .category-links a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.65rem 1.2rem;border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);text-decoration:none;font-weight:600;transition:background .22s,border-color .22s,box-shadow .22s}.category-links a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65)}.category-links a:focus-visible{outline:3px solid #74e5ff;outline-offset:3px}
+
+/* Contact hero: editorial scale, restrained motion, existing storm sea behind it. */
+.contact-page .contact-links{margin:auto auto 0;row-gap:clamp(.65rem,1.4vw,1.1rem)}
+.contact-intro{grid-column:1/-1;width:100%;text-align:center;margin:0 auto clamp(1.25rem,4vh,2.8rem);padding:clamp(.8rem,3vh,1.8rem) 0 0;isolation:isolate}
+.contact-eyebrow{margin:0 0 clamp(.75rem,2vh,1.2rem);font-size:clamp(.65rem,1vw,.82rem);font-weight:750;letter-spacing:.23em;color:#b8d8e4;animation:contact-reveal .85s ease both}
+.contact-intro h1{margin:0;line-height:.91;letter-spacing:-.065em;font-family:inherit;font-weight:900;text-shadow:0 5px 35px rgba(0,0,0,.48)}
+.contact-line{display:block;white-space:nowrap}
+.contact-line-one{font-size:clamp(2.35rem,6.8vw,5.9rem);color:#f3f7f9;animation:contact-reveal .95s .12s cubic-bezier(.2,.7,.2,1) both}
+.contact-line-two{font-size:clamp(3.4rem,10.5vw,9.2rem);color:#b5e8f4;letter-spacing:-.075em;animation:contact-reveal 1.1s .25s cubic-bezier(.2,.7,.2,1) both}
+.contact-period{color:#d9b57b}
+.contact-page .contact-intro-copy{grid-column:1/-1;justify-self:center;text-align:center;margin:0 auto clamp(1.5rem,4vh,3rem);padding:0;background:none;border:0;box-shadow:none;max-width:42rem;font-size:clamp(1rem,1.8vw,1.3rem);line-height:1.65;color:#e2edf2;animation:contact-reveal .95s .48s both}
+@keyframes contact-reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:639px){.contact-intro{padding-top:1rem;margin-bottom:1.2rem}.contact-line-one{font-size:clamp(2rem,8vw,3.4rem)}.contact-line-two{font-size:clamp(3rem,13vw,5.5rem)}.contact-eyebrow{letter-spacing:.12em}.contact-intro-copy{font-size:.95rem}}
+@media(prefers-reduced-motion:reduce){.contact-eyebrow,.contact-line-one,.contact-line-two,.contact-horizon,.contact-horizon span,.contact-intro-copy{animation:none!important}}
