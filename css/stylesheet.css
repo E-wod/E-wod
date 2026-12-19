@@ -2733,3 +2733,21 @@ html:has(.index-page #voyage.playing),
 
 /* Render résumé directly inside About rather than relying on mobile PDF iframe plugins. */
 .resume-pages{display:flex;flex-direction:column;align-items:center;gap:.75rem;width:100%;background:#fff;color:#26333a;min-height:8rem;padding:.5rem;border-radius:8px;overflow:hidden}.resume-page-canvas{display:block;width:100%;height:auto;max-width:850px;background:#fff;box-shadow:0 2px 12px #0002}.resume-loading{padding:2rem 1rem}.resume-download{text-align:center;margin:1rem auto}.resume-download a{display:inline-flex;align-items:center;justify-content:center;padding:.7rem 1.25rem;border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;text-decoration:none;font-weight:600}
+
+/* Keep PDF.js canvases within narrow screens: intrinsic canvas dimensions must not impose flex min-width. */
+.about-page .resume-pages{box-sizing:border-box;min-width:0;max-width:100%;width:100%;overflow:hidden}
+.about-page .resume-page-canvas{box-sizing:border-box;display:block;flex:none;min-width:0;max-width:100%;width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
+.about-page .bkg>.obJects,.about-page .bkg>.obJects .picFrame{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:639px){.about-page .resume-pages{padding:0}.about-page .resume-page-canvas{box-shadow:none}}
+
+/* Slightly narrower résumé presentation on tablet and desktop; retain mobile full width. */
+@media (min-width: 640px){.about-page .resume-pages{width:min(88%,760px);margin-inline:auto}.about-page .resume-download{margin-top:1rem}}
+@media (min-width: 1100px){.about-page .resume-pages{width:min(82%,740px)}}
+
+/* Standalone résumé action: no enclosing divider, card, or panel. */
+.about-page .resume-download{display:flex;justify-content:center;align-items:center;width:100%;margin:1rem auto 1.5rem;padding:0;background:none;border:0;box-shadow:none}
+
+/* Résumé figure and standalone action must stack vertically at every breakpoint. */
+.about-page .bkg > .obJects:has(.resume-pages){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1rem;width:100%;min-width:0}
+.about-page .bkg > .obJects:has(.resume-pages) > .picFrame{width:100%;margin:0 auto;flex:none}
+.about-page .bkg > .obJects:has(.resume-pages) > .resume-download{display:flex;flex:none;width:100%;justify-content:center;align-items:center;margin:0 auto 1.5rem}
