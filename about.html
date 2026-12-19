@@ -5,31 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="New Bedford Massachusetts artist Eric Souza: 3D printing, rapid prototyping, 3D modeling, graphic design, photography, videography, custom fabrication, information technology, and robotics.">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="Black Beard Graphics - About the Artist">
+  <meta property="og:title" content="About | Blackbeard Graphics">
   <meta property="og:description" content="New Bedford Massachusetts artist Eric Souza: 3D printing, rapid prototyping, 3D modeling, graphic design, photography, videography, custom fabrication, information technology, and robotics.">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://www.blackbeardgraphics.com/about">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/about">
-  <title>Black Beard Graphics - About the Artist</title>
-  <link rel="stylesheet" href="css/stylesheet.css?v=site49">
+  <title>About | Blackbeard Graphics</title>
+  <link rel="stylesheet" href="css/stylesheet.css?v=refine74">
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="preload" href="img/flow-background.svg" as="image">
-  <link rel="preload" href="img/blackbeard-header.webp?v=480" as="image">
-  <script defer src="main.js?v=routes73"></script>
+  <link rel="preload" href="img/blackbeard-still.webp" as="image">
+  <script defer src="main.js?v=refine74"></script>
 </head>
-<body>
-  <div class="wallPaper" aria-hidden="true"></div>
+<body class="about-page">
+  <div class="storm-sea" aria-hidden="true"></div>
   <header class="header">
     <div class="brandCluster">
       <a class="portfolio-logo" href="https://www.blackbeardgraphics.com" aria-label="Blackbeard Graphics home">
-        <img src="img/blackbeard-header.webp?v=480" width="600" height="323" alt="Blackbeard Graphics">
+        <img src="img/blackbeard-still.webp" data-animation="img/blackbeard-header.webp?v=480" width="600" height="323" alt="Blackbeard Graphics">
       </a>
     </div>
     <div class="beNook navBannerFrame">
       <nav class="navBar" aria-label="Primary navigation">
         <ul class="nav-menu">
-          <li class="nav-item"><a href="/services">Services</a></li>
+          <li class="nav-item"><a href="/about" aria-current="page">About</a></li>
+          <li class="nav-item work-nav"><details class="portfolio-menu"><summary>Services</summary>
+              <ul class="portfolio-submenu">
+                <li><a href="/graphics">Graphics</a></li>
+                <li><a href="/animation">Animation</a></li>
+                <li><a href="/photography">Photography</a></li>
+                <li><a href="/3dmodeling">3D Modeling</a></li>
+              </ul>
+            </details>
+          </li>
           <li class="nav-item"><a href="/contact">Contact</a></li>
         </ul>
       </nav>
@@ -38,25 +46,26 @@
 
   <main class="landingContent">
     <div class="scroller">
-      <h3 class="animate-text">About&nbsp;the&nbsp;Artist</h3>
+      <h1 class="animate-text">About</h1>
     </div>
 
     <section class="bkg" aria-label="Resume and testimonials">
-
-      <div class="obJects">
-        <figure class="picFrame">
-          <img src="img/Eric-Souza-Bio-Pic.jpg" alt="Me" loading="lazy" decoding="async">
-        </figure>
+      <div class="artist-intro">
+        <img src="img/Eric-Souza-Bio-Pic.jpg" alt="Eric Souza" decoding="async" fetchpriority="high">
+        <div><h2>Eric Souza</h2><p>Independent 3D artist and designer behind Blackbeard Graphics. I create character models, automotive concepts, visual identities, animation and photography for games, video and digital campaigns.</p><a href="/contact">Discuss a project</a></div>
       </div>
 
+
+
       <div class="obJects">
         <figure class="picFrame">
-          <figcaption><h2>Resume</h2></figcaption>
-            <iframe src="docs/2026-Eric-Souza-Resume.pdf#toolbar=0&navpanes=0&view=FitH" title="Eric Souza Resume">
+          <figcaption><h2>Résumé</h2><a class="resume-link" href="docs/2026-Eric-Souza-Resume.pdf">Open résumé (PDF)</a></figcaption>
+            <iframe src="docs/2026-Eric-Souza-Resume.pdf#toolbar=0&navpanes=0&view=FitH" title="Eric Souza Resume" loading="eager">
             </iframe>
         </figure>
       </div>
 
+      <div class="testimonial-grid" aria-label="Client testimonials">
       <div class="obJects">
         <figure class="picFrame">
           <figcaption><h2>Testimonial</h2></figcaption>
@@ -125,6 +134,7 @@
           <figcaption><h2>Testimonial</h2></figcaption>
           <img src="img/Testimonial10.jpg" alt="Testimonial" loading="lazy" decoding="async">
         </figure>
+      </div>
       </div>
     </section>
   </main>
