@@ -2152,7 +2152,7 @@ void main(){
 /* Only offer the return control when the document actually scrolls. */
 (function () {
   function updateBackToTop() {
-    var scrollable = document.documentElement.scrollHeight > window.innerHeight + 8;
+    var scrollable = document.documentElement.scrollHeight - window.innerHeight >= window.innerHeight * 1.5;
     document.querySelectorAll('.back-to-top').forEach(function (control) {
       control.hidden = !scrollable;
     });
