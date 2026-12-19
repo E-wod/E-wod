@@ -42,7 +42,7 @@
     </div>
 
     <section class="bkg" aria-label="Animation and video portfolio">
-      <nav class="category-links" aria-label="Portfolio categories"><a href="#video-production">Video production</a><a href="#motion-graphics-2d">Motion graphics &amp; 2D</a><a href="#3d-animation-studies">3D animation &amp; studies</a></nav>
+      <nav class="category-links" aria-label="Portfolio categories"><button type="button" data-scroll-target="video-production">Video production</button><button type="button" data-scroll-target="motion-graphics-2d">Motion graphics &amp; 2D</button><button type="button" data-scroll-target="3d-animation-studies">3D animation &amp; studies</button></nav>
 <section class="project-group" aria-labelledby="video-production"><h2 id="video-production">Video production</h2><div class="project-grid">
 <div class="obJects">
         <figure class="picFrame">
@@ -251,5 +251,5 @@
     </section>
     <div class="portfolio-next"><a href="/services/">Explore services</a><a href="/contact/">Discuss a project</a></div>
   </main>
-</body>
+<script>document.querySelectorAll('[data-scroll-target]').forEach(function(button){button.addEventListener('click',function(){var target=document.getElementById(button.dataset.scrollTarget);if(target)target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});});</script></body>
 </html>
