@@ -2710,3 +2710,6 @@ html:has(.index-page #voyage.playing),
 
 /* Cross-category service navigation, shared with the existing rounded controls. */
 .service-switcher{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:1.25rem auto 1.75rem;padding:0 1rem}.service-switcher>span{color:#d6e9f0;font-size:.9rem}.service-switcher-links{display:flex;justify-content:center;gap:.65rem;flex-wrap:wrap}.service-switcher-links a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.65rem 1.2rem;border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;text-decoration:none;font-weight:600}.service-switcher-links a:hover{filter:brightness(1.2)}.service-switcher-links a:focus-visible{outline:3px solid #74e5ff;outline-offset:3px}
+
+/* Keep subcategory choices directly beneath cross-service links. */
+.subcategory-switcher{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:0 auto 1.5rem;padding:0 1rem}.subcategory-switcher>span{font-size:.9rem;color:#d6e9f0}.subcategory-switcher .category-links{margin:0;display:flex;justify-content:center;flex-wrap:wrap;gap:.65rem}
