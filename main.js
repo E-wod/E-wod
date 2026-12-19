@@ -2148,3 +2148,24 @@ void main(){
     return { createVoyage, createStorm };
   }
 })();
+
+/* Only offer the return control when the document actually scrolls. */
+(function () {
+  function updateBackToTop() {
+    var scrollable = document.documentElement.scrollHeight > window.innerHeight + 8;
+    document.querySelectorAll('.back-to-top').forEach(function (control) {
+      control.hidden = !scrollable;
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateBackToTop);
+  } else {
+    updateBackToTop();
+  }
+  window.addEventListener('load', updateBackToTop);
+  window.addEventListener('resize', updateBackToTop);
+  if ('ResizeObserver' in window) {
+    var observer = new ResizeObserver(updateBackToTop);
+    observer.observe(document.body);
+  }
+})();
