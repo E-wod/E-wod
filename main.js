@@ -102,29 +102,31 @@
   function observeVideoPreviews() {
     const videos = document.querySelectorAll("video[data-loop-preview]");
     if (!videos.length) return;
-
-    if (
-      !("IntersectionObserver" in window) ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      videos.forEach((video) => {
-        video.controls = true;
-      });
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = (video, visible) => {
+      video.muted = true;
+      video.playsInline = true;
+      if (!visible || document.hidden || reduced.matches) { video.pause(); return; }
+      video.preload = "auto";
+      video.play().catch(() => { video.controls = true; });
+    };
+    if (!("IntersectionObserver" in window)) {
+      videos.forEach(video => { video.controls = true; update(video,true); });
       return;
     }
-
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target: video, isIntersecting } of entries) {
-        if (!isIntersecting) {
-          video.pause();
-        } else {
-          video.play().catch((error) => {
-            if (error.name !== "AbortError") video.controls = true;
-          });
-        }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.dataset.inViewport = entry.isIntersecting ? "1" : "0";
+        update(entry.target,entry.isIntersecting);
       }
+    },{threshold:0.05,rootMargin:"0px"});
+    videos.forEach(video => { video.preload="none"; observer.observe(video); });
+    document.addEventListener("visibilitychange",()=>{
+      videos.forEach(video=>update(video,video.dataset.inViewport==="1"));
     });
-    videos.forEach((video) => observer.observe(video));
+    reduced.addEventListener("change",()=>{
+      videos.forEach(video=>update(video,video.dataset.inViewport==="1"));
+    });
   }
 
   /* HOMEPAGE IMAGE WHEEL */
@@ -291,66 +293,47 @@
 
   function startSplash() {
     const splash = document.querySelector(".splash-screen");
+    if (!splash) return;
     const video = splash.querySelector("video");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) {
-      splash.remove();
-      return;
-    }
-
-    // Select one clip per visit. Keep its playback position on rotation.
+    if (reduced.matches) { splash.remove(); document.dispatchEvent(new Event("splashcomplete")); return; }
     const portrait = matchMedia("(orientation: portrait)");
-    const phone = portrait.matches;
-    function fitClip() {
-      splash.classList.toggle("rotated", portrait.matches !== phone);
-    }
-
-    let timeout = setTimeout(dismiss, 2000);
+    const initialPortrait = portrait.matches;
+    const fitClip = () => splash.classList.toggle("rotated", portrait.matches !== initialPortrait);
+    portrait.addEventListener("change", fitClip);
+    let finished = false, timer;
     function dismiss() {
-      if (!splash.isConnected) return;
-      clearTimeout(timeout);
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
       portrait.removeEventListener("change", fitClip);
-      reduced.removeEventListener("change", dismiss);
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
-
-    portrait.addEventListener("change", fitClip);
-    reduced.addEventListener("change", dismiss);
-    video.addEventListener("error", dismiss);
-    // Run both fades on the document timeline. Leave 200 ms of moving
-    // footage after the midpoint so playback never has to hold on black.
-    video.addEventListener("playing", () => {
-      if (!splash.isConnected) return;
-      clearTimeout(timeout);
-      const duration = 400;
-      const delay = 4000;
-      const fade = [{ opacity: 1 }, { opacity: 0 }];
-      const out = video.animate(fade, { delay, duration, fill: "forwards" });
-      const reveal = splash.animate(fade, {
-        delay: delay + duration,
-        duration,
-        fill: "forwards",
-      });
-      out.startTime = reveal.startTime = document.timeline.currentTime;
-      // If buffering persists, fade the current frame instead of freezing it.
-      video.addEventListener("waiting", () => {
-        setTimeout(() => {
-          if (!splash.isConnected || video.readyState >= 3 || out.currentTime >= delay) return;
-          out.currentTime = reveal.currentTime = delay;
-        }, 250);
-      });
-      out.finished.then(() => {
-        if (!splash.isConnected) return;
-        video.pause();
-        document.dispatchEvent(new Event("splashreveal"));
-      }, dismiss);
-      reveal.finished.then(dismiss, dismiss);
-      timeout = setTimeout(dismiss, delay + 2 * duration + 250);
-    }, { once: true });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
-    video.play().catch(dismiss);
+    function reveal() {
+      if (finished) return;
+      clearTimeout(timer);
+      // Fade the entire moving clip directly onto the already rendered ship.
+      // Never fade the video to black before fading the overlay.
+      document.dispatchEvent(new Event("splashreveal"));
+      const fade = splash.animate([{opacity:1},{opacity:0}], {duration:520, easing:"ease-in-out",fill:"forwards"});
+      fade.finished.then(dismiss,dismiss);
+      timer = setTimeout(dismiss,750);
+    }
+    video.addEventListener("error",reveal,{once:true});
+    video.addEventListener("ended",reveal,{once:true});
+    video.addEventListener("playing",()=>{
+      clearTimeout(timer);
+      const remaining = Number.isFinite(video.duration) ? Math.max(0,(video.duration - video.currentTime)*1000 - 500) : 3300;
+      timer = setTimeout(reveal,Math.min(remaining,3900));
+    },{once:true});
+    video.addEventListener("waiting",()=>{
+      if (!finished && video.currentTime > 2.5) reveal();
+    });
+    video.src = assetURL(initialPortrait ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
+    timer = setTimeout(reveal,4500);
+    video.play().catch(reveal);
   }
 
   function initGalleryPreview() {
