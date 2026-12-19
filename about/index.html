@@ -139,19 +139,41 @@
     const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
     const pdf = await pdfjs.getDocument(pdfUrl).promise;
-    holder.replaceChildren();
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-      const page = await pdf.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.65 });
-      const canvas = document.createElement('canvas');
-      canvas.className = 'resume-page-canvas';
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', 'Résumé page ' + pageNumber + ' of ' + pdf.numPages);
-      holder.appendChild(canvas);
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const pages = await Promise.all(Array.from({ length: pdf.numPages }, (_, i) => pdf.getPage(i + 1)));
+    let renderVersion = 0;
+    async function renderPages() {
+      const version = ++renderVersion;
+      const availableWidth = Math.max(1, holder.clientWidth - 16);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < pages.length; i++) {
+        const page = pages[i];
+        const natural = page.getViewport({ scale: 1 });
+        const displayScale = Math.min(1.4, availableWidth / natural.width);
+        const viewport = page.getViewport({ scale: displayScale * pixelRatio });
+        const canvas = document.createElement('canvas');
+        canvas.className = 'resume-page-canvas';
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = Math.min(availableWidth, natural.width * displayScale) + 'px';
+        canvas.style.height = 'auto';
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', 'Résumé page ' + (i + 1) + ' of ' + pages.length);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        if (version !== renderVersion) return;
+        fragment.appendChild(canvas);
+      }
+      if (version === renderVersion) holder.replaceChildren(fragment);
     }
+    await renderPages();
+    let lastWidth = holder.clientWidth;
+    const resizeObserver = new ResizeObserver(() => {
+      const nextWidth = holder.clientWidth;
+      if (Math.abs(nextWidth - lastWidth) < 2) return;
+      lastWidth = nextWidth;
+      renderPages().catch(() => {});
+    });
+    resizeObserver.observe(holder);
   } catch (error) {
     holder.textContent = 'The inline résumé preview is unavailable. Use the PDF link below to view the document.';
   }
