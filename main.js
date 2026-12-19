@@ -43,13 +43,19 @@
         image.removeAttribute("srcset");
     });
     applyImageReady();
+    setupPortfolio();
     observeVideoPreviews();
     function startPageMotion() {
       const logo = document.querySelector(
         ".portfolio-logo img[data-animation]",
       );
       if (logo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        logo.src = logo.dataset.animation;
+        const animation = new Image();
+        animation.onload = () => {
+          if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+            logo.src = animation.src;
+        };
+        animation.src = logo.dataset.animation;
       }
       startImageWheels();
     }
@@ -63,22 +69,71 @@
     }
   });
 
-  document.addEventListener("contextmenu", (event) => event.preventDefault());
-
-  document.addEventListener("keydown", (event) => {
-    if (
-      [123, 17, 18].some(
-        (key) => event.ctrlKey && event.shiftKey && key === event.which,
-      )
-    ) {
-      event.preventDefault();
+  // The navigation stays usable with mouse, keyboard and touch.
+  function setupPortfolio() {
+    const menu = document.querySelector(".portfolio-menu");
+    if (menu) {
+      document.addEventListener("click", (event) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && menu.open) {
+          menu.open = false;
+          menu.querySelector("summary").focus();
+          event.preventDefault();
+        }
+      });
     }
-  });
+    const gallery = document.querySelector(".gallery-page");
+    if (!gallery) return;
+    const dialog = document.createElement("dialog");
+    if (typeof dialog.showModal !== "function") return;
+    dialog.className = "project-dialog";
+    dialog.setAttribute("aria-labelledby", "project-dialog-title");
+    dialog.innerHTML = '<button type="button">Close</button><img alt=""><h2 id="project-dialog-title"></h2>';
+    const image = dialog.querySelector("img");
+    const heading = dialog.querySelector("h2");
+    let trigger;
+    gallery.append(dialog);
+    dialog.querySelector("button").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      image.removeAttribute("src");
+      trigger?.focus();
+    });
+    gallery.addEventListener("click", (event) => {
+      const link = event.target.closest(".project-image");
+      if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      trigger = link;
+      image.alt = link.querySelector("img").alt;
+      heading.textContent = link.closest("figure").querySelector("h3").textContent;
+      image.src = link.href;
+      dialog.showModal();
+    });
+    // Fetch only nearby metadata/first frames. Native controls let visitors
+    // decide when to play, pause, seek or enable audio.
+    const videos = gallery.querySelectorAll("video[data-gallery-video]");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        for (const {target: video, isIntersecting} of entries) {
+          if (isIntersecting && video.preload === "none") video.preload = "metadata";
+          if (!isIntersecting && !video.paused) video.pause();
+        }
+      }, {rootMargin: "120px"});
+      videos.forEach((video) => observer.observe(video));
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) videos.forEach((video) => video.pause());
+    });
+  }
 
   /* IMAGE READY / FADE-IN HANDLING */
   function applyImageReady(scope = document) {
     scope.querySelectorAll("img").forEach((img) => {
-      if (img.closest(".wallPaper, .navLogo, .beNook, .wheel-card")) {
+      if (img.closest(".wallPaper, .navLogo, .beNook, .wheel-card, .portfolio-logo, .gallery-page, .about-page")) {
         img.classList.remove("fade-img");
         img.classList.add("loaded");
         return;
@@ -205,7 +260,7 @@
 
       wheelState.forEach((item) => {
         if (!visibleRows.has(item.row)) return;
-        const paused = supportsHover.matches && item.row.matches(":hover");
+        const paused = document.hidden || (supportsHover.matches && item.row.matches(":hover, :focus-within"));
         const speed = paused ? 0 : item.speed * scrollBoost;
         const movement = item.direction * speed * delta;
 
@@ -671,6 +726,7 @@
         if (
           !active() ||
           event.ctrlKey ||
+          event.target.closest?.("header") ||
           Math.abs(event.deltaX) > Math.abs(event.deltaY)
         )
           return;
@@ -695,7 +751,7 @@
       "touchstart",
       (event) => {
         touch =
-          active() && !transition && event.touches.length === 1
+          active() && !transition && !event.target.closest?.("header") && event.touches.length === 1
             ? event.touches[0]
             : null;
       },
@@ -718,7 +774,7 @@
     );
 
     addEventListener("keydown", (event) => {
-      if (!active() || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!active() || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.("header, input, textarea, select, dialog")) return;
       if (event.key === " " && event.target.closest("button, a")) return;
       const key = event.key;
       const forward =
@@ -1368,9 +1424,10 @@ void main(){
  float shore=exp(-abs(z)*40.);
  float bubbles=(n1.r-.5)*.69+(n2.b-.5)*.48+(fine.r-.5)*.64+drift.r*.56;
  float peak=breaking.x+.29*P.z+.14*nn.y+shore*.4;
- float cap=smoothstep(.39,.98,peak+bubbles);
- float trail=smoothstep(.31,.84,breaking.y+.18*shore+bubbles);
- float froth=sat(cap+.64*trail*(1.-cap));
+ float foamPatch=smoothstep(-.38,.38,drift.g+.35*n2.g-.15);
+ float cap=smoothstep(.43,.99,peak+bubbles)*mix(.58,1.,foamPatch);
+ float trail=smoothstep(.36,.88,breaking.y+.18*shore+bubbles);
+ float froth=sat(cap+.56*trail*(1.-cap));
  if(shot==2||shot==3){
    // Emerald transmission beneath thin crests and cool glints
    // across the smaller wavelets between breakers.
@@ -1503,11 +1560,11 @@ void main(){
     float speed=(.48+1.56*sqrt(strength))*(.32+.68*q);
     float up=speed*(1.-.31*spread)*(1.-.22*mist);
     // A steep, dense core fragments into low lateral jets and fine drift.
-    float gravity=14.2-1.6*mist;
+    float gravity=15.6-1.3*mist;
     float rise=age*(up-.5*gravity*age);
-    float dx=side*(.18+.35*speed)*age-(.24+.66*mist)*age*age;
+    float dx=side*(.23+.40*speed)*age-(.24+.66*mist)*age*age;
     vec2 p=origin+scale*vec2(dx,-rise);
-    float fade=smoothstep(.0,.014,age)*(1.-smoothstep(.06,.25-.07*mist,age));
+    float fade=smoothstep(.0,.014,age)*(1.-smoothstep(.045,.21-.065*mist,age));
     float density=strength*fade*smoothstep(.0,.009,rise);
     if(age*gravity>up && density>0.)
       density*=smoothstep(-.004,.008,surfaceAt(p.x,T).x-p.y);
@@ -1516,9 +1573,9 @@ void main(){
     float sheet=(1.-smoothstep(.014,.078,age))*(1.-mist);
     float size=mix((.003+.006*seed)*(1.-.7*spreadTime),.018+.032*spreadTime,mist);
     size+=.012*sheet;
-    power=density*mix(.97,.115,mist)*(1.-.48*spreadTime);
+    power=density*mix(1.07,.10,mist)*(1.-.48*spreadTime);
     if(shot==2){
-      power*=mix(.59,.76,mist);
+      power*=mix(.74,.70,mist);
       size*=mix(.77,1.25,mist);
     }
     gl_PointSize=clamp(size*scale*screen.y/R.w,1.,52.);
@@ -1545,44 +1602,6 @@ void main(){
   gl_PointSize=clamp(mix(.0014+.0032*seed,.028+.023*age,mist)*scale*screen.y/R.w,1.,58.);
   if(power<.00015)gl_Position=vec4(2.,2.,0.,1.);
  }
-}`;
-    // Short exposure streaks in three depth bands. Each drop has its
-    // own speed and starting point. The wind turns slowly between gusts.
-    const rainV = common + `
-out vec2 trail;
-out vec4 tint;
-void main(){
- int vertex=gl_VertexID%6;
- float id=float(gl_VertexID/6);
- float depth=hash(id*1.573+12.);
- float speed=mix(.85,2.2,depth);
- float t=T*speed+hash(id*.967+61.);
- float wind=.245+.054*sin(T*1.22)+.021*sin(T*3.24);
- vec2 head=vec2(fract(hash(id*.421+9.)-.25*t*screen.y/screen.x),fract(t));
- float exposure=mix(.006,.023,depth*depth)*(shot==2?1.34:1.);
- vec2 v=vec2(vertex==0||vertex==3||vertex==5?-1.:1.,
-             vertex==2||vertex==4||vertex==5?1.:0.);
- trail=v;
- vec2 xy=head*screen+vec2(v.x*(.55+.52*depth),0.)+vec2(wind,-1.)*v.y*exposure*screen.y;
- vec2 p=uv(head);
- vec2 delta=(p-nearLamp)*vec2(1.777,1.);
- float phase=sweep();
- float along=delta.x*sign(cos(phase));
- float progress=along/(1.76*abs(cos(phase))+.012);
- float axis=delta.y-.143*sin(phase)*progress;
- float beam=shot==0||shot==2?0.:smoothstep(0.,.04,progress)*(1.-smoothstep(.26,1.,progress))
-             *(1.-smoothstep(.025,.14,abs(axis)));
- float intensity=(.105+.14*depth+.24*flash+.34*beam)*(.46+.54*hash(id+79.));
- if(shot==2)intensity*=1.27;
- tint=vec4(mix(vec3(.69,.83,.91),vec3(1.,.82,.55),beam),intensity);
- gl_Position=vec4((xy/screen-.5)*vec2(2.,-2.),0.,1.);
-}`;
-    const rainF = common + `
-in vec2 trail;
-in vec4 tint;
-out vec4 color;
-void main(){
- color=vec4(tint.rgb,tint.a*(1.-abs(trail.x))*(1.-trail.y));
 }`;
     const vaporF =
       common +
@@ -1823,8 +1842,7 @@ void main(){
         captain = parity === 1 && program(backgroundV, captainF),
         actor = parity === 0 && program(figureV, photoF),
         sea = program(seaV, seaF),
-        particles = !openSea && program(vaporV, vaporF),
-        rain = !openSea && program(rainV, rainF);
+        particles = !openSea && program(vaporV, vaporF);
       const channels = openSea
         ? [discharge(54)]
         : parity
@@ -1952,7 +1970,7 @@ void main(){
           devicePixelRatio,
           2560 / innerWidth,
           2160 / innerHeight,
-          Math.sqrt((openSea ? 2100000 : 3700000) / innerWidth / innerHeight),
+          Math.sqrt((innerWidth < 700 ? 1400000 : openSea ? 1700000 : 3000000) / innerWidth / innerHeight),
         );
         const w = Math.round(innerWidth * target),
           h = Math.round(innerHeight * target);
@@ -2022,9 +2040,7 @@ void main(){
             gl.uniform1i(particles.u.kind, 2);
             gl.drawArrays(gl.POINTS, 0, 130);
           }
-          use(rain);
-          const drops = Math.min(4400, Math.round(w * h / (i === 2 ? 320 : 470)));
-          gl.drawArrays(gl.TRIANGLES, 0, drops * 6);
+
         }
       };
     }
