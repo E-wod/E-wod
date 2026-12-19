@@ -2703,3 +2703,5 @@ html:has(.index-page #voyage.playing),
 /* Subcategory controls scroll without changing the URL. */
 .category-links button{font:inherit;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;text-align:center}
 .category-links button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.back-to-top{justify-content:center;margin:2rem auto 1rem}.back-to-top button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;min-height:46px;padding:.65rem 1.4rem;font:inherit;font-weight:600;cursor:pointer}.back-to-top button:hover{filter:brightness(1.2)}.back-to-top button:focus-visible{outline:3px solid #74e5ff;outline-offset:3px}
