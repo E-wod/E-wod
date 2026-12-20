@@ -76,6 +76,36 @@
     $('order-total').textContent=money(q.total);$('live-total').textContent=money(q.total);
     $('invoice-open').disabled=false;return q;
   }
+  // These image-specific exclusion paths follow the visible openings of the
+  // original 900 × 900 flat-lay photographs. The garment remains visible, but
+  // its interior lining/neck/waist openings never receive exterior artwork.
+  function createPrintMask(original,product,side){
+    const mask=document.createElement('canvas');mask.width=W;mask.height=H;
+    const m=mask.getContext('2d');m.drawImage(original,0,0,W,H);
+    m.save();m.globalCompositeOperation='destination-out';m.fillStyle='#000';
+    if(product==='tee'&&side==='front'){
+      m.beginPath();m.moveTo(375,78);m.bezierCurveTo(407,85,431,92,450,92);m.bezierCurveTo(480,92,503,84,529,77);
+      m.bezierCurveTo(526,110,510,141,487,155);m.bezierCurveTo(464,169,433,169,410,155);
+      m.bezierCurveTo(387,141,375,110,375,78);m.closePath();m.fill();
+    }
+    if(product==='hoodie'&&side==='front'){
+      m.beginPath();m.moveTo(329,97);m.bezierCurveTo(329,78,396,67,450,68);
+      m.bezierCurveTo(506,68,569,80,570,97);m.bezierCurveTo(568,114,545,143,512,172);
+      m.bezierCurveTo(488,193,469,211,451,224);m.bezierCurveTo(432,210,405,185,383,164);
+      m.bezierCurveTo(351,136,330,113,329,97);m.closePath();m.fill();
+      // The drawstrings sit on top of the garment and are not a flat print surface.
+      m.strokeStyle='#000';m.lineCap='round';m.lineWidth=9;
+      m.beginPath();m.moveTo(409,205);m.bezierCurveTo(413,260,414,346,413,412);m.stroke();
+      m.beginPath();m.moveTo(492,205);m.bezierCurveTo(492,268,491,345,491,413);m.stroke();
+    }
+    if(product==='underwear'&&side==='front'){
+      m.beginPath();m.moveTo(100,153);m.lineTo(801,153);m.lineTo(801,164);
+      m.bezierCurveTo(697,174,545,182,450,182);m.bezierCurveTo(352,182,197,176,100,165);m.closePath();m.fill();
+    }
+    // Rear views have no front-facing collar/hood/waist cavity: their real
+    // exterior silhouettes remain intact and alpha excludes the open space.
+    m.restore();return mask;
+  }
   function garmentImage(side) {
     const image = new Image();
     image.onload = () => {
@@ -88,11 +118,11 @@
         hist[l]++;count++;
       }
       let acc=0,median=25;for(let j=0;j<256;j++){acc+=hist[j];if(acc>=count/2){median=j;break;}}
-      sources[side]={pixels,mask:scratch,median:Math.max(8,median)};
+      sources[side]={pixels,mask:createPrintMask(scratch,root.dataset.apparel,side),median:Math.max(8,median)};
       if(current===side){paintGarment();draw();}
     };
     image.onerror=()=>{if(current===side)status.textContent='Garment preview could not load.';};
-    image.src='/img/products/'+root.dataset.apparel+'-'+side+'.webp';
+    image.src='/img/products/'+root.dataset.apparel+'-'+side+'.webp'+(root.dataset.apparel==='underwear'&&side==='back'?'?v=rear2':'');
   }
   function paintGarment() {
     G.clearRect(0,0,W,H);
@@ -149,6 +179,7 @@
       const {dx,dy,dw,dh}=dimensions();
       ctx.save();ctx.beginPath();ctx.rect(x*W,y*H,w*W,h*H);ctx.clip();
       ctx.drawImage(a.art,dx,dy,dw,dh);ctx.restore();
+      const source=sources[current];if(source){ctx.save();ctx.globalCompositeOperation='destination-in';ctx.drawImage(source.mask,0,0,W,H);ctx.restore();}
     }
   }
   function sync(){
