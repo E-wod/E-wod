@@ -14,9 +14,10 @@
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <script defer src="../../main.js?v=type75"></script>
-  <link rel="stylesheet" href="/products/apparel.css?v=4">
-  <script defer src="/products/pricing.js?v=1"></script>
-  <script defer src="/products/apparel.js?v=4"></script>
+  <link rel="stylesheet" href="/products/apparel.css?v=5">
+  <script defer src="/products/pricing.js?v=2"></script>
+  <script defer src="/products/mosaic.js?v=1"></script>
+  <script defer src="/products/apparel.js?v=5"></script>
 </head>
 <body class="products-page product-detail-page">
   <div class="storm-sea" aria-hidden="true"></div>
@@ -84,17 +85,27 @@
         </div>
         <div class="apparel-field">
           <label for="artwork-pattern">Artwork layout</label>
-          <select id="artwork-pattern"><option value="single">Single image</option><option value="grid">Repeating grid</option></select>
+          <select id="artwork-pattern"><option value="single">Single image</option><option value="grid">All-over mosaic</option></select>
           <div class="apparel-grid-options" id="grid-options" hidden>
-            <label>Columns<select id="grid-columns"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-            <label>Rows<select id="grid-rows"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+            <p class="apparel-grid-help">Repeats across the whole garment side, clipped to the fabric.</p>
+            <label>Columns<select id="grid-columns"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+            <label>Rows<select id="grid-rows"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option></select></label>
+            <div class="apparel-stagger-field"><label for="grid-stagger">Alternate-row offset <output id="stagger-output">50%</output></label><input type="range" id="grid-stagger" min="0" max="100" value="50"></div>
+            <div class="apparel-tile-config">
+              <div class="apparel-tile-preview"><canvas id="mosaic-tile" width="160" height="120" role="img" aria-label="Cropped transparent artwork tile"></canvas></div>
+              <div class="apparel-tile-controls">
+                <label class="apparel-toggle"><input type="checkbox" id="grid-remove-background" checked> Remove background</label>
+                <label for="grid-tolerance">Removal strength <output id="tolerance-output">34</output></label><input type="range" id="grid-tolerance" min="8" max="100" value="34">
+                <p class="apparel-note" id="mosaic-message" role="status">Upload artwork to preview the cropped tile.</p>
+              </div>
+            </div>
           </div>
         </div>
         <div class="apparel-adjust"><p class="apparel-drag-note">Drag the image on the garment or use the position sliders.</p>
-          <label for="artwork-scale">Artwork size <output id="scale-output">100%</output></label>
+          <label for="artwork-scale"><span id="size-caption">Artwork size</span> <output id="scale-output">100%</output></label>
           <input type="range" id="artwork-scale" min="35" max="100" value="100" disabled>
-          <label for="artwork-x">Horizontal position</label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
-          <label for="artwork-y">Vertical position</label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
+          <label for="artwork-x" id="x-caption">Horizontal position</label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
+          <label for="artwork-y" id="y-caption">Vertical position</label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
         </div>
         <section class="apparel-quote" aria-labelledby="quote-heading">
           <h3 id="quote-heading">Your price</h3>

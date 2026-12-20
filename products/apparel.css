@@ -91,3 +91,16 @@
 .apparel-invoice-total strong { color:#f0d7a7;font-size:1.5rem;font-variant-numeric:tabular-nums; }
 .apparel-invoice-dialog label { display:block;font-weight:600;font-size:.86rem; }
 .apparel-invoice-dialog input { width:100%;box-sizing:border-box;min-height:44px;margin-top:.4rem;padding:.6rem .7rem;background:#0a1c26;color:#eef5f7;border:1px solid #b5d3de65;border-radius:9px;font:inherit; }
+/* All-over pattern controls. The tile is a local, non-destructive derivative. */
+.apparel-grid-help,.apparel-stagger-field,.apparel-tile-config { grid-column:1/-1; }
+.apparel-grid-help { margin:.1rem 0 .25rem;color:#c4d8e0;font-size:.84rem;line-height:1.4; }
+.apparel-stagger-field label,.apparel-tile-controls>label:not(.apparel-toggle) { display:flex;justify-content:space-between;gap:.5rem; }
+.apparel-stagger-field input,.apparel-tile-controls input[type=range] { width:100%;accent-color:#f0d7a7; }
+.apparel-tile-config { display:grid;grid-template-columns:minmax(75px,.7fr) minmax(0,1.3fr);align-items:center;gap:.65rem;padding:.65rem;border:1px solid #b5d3de44;border-radius:10px;background:#071b2570; }
+.apparel-tile-preview { overflow:hidden;border:1px solid #b5d3de39;border-radius:7px;background-color:#c8c8c8;background-image:conic-gradient(#e3e3e3 25%,#a4a4a4 0 50%,#e3e3e3 0 75%,#a4a4a4 0);background-size:16px 16px; }
+.apparel-tile-preview canvas { width:100%;height:auto;display:block; }
+.apparel-tile-controls { display:grid;gap:.35rem;min-width:0; }
+.apparel-tile-controls .apparel-toggle { display:flex;align-items:center;gap:.4rem;line-height:1.3; }
+.apparel-toggle input { accent-color:#f0d7a7; }
+.apparel-tile-controls .apparel-note { font-size:.74rem;line-height:1.35; }
+.apparel-controls select:disabled { opacity:.72; }

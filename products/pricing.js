@@ -48,14 +48,17 @@
       const fit=Math.min(rw/width,rh/height)*fraction;
       footprint=width*fit*height*fit;
     }else if(art.pattern==='grid'){
-      // Approximate printed area as the full repeated pattern footprint, since
-      // the operator prints the entire patterned region. More rows/columns
-      // also alter actual print coverage by changing the image-to-cell fit.
-      const cols=intIn(art.cols,2,5,'grid columns'),rows=intIn(art.rows,2,5,'grid rows');
-      const groupW=rw*fraction,groupH=rh*fraction;
-      const fit=Math.min(groupW/cols*.86/width,groupH/rows*.86/height);
-      const artworkCoverage=width*fit*height*fit*cols*rows;
-      footprint=.5*groupW*groupH+.5*artworkCoverage;
+      // Mosaic fills the full silhouette, regardless of placement. Cost is
+      // estimated using the motif footprint per repeating cell (not the prior
+      // single-image print area). Keep the configured per-side price range.
+      const cols=intIn(art.cols,2,12,'grid columns'),rows=intIn(art.rows,2,16,'grid rows');
+      const cellW=1/cols,cellH=1/rows;
+      const fit=Math.min(cellW/width,cellH/height)*.92;
+      const fullDensity=clamp(width*fit*height*fit/(cellW*cellH),0,1);
+      const density=fullDensity*fraction*fraction;
+      // Partial-coverage motifs still require an all-over printing process.
+      const factor=clamp((fraction-.35)/.65,0,1)*(.5+.5*Math.sqrt(fullDensity));
+      return {cents:Math.round(minPrint+(maxPrint-minPrint)*factor),coverage:density,label:'All-over mosaic'};
     }else throw new Error('Invalid artwork layout.');
     // Convert area to an equivalent linear size and price on a sliding scale:
     // a full-size print with compatible aspect ratio reaches the maximum.

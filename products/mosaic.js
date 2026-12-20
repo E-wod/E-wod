@@ -1,0 +1,75 @@
+/* Deterministic, non-destructive local mosaic preparation. */
+(function (root,factory) {
+  if(typeof module==='object'&&module.exports)module.exports=factory();
+  else root.BlackbeardMosaic=factory();
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  const alphaThreshold=12;
+  const sq=(n)=>n*n;
+  const distance=(d,i,c)=>sq(d[i]-c[0])+sq(d[i+1]-c[1])+sq(d[i+2]-c[2]);
+  function preparePixels(rgba,width,height,{remove=true,tolerance=34}={}){
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||rgba.length!==width*height*4)throw new TypeError('Invalid image pixels');
+    const data=new Uint8ClampedArray(rgba),n=width*height;
+    let removed=0,method='original',edgeTransparent=0;
+    const edge=[];
+    for(let x=0;x<width;x++){edge.push(x);if(height>1)edge.push((height-1)*width+x);}
+    for(let y=1;y<height-1;y++){edge.push(y*width);if(width>1)edge.push(y*width+width-1);}
+    for(const p of edge)if(data[p*4+3]<220)edgeTransparent++;
+    // A transparent upload may already have intentional, carefully prepared edges.
+    // Never color-key it merely because some foreground color appears at the border.
+    if(edgeTransparent>0)method='transparent';
+    else if(remove){
+      // Estimate a single dominant near-uniform perimeter color. Only if most of
+      // the perimeter agrees is it identified as background, preventing aggressive
+      // removal of photographs and artwork that deliberately fills the frame.
+      const samples=edge.filter((p,i)=>i%Math.max(1,Math.floor(edge.length/256))===0);
+      const radius=Math.max(5,Math.min(100,Number(tolerance)||34)),limit=radius*radius;
+      let best=null,support=0;
+      for(const p of samples){
+        const i=p*4,c=[data[i],data[i+1],data[i+2]];
+        let matches=0;for(const q of samples)if(distance(data,q*4,c)<=limit)matches++;
+        if(matches>support){support=matches;best=c;}
+      }
+      if(best&&support/samples.length>=.66){
+        // Refine the dominant color with its supporting edge samples.
+        const sums=[0,0,0];let total=0;
+        for(const p of samples){const i=p*4;if(distance(data,i,best)<=limit){sums[0]+=data[i];sums[1]+=data[i+1];sums[2]+=data[i+2];total++;}}
+        best=sums.map(v=>v/Math.max(total,1));
+        // Flood only edge-connected pixels, preserving same-color interior artwork.
+        const visited=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
+        function push(p){if(p<0||p>=n||visited[p])return;visited[p]=1;const i=p*4;if(distance(data,i,best)<=limit||data[i+3]<=alphaThreshold)queue[tail++]=p;}
+        edge.forEach(push);
+        while(head<tail){
+          const p=queue[head++],x=p%width,y=(p-x)/width,i=p*4;
+          if(data[i+3]>alphaThreshold){data[i+3]=0;removed++;}
+          if(x>0)push(p-1);if(x<width-1)push(p+1);if(y>0)push(p-width);if(y<height-1)push(p+width);
+        }
+        // A uniform image should not disappear. Leave it intact if no meaningful foreground remains.
+        if(removed<n*.985&&removed>0)method='removed';
+        else {data.set(rgba);removed=0;method='no-foreground';}
+      }else method='complex';
+    }
+    let minX=width,minY=height,maxX=-1,maxY=-1,count=0;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]>alphaThreshold){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);count++;}
+    if(maxX<0){return {data:new Uint8ClampedArray(rgba),bounds:[0,0,width,height],method:'no-foreground',removed:0,empty:true};}
+    // A one-pixel antialiasing margin avoids hard-cropping soft graphic edges.
+    minX=Math.max(0,minX-1);minY=Math.max(0,minY-1);maxX=Math.min(width-1,maxX+1);maxY=Math.min(height-1,maxY+1);
+    return {data,bounds:[minX,minY,maxX-minX+1,maxY-minY+1],method,removed,empty:false,coverage:count/n};
+  }
+  function geometry(width,height,columns,rows,scale,motifWidth,motifHeight){
+    const tw=width/columns,th=height/rows,r=Math.min(tw/motifWidth,th/motifHeight)*.92*(scale/100);
+    return {tw,th,iw:motifWidth*r,ih:motifHeight*r};
+  }
+  function tiles(width,height,columns,rows,scale,motifWidth,motifHeight,xOffset=0,yOffset=0,stagger=50){
+    const {tw,th,iw,ih}=geometry(width,height,columns,rows,scale,motifWidth,motifHeight);
+    const shiftX=(xOffset/100)*tw,shiftY=(yOffset/100)*th,out=[];
+    // Overscan both axes so there are never blank perimeter cells when a user drags the pattern.
+    for(let row=-3;row<=rows+2;row++)for(let col=-3;col<=columns+2;col++){
+      const offset=(Math.abs(row%2)*stagger/100)*tw;
+      const x=col*tw+shiftX+offset+(tw-iw)/2,y=row*th+shiftY+(th-ih)/2;
+      if(x+iw>=0&&x<=width&&y+ih>=0&&y<=height)out.push({x,y,iw,ih});
+    }
+    return out;
+  }
+  return Object.freeze({preparePixels,geometry,tiles});
+});

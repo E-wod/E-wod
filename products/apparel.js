@@ -16,9 +16,9 @@
     navy:['Navy',[25,45,78]],royal:['Royal blue',[36,91,170]],red:['Red',[173,41,56]],
     forest:['Forest green',[35,90,64]],burgundy:['Burgundy',[104,31,57]]
   };
-  const pricing=window.BlackbeardPricing, layouts=pricing.layouts;
+  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=side=>({art:null,name:'',placement:options(side)[0][0],scale:75,x:0,y:0,pattern:'single',cols:3,rows:3,version:0});
+  const fresh=side=>({art:null,name:'',placement:options(side)[0][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:true,tolerance:34,tile:null,version:0});
   const state={front:fresh('front'),back:fresh('back')};
   let current='front',color='black',drag=null;
   const sources={};
@@ -28,11 +28,41 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
   const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+  function prepareTile(a){
+    if(!a.art)return null;
+    const key=a.removeBackground+'-'+a.tolerance;
+    if(a.tile&&a.tile.source===a.art&&a.tile.key===key)return a.tile;
+    // Preserve the uploaded original. The pattern uses a locally prepared,
+    // cropped derivative sized for the mockup canvas.
+    const source=document.createElement('canvas'),factor=Math.min(1,1400/Math.max(a.art.naturalWidth,a.art.naturalHeight));
+    source.width=Math.max(1,Math.round(a.art.naturalWidth*factor));source.height=Math.max(1,Math.round(a.art.naturalHeight*factor));
+    const c=source.getContext('2d',{willReadFrequently:true});
+    c.drawImage(a.art,0,0,source.width,source.height);
+    const input=c.getImageData(0,0,source.width,source.height);
+    const result=mosaic.preparePixels(input.data,source.width,source.height,{remove:a.removeBackground,tolerance:a.tolerance});
+    input.data.set(result.data);c.putImageData(input,0,0);
+    const [x,y,w,h]=result.bounds,tile=document.createElement('canvas');
+    tile.width=w;tile.height=h;tile.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
+    a.tile={source:a.art,key,canvas:tile,method:result.method,empty:result.empty};
+    return a.tile;
+  }
+  function previewTile(a){
+    const target=$('mosaic-tile'),c=target.getContext('2d');
+    c.clearRect(0,0,target.width,target.height);
+    const tile=prepareTile(a),message=$('mosaic-message');
+    if(!tile){message.textContent='Upload artwork to preview the cropped tile.';return;}
+    const img=tile.canvas,r=Math.min((target.width-12)/img.width,(target.height-12)/img.height);
+    c.drawImage(img,(target.width-img.width*r)/2,(target.height-img.height*r)/2,img.width*r,img.height*r);
+    const messages={transparent:'Transparent artwork cropped to its visible bounds.',removed:'Detected solid background removed; artwork cropped.',complex:'No uniform background detected. Adjust removal strength or use a transparent PNG.',original:'Original background retained; transparent margins cropped.','no-foreground':'No distinct foreground found; original retained.'};
+    message.textContent=messages[tile.method]||'Cropped artwork ready.';
+  }
   function designForQuote(side){
     const a=state[side];
     if(!a.art)return null;
+    const tile=a.pattern==='grid'?prepareTile(a):null;
     return {placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
-      width:a.art.naturalWidth,height:a.art.naturalHeight};
+      stagger:a.stagger,removeBackground:a.removeBackground,tolerance:a.tolerance,
+      width:tile?tile.canvas.width:a.art.naturalWidth,height:tile?tile.canvas.height:a.art.naturalHeight};
   }
   function quoteConfig(){
     return {product:root.dataset.apparel,size:$('garment-size').value,color,quantity:Number($('garment-quantity').value),front:designForQuote('front'),back:designForQuote('back')};
@@ -58,8 +88,8 @@
         hist[l]++;count++;
       }
       let acc=0,median=25;for(let j=0;j<256;j++){acc+=hist[j];if(acc>=count/2){median=j;break;}}
-      sources[side]={pixels,median:Math.max(8,median)};
-      if(current===side) paintGarment();
+      sources[side]={pixels,mask:scratch,median:Math.max(8,median)};
+      if(current===side){paintGarment();draw();}
     };
     image.onerror=()=>{if(current===side)status.textContent='Garment preview could not load.';};
     image.src='/img/products/'+root.dataset.apparel+'-'+side+'.webp';
@@ -90,42 +120,56 @@
   function dimensions() {
     const a=active(),[x,y,w,h]=region(),rw=w*W,rh=h*H;
     if(!a.art)return null;
-    let dw,dh;
-    if(a.pattern==='grid') {dw=rw*a.scale/100;dh=rh*a.scale/100;}
-    else {const r=Math.min(rw/a.art.naturalWidth,rh/a.art.naturalHeight)*a.scale/100;dw=a.art.naturalWidth*r;dh=a.art.naturalHeight*r;}
+    if(a.pattern==='grid'){
+      const tile=prepareTile(a).canvas;
+      const g=mosaic.geometry(W,H,a.cols,a.rows,a.scale,tile.width,tile.height);
+      return {dx:0,dy:0,dw:W,dh:H,freeX:g.tw,freeY:g.th};
+    }
+    const r=Math.min(rw/a.art.naturalWidth,rh/a.art.naturalHeight)*a.scale/100;
+    const dw=a.art.naturalWidth*r,dh=a.art.naturalHeight*r;
     const dx=x*W+(rw-dw)*(1+a.x/100)/2,dy=y*H+(rh-dh)*(1+a.y/100)/2;
     return {dx,dy,dw,dh,freeX:rw-dw,freeY:rh-dh};
   }
   function draw() {
-    const a=active(), [x,y,w,h]=region();
+    const a=active(),[x,y,w,h]=region(),allOver=a.pattern==='grid';
     Object.assign(area.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
-    ctx.clearRect(0,0,W,H); area.hidden=!!a.art; stage.classList.toggle('has-artwork',!!a.art);
+    ctx.clearRect(0,0,W,H);area.hidden=!!a.art||allOver;stage.classList.toggle('has-artwork',!!a.art);
     updateQuote();
+    if(allOver)previewTile(a);
     if(!a.art)return;
-    const {dx,dy,dw,dh}=dimensions();
-    ctx.save();
-    ctx.beginPath();ctx.rect(x*W,y*H,w*W,h*H);ctx.clip();
-    if(a.pattern==='grid'){
-      const tw=dw/a.cols,th=dh/a.rows;
-      const r=Math.min(tw*.86/a.art.naturalWidth,th*.86/a.art.naturalHeight);
-      const iw=a.art.naturalWidth*r,ih=a.art.naturalHeight*r;
-      for(let row=0;row<a.rows;row++) for(let col=0;col<a.cols;col++) {
-        ctx.drawImage(a.art,dx+col*tw+(tw-iw)/2,dy+row*th+(th-ih)/2,iw,ih);
-      }
-    } else ctx.drawImage(a.art,dx,dy,dw,dh);
-    ctx.restore();
+    if(allOver){
+      const source=sources[current],tile=prepareTile(a).canvas;
+      if(!source)return;
+      // Stagger alternating rows, repeat past all canvas edges, then mask to
+      // the matching front/rear transparent fabric silhouette (sleeves included).
+      ctx.save();
+      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger).forEach(t=>ctx.drawImage(tile,t.x,t.y,t.iw,t.ih));
+      ctx.globalCompositeOperation='destination-in';ctx.drawImage(source.mask,0,0,W,H);ctx.restore();
+    } else {
+      const {dx,dy,dw,dh}=dimensions();
+      ctx.save();ctx.beginPath();ctx.rect(x*W,y*H,w*W,h*H);ctx.clip();
+      ctx.drawImage(a.art,dx,dy,dw,dh);ctx.restore();
+    }
   }
   function sync(){
     const a=active();
-    position.replaceChildren(...options(current).map(([v,label])=>new Option(label,v,v===a.placement,v===a.placement)));
+    const allOver=a.pattern==='grid';
+    position.replaceChildren(...(allOver?[new Option('Entire garment side','all-over',true,true)]:options(current).map(([v,label])=>new Option(label,v,v===a.placement,v===a.placement))));
+    position.disabled=allOver;
     size.value=a.scale;horizontal.value=a.x;vertical.value=a.y;$('scale-output').textContent=a.scale+'%';
-    pattern.value=a.pattern;cols.value=a.cols;rows.value=a.rows;$('grid-options').hidden=a.pattern!=='grid';
+    pattern.value=a.pattern;cols.value=a.cols;rows.value=a.rows;$('grid-options').hidden=!allOver;
+    $('grid-stagger').value=a.stagger;$('stagger-output').textContent=a.stagger+'%';
+    $('grid-remove-background').checked=a.removeBackground;$('grid-tolerance').value=a.tolerance;$('tolerance-output').textContent=a.tolerance;
+    $('grid-tolerance').disabled=!a.removeBackground;
+    $('size-caption').textContent=allOver?'Tile size':'Artwork size';
+    $('x-caption').textContent=allOver?'Horizontal pattern offset':'Horizontal position';
+    $('y-caption').textContent=allOver?'Vertical pattern offset':'Vertical position';
     status.textContent=a.art?a.name+' · '+a.art.naturalWidth+' × '+a.art.naturalHeight:'No artwork selected';
     [size,horizontal,vertical,clear,copy].forEach(el=>el.disabled=!a.art);
     save.disabled=!a.art||!sources[current];
     copy.textContent='Copy artwork to '+other();$('upload-side').textContent='· '+upper(current);
     document.querySelectorAll('[data-side]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.side===current)));
-    fileInput.value='';draw();paintGarment();
+    fileInput.value='';paintGarment();draw();
   }
   function read(file){
     if(!file)return;
@@ -133,7 +177,7 @@
     const side=current,a=state[side],token=++a.version,url=URL.createObjectURL(file),image=new Image();
     status.textContent='Opening image…';
     image.onload=()=>{URL.revokeObjectURL(url);if(token!==a.version)return;
-      a.art=image;a.name=file.name;a.scale=75;a.x=0;a.y=0;if(side===current)sync();};
+      a.art=image;a.tile=null;a.name=file.name;a.scale=75;a.x=0;a.y=0;if(side===current)sync();};
     image.onerror=()=>{URL.revokeObjectURL(url);if(token!==a.version)return;if(side===current){status.textContent='This image could not be opened. Choose another file.';fileInput.value='';}};
     image.src=url;
   }
@@ -149,19 +193,38 @@
   $('sample-artwork').addEventListener('click',()=>{
     const side=current,a=state[side],token=++a.version,image=new Image();
     status.textContent='Opening sample design…';
-    image.onload=()=>{if(token!==a.version)return;a.art=image;a.name='Blackbeard sample design';a.scale=75;a.x=0;a.y=0;if(side===current)sync();};
+    image.onload=()=>{if(token!==a.version)return;a.art=image;a.tile=null;a.name='Blackbeard sample design';a.scale=75;a.x=0;a.y=0;if(side===current)sync();};
     image.onerror=()=>{if(side===current)status.textContent='Sample could not be loaded.';};
     image.src='/img/blackbeard-still.webp';
   });
-  clear.addEventListener('click',()=>{const a=active();a.version++;a.art=null;a.name='';sync();});
-  copy.addEventListener('click',()=>{const a=active(),b=state[other()];b.version++;b.art=a.art;b.name=a.name;b.scale=a.scale;b.pattern=a.pattern;b.cols=a.cols;b.rows=a.rows;b.x=0;b.y=0;current=other();sync();});
+  clear.addEventListener('click',()=>{const a=active();a.version++;a.art=null;a.tile=null;a.name='';sync();});
+  copy.addEventListener('click',()=>{const a=active(),b=state[other()];b.version++;b.art=a.art;b.name=a.name;b.scale=a.scale;b.pattern=a.pattern;b.cols=a.cols;b.rows=a.rows;b.stagger=a.stagger;b.removeBackground=a.removeBackground;b.tolerance=a.tolerance;b.tile=a.tile;b.x=a.x;b.y=a.y;current=other();sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
-  pattern.addEventListener('change',()=>{active().pattern=pattern.value;sync();});
+  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;sync();});
   cols.addEventListener('change',()=>{active().cols=Number(cols.value);draw();});
   rows.addEventListener('change',()=>{active().rows=Number(rows.value);draw();});
+  $('grid-stagger').addEventListener('input',()=>{active().stagger=Number($('grid-stagger').value);$('stagger-output').textContent=active().stagger+'%';draw();});
+  $('grid-remove-background').addEventListener('change',()=>{const a=active();a.removeBackground=$('grid-remove-background').checked;a.tile=null;sync();});
+  $('grid-tolerance').addEventListener('input',()=>{$('tolerance-output').textContent=$('grid-tolerance').value;});
+  $('grid-tolerance').addEventListener('change',()=>{const a=active();a.tolerance=Number($('grid-tolerance').value);a.tile=null;draw();});
   [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);a.x=Number(horizontal.value);a.y=Number(vertical.value);$('scale-output').textContent=a.scale+'%';draw();}));
-  canvas.addEventListener('pointerdown',e=>{if(!active().art)return;const d=dimensions(),b=canvas.getBoundingClientRect();const x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;if(x<d.dx||x>d.dx+d.dw||y<d.dy||y>d.dy+d.dh)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:active().x,startY:active().y,d,b};canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const a=active();if(drag.d.freeX>0)a.x=clamp(Math.round(drag.startX+(e.clientX-drag.x)/drag.b.width*W*200/drag.d.freeX),-100,100);if(drag.d.freeY>0)a.y=clamp(Math.round(drag.startY+(e.clientY-drag.y)/drag.b.height*H*200/drag.d.freeY),-100,100);horizontal.value=a.x;vertical.value=a.y;draw();});
+  canvas.addEventListener('pointerdown',e=>{
+    const a=active();if(!a.art)return;const d=dimensions(),b=canvas.getBoundingClientRect();
+    const x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
+    if(a.pattern==='grid'){
+      const src=sources[current],p=(Math.floor(y)*W+Math.floor(x))*4+3;
+      if(!src||x<0||x>=W||y<0||y>=H||src.pixels.data[p]<16)return;
+    }else if(x<d.dx||x>d.dx+d.dw||y<d.dy||y>d.dy+d.dh)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:a.x,startY:a.y,d,b};canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const a=active(),grid=a.pattern==='grid',mult=grid?100:200;
+    const bounded=v=>grid?((Math.round(v)+100)%201+201)%201-100:clamp(Math.round(v),-100,100);
+    if(drag.d.freeX>0)a.x=bounded(drag.startX+(e.clientX-drag.x)/drag.b.width*W*mult/drag.d.freeX);
+    if(drag.d.freeY>0)a.y=bounded(drag.startY+(e.clientY-drag.y)/drag.b.height*H*mult/drag.d.freeY);
+    horizontal.value=a.x;vertical.value=a.y;draw();
+  });
   ['pointerup','pointercancel','lostpointercapture'].forEach(event=>canvas.addEventListener(event,()=>{drag=null;}));
   save.addEventListener('click',()=>{
     if(!active().art||!sources[current])return;
@@ -176,8 +239,9 @@
   function artworkLabel(side){
     const a=state[side];
     if(!a.art)return 'No print';
+    if(a.pattern==='grid')return 'All-over mosaic • '+a.cols+' × '+a.rows+' • '+a.scale+'% tiles • '+a.stagger+'% stagger';
     const label=options(side).find(r=>r[0]===a.placement)[1];
-    return label+' • '+a.scale+'% • '+(a.pattern==='grid'?a.cols+' × '+a.rows+' grid':'single image');
+    return label+' • '+a.scale+'% • single image';
   }
   function detailRow(list,label,value){
     const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
