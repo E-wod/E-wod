@@ -104,3 +104,20 @@
 .apparel-toggle input { accent-color:#f0d7a7; }
 .apparel-tile-controls .apparel-note { font-size:.74rem;line-height:1.35; }
 .apparel-controls select:disabled { opacity:.72; }
+
+/* Artwork layers and image preparation apply to single and mosaic layouts. */
+.apparel-layer-row { margin-top:.65rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .6rem;align-items:end; }
+.apparel-layer-row[hidden],.apparel-image-edit[hidden] { display:none; }
+.apparel-layer-row label { min-width:0; }
+.apparel-layer-row select { width:100%;max-width:100%;text-overflow:ellipsis; }
+.apparel-layer-count { color:#c4d8e0;font-size:.76rem;align-self:center; }
+.apparel-layer-actions { grid-column:1/-1;display:flex;gap:.6rem;flex-wrap:wrap; }
+.apparel-image-edit { margin:.6rem 0 .25rem;display:grid;gap:.6rem; }
+.apparel-image-edit .apparel-tile-config { margin:0; }
+.apparel-crop-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .7rem; }
+.apparel-crop-grid label { display:flex;justify-content:space-between;gap:.25rem;font-size:.8rem; }
+.apparel-crop-grid input { width:100%;accent-color:#f0d7a7; }
+.apparel-crop-header { display:flex;justify-content:space-between;align-items:center;gap:.5rem; }
+.apparel-crop-header strong { color:#e8f0f3;font-size:.85rem; }
+.apparel-upload:has(input:disabled) { opacity:.55;cursor:not-allowed; }
+.apparel-file-row span,.apparel-invoice-details dd { overflow-wrap:anywhere; }

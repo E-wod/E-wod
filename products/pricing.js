@@ -34,7 +34,7 @@
     if(!Number.isInteger(n)||n<min||n>max)throw new Error('Invalid '+label+'.');
     return n;
   }
-  function sideQuote(product,side,art){
+  function singleSideQuote(product,side,art){
     if(art===null||art===undefined)return {cents:0,coverage:0,label:'No print'};
     const regions=layouts[product][side];
     if(!regions)throw new Error('Invalid print side.');
@@ -68,6 +68,18 @@
     const fullScaleSize=clamp(relativeSize/fraction,0,1);
     const factor=clamp((fraction-.35)/.65,0,1)*fullScaleSize;
     return {cents:Math.round(minPrint+(maxPrint-minPrint)*factor),coverage:footprint/maxArea,label:placement[1]};
+  }
+  function sideQuote(product,side,art){
+    // The advertised $4–$14 range remains a per-side charge even with layers.
+    // Combine each layer's scale-dependent premium and a small $1 layer
+    // handling allowance, capped at the maximum for the entire side.
+    if(!Array.isArray(art))return singleSideQuote(product,side,art);
+    if(!art.length)return {cents:0,coverage:0,label:'No print'};
+    if(art.length>6||art.some(a=>!a||typeof a!=='object'||Array.isArray(a)))throw new Error('Invalid artwork layers.');
+    const quotes=art.map(a=>singleSideQuote(product,side,a));
+    if(quotes.length===1)return quotes[0];
+    const premium=quotes.reduce((sum,q)=>sum+q.cents-minPrint,0)+100*(quotes.length-1);
+    return {cents:Math.min(maxPrint,minPrint+premium),coverage:clamp(quotes.reduce((sum,q)=>sum+q.coverage,0),0,1),label:quotes.length+' artwork layers'};
   }
   function quote(config){
     if(!config||!Object.prototype.hasOwnProperty.call(products,config.product))throw new Error('Invalid product.');
