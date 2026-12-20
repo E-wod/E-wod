@@ -83,10 +83,18 @@
     const mask=document.createElement('canvas');mask.width=W;mask.height=H;
     const m=mask.getContext('2d');m.drawImage(original,0,0,W,H);
     m.save();m.globalCompositeOperation='destination-out';m.fillStyle='#000';
-    if(product==='tee'&&side==='front'){
-      m.beginPath();m.moveTo(375,78);m.bezierCurveTo(407,85,431,92,450,92);m.bezierCurveTo(480,92,503,84,529,77);
-      m.bezierCurveTo(526,110,510,141,487,155);m.bezierCurveTo(464,169,433,169,410,155);
-      m.bezierCurveTo(387,141,375,110,375,78);m.closePath();m.fill();
+    if(product==='tee'){
+      // Keep the ribbed collar and the neck opening clear, rather than leaving
+      // partial prints on the narrow neckline binding.
+      m.beginPath();m.moveTo(350,70);m.bezierCurveTo(390,80,427,89,450,89);m.bezierCurveTo(480,89,517,80,551,70);
+      if(side==='front'){
+        m.bezierCurveTo(553,113,532,151,501,174);m.bezierCurveTo(473,194,427,195,399,176);
+        m.bezierCurveTo(365,153,347,113,350,70);
+      }else{
+        m.bezierCurveTo(553,94,510,119,481,124);m.bezierCurveTo(455,129,426,127,403,119);
+        m.bezierCurveTo(371,109,347,92,350,70);
+      }
+      m.closePath();m.fill();
     }
     if(product==='hoodie'&&side==='front'){
       m.beginPath();m.moveTo(329,97);m.bezierCurveTo(329,78,396,67,450,68);
