@@ -16,21 +16,7 @@
     navy:['Navy',[25,45,78]],royal:['Royal blue',[36,91,170]],red:['Red',[173,41,56]],
     forest:['Forest green',[35,90,64]],burgundy:['Burgundy',[104,31,57]]
   };
-  // The print-area figures are screen coordinates, not physical manufacturing dimensions.
-  const layouts = {
-    tee:{
-      front:[['full','Full front',[.27,.23,.46,.61]],['center','Center chest',[.31,.26,.38,.32]],['left','Left chest',[.54,.27,.15,.15]],['right','Right chest',[.31,.27,.15,.15]]],
-      back:[['full','Full back',[.27,.22,.46,.63]],['upper','Upper back',[.31,.26,.38,.28]],['lower','Lower back',[.31,.55,.38,.26]]]
-    },
-    hoodie:{
-      front:[['center','Center chest',[.30,.32,.40,.28]],['left','Left chest',[.57,.30,.14,.14]],['right','Right chest',[.29,.30,.14,.14]],['full','Front panel',[.30,.30,.40,.31]]],
-      back:[['full','Full back',[.27,.31,.46,.52]],['upper','Upper back',[.31,.32,.38,.25]],['lower','Lower back',[.31,.54,.38,.27]]]
-    },
-    underwear:{
-      front:[['left','Left leg',[.67,.37,.22,.36]],['right','Right leg',[.11,.37,.22,.36]],['full','Across front',[.14,.31,.72,.40]]],
-      back:[['full','Across back',[.14,.31,.72,.40]],['left','Left leg',[.11,.37,.22,.36]],['right','Right leg',[.67,.37,.22,.36]]]
-    }
-  };
+  const pricing=window.BlackbeardPricing, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
   const fresh=side=>({art:null,name:'',placement:options(side)[0][0],scale:75,x:0,y:0,pattern:'single',cols:3,rows:3,version:0});
   const state={front:fresh('front'),back:fresh('back')};
@@ -41,6 +27,25 @@
   const region=()=>options(current).find(item=>item[0]===active().placement)[2];
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
+  const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+  function designForQuote(side){
+    const a=state[side];
+    if(!a.art)return null;
+    return {placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
+      width:a.art.naturalWidth,height:a.art.naturalHeight};
+  }
+  function quoteConfig(){
+    return {product:root.dataset.apparel,size:$('garment-size').value,color,quantity:Number($('garment-quantity').value),front:designForQuote('front'),back:designForQuote('back')};
+  }
+  function updateQuote(){
+    let q;
+    try { q=pricing.quote(quoteConfig()); }
+    catch { $('order-total').textContent='—';$('live-total').textContent='—';$('price-quantity').textContent='—';$('unit-price').textContent='—';$('invoice-open').disabled=true;return null; }
+    $('base-price').textContent=money(q.base);$('front-price').textContent=money(q.front);$('back-price').textContent=money(q.back);
+    $('price-quantity').textContent='× '+q.quantity;$('unit-price').textContent=money(q.unit);
+    $('order-total').textContent=money(q.total);$('live-total').textContent=money(q.total);
+    $('invoice-open').disabled=false;return q;
+  }
   function garmentImage(side) {
     const image = new Image();
     image.onload = () => {
@@ -95,6 +100,7 @@
     const a=active(), [x,y,w,h]=region();
     Object.assign(area.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
     ctx.clearRect(0,0,W,H); area.hidden=!!a.art; stage.classList.toggle('has-artwork',!!a.art);
+    updateQuote();
     if(!a.art)return;
     const {dx,dy,dw,dh}=dimensions();
     ctx.save();
@@ -134,7 +140,7 @@
   document.querySelectorAll('[data-side]').forEach(btn=>btn.addEventListener('click',()=>{current=btn.dataset.side;drag=null;sync();}));
   document.querySelectorAll('[data-color]').forEach(btn=>btn.addEventListener('click',()=>{
     color=btn.dataset.color;$('color-name').textContent=palettes[color][0];
-    document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===color)));paintGarment();
+    document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===color)));paintGarment();updateQuote();
   }));
   fileInput.addEventListener('change',()=>read(fileInput.files[0]));
   ['dragenter','dragover'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.add('is-dragging');}));
@@ -164,5 +170,70 @@
     output.drawImage(garment,0,0);output.drawImage(canvas,0,0);const name='blackbeard-'+root.dataset.apparel+'-'+current+'-'+color+'-mockup.png';
     result.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
   });
+  const invoiceDialog=$('invoice-dialog');
+  let invoiceSnapshot=null;
+  const colorLabel=()=>palettes[color][0];
+  function artworkLabel(side){
+    const a=state[side];
+    if(!a.art)return 'No print';
+    const label=options(side).find(r=>r[0]===a.placement)[1];
+    return label+' • '+a.scale+'% • '+(a.pattern==='grid'?a.cols+' × '+a.rows+' grid':'single image');
+  }
+  function detailRow(list,label,value){
+    const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=label;dd.textContent=value;div.append(dt,dd);list.append(div);
+  }
+  function buildInvoice(){
+    const q=updateQuote();if(!q)return false;
+    const config=quoteConfig(), details=$('invoice-details');
+    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label};
+    details.replaceChildren();
+    detailRow(details,'Product',invoiceSnapshot.product);
+    detailRow(details,'Color / Size',invoiceSnapshot.colorName+' / '+config.size);
+    detailRow(details,'Quantity',String(config.quantity));
+    detailRow(details,'Base garment',money(q.base));
+    detailRow(details,'Front artwork',invoiceSnapshot.front+' · '+money(q.front));
+    detailRow(details,'Back artwork',invoiceSnapshot.back+' · '+money(q.back));
+    detailRow(details,'Per garment',money(q.unit));
+    $('invoice-total').textContent=money(q.total);
+    const old=current, previews=$('invoice-preview');previews.replaceChildren();
+    ['front','back'].forEach(side=>{
+      current=side;paintGarment();draw();
+      const figure=document.createElement('figure'),mini=document.createElement('canvas'),caption=document.createElement('figcaption');
+      mini.width=mini.height=450;const out=mini.getContext('2d');out.fillStyle='#323639';out.fillRect(0,0,450,450);out.drawImage(garment,0,0,450,450);out.drawImage(canvas,0,0,450,450);
+      caption.textContent=upper(side);figure.append(mini,caption);previews.append(figure);
+    });
+    current=old;sync();
+    return true;
+  }
+  function quoteText(){
+    if(!invoiceSnapshot)return '';
+    const s=invoiceSnapshot,c=s.config,q=s.q;
+    return ['BLACKBEARD GRAPHICS – APPAREL QUOTE','Not an invoice or payment request.',
+      'Name: '+$('invoice-name').value.trim(),'Email: '+$('invoice-email').value.trim(),
+      'Product: '+s.product,'Color / size: '+s.colorName+' / '+c.size,
+      'Quantity: '+c.quantity,'Base garment: '+money(q.base),'Front: '+s.front+' | '+money(q.front),
+      'Back: '+s.back+' | '+money(q.back),'Per garment: '+money(q.unit),
+      'Estimated merchandise subtotal: '+money(q.total),'Shipping and applicable taxes are not included.',
+      'Artwork file names: '+(state.front.name||'None')+' / '+(state.back.name||'None'),
+      'Please attach the original artwork and mockups to your invoice request.'].join('\n');
+  }
+  $('invoice-open').addEventListener('click',()=>{if(buildInvoice())invoiceDialog.showModal();});
+  $('invoice-close').addEventListener('click',()=>invoiceDialog.close());
+  $('invoice-download').addEventListener('click',()=>{
+    if(!invoiceSnapshot)return;const blob=new Blob([quoteText()],{type:'text/plain'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='blackbeard-apparel-quote.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  $('invoice-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!invoiceSnapshot)return;
+    // An external invoicing provider has not been connected. This prepares a
+    // request in the customer's mail client, never an automatic paid invoice.
+    $('invoice-status').textContent='Email draft prepared. Attach your artwork and send it to Blackbeard for invoice review. No payment was taken.';
+    const subject='Custom apparel invoice request – '+invoiceSnapshot.product;
+    window.location.href='mailto:mrericsouza@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(quoteText());
+  });
+  $('garment-quantity').addEventListener('input',updateQuote);
+  $('garment-size').addEventListener('change',updateQuote);
   sync();garmentImage('front');garmentImage('back');
 })();

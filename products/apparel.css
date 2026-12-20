@@ -57,3 +57,37 @@
 .artwork-area { box-shadow:0 0 0 1px #10182066; border-color:#e7eef0a0; }
 .artwork-area span { padding:.25rem .5rem;background:#101820aa;border-radius:5px; }
 #sample-artwork { font-size:.8rem;margin-top:.45rem;margin-right:.65rem; }
+/* Live price summary. */
+.apparel-starting { color:#f0d7a7;font-size:1.02rem;font-weight:650;margin:0 0 .2rem; }
+.apparel-live-quote { display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem .95rem;border:1px solid #f0d7a74d;border-radius:12px;background:#f0d7a710;color:#d7e5e9; }
+.apparel-live-quote strong,.apparel-total strong { color:#f0d7a7;font-size:clamp(1.35rem,2.5vw,1.75rem);font-variant-numeric:tabular-nums;white-space:nowrap; }
+.apparel-live-quote span,.apparel-total span { font-size:.92rem;font-weight:600; }
+.apparel-quote { background:#071b25b0;border:1px solid #b5d3de4f;border-radius:14px;padding:1rem;display:grid;gap:.85rem; }
+.apparel-quote h3 { margin:0;color:#edf5f7;font-size:1.18rem; }
+.apparel-price-lines { display:grid;gap:.52rem;margin:0; }
+.apparel-price-lines>div,.apparel-total { display:flex;justify-content:space-between;align-items:center;gap:.85rem;font-variant-numeric:tabular-nums; }
+.apparel-price-lines dt { color:#c7dbe3;font-size:.88rem; }
+.apparel-price-lines dd { color:#f0f5f7;margin:0;font-weight:600; }
+.apparel-price-unit { border-top:1px solid #b5d3de33;padding-top:.55rem; }
+.apparel-total { border-top:1px solid #b5d3de55;padding-top:.8rem; }
+.apparel-inquire { cursor:pointer;font-family:inherit;font-size:inherit; }
+.apparel-inquire:disabled { opacity:.48;cursor:not-allowed; }
+.apparel-invoice-dialog { position:fixed;inset:0;width:min(94vw,580px);max-height:90dvh;max-width:none;margin:auto;padding:0;border:1px solid #b5d3de80;border-radius:18px;background:#101f29;color:#eef5f7;box-shadow:0 22px 100px #000a;overflow:auto; }
+.apparel-invoice-dialog::backdrop { background:#000b;backdrop-filter:blur(5px); }
+.apparel-invoice-dialog form { padding:clamp(1rem,4vw,1.7rem);display:grid;gap:.9rem; }
+.apparel-invoice-heading { display:flex;justify-content:space-between;gap:1rem;align-items:start; }
+.apparel-invoice-heading h2 { margin:0;color:#f0d7a7; }
+.apparel-invoice-heading p { margin:.25rem 0;color:#c2d4dc;font-size:.88rem;line-height:1.4; }
+.apparel-dialog-close { background:transparent;border:1px solid #b5d3de55;border-radius:9px;color:#fff;font-size:1.6rem;width:38px;height:38px;line-height:1;cursor:pointer; }
+.apparel-invoice-preview { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem; }
+.apparel-invoice-preview figure { margin:0;border:1px solid #b5d3de36;border-radius:10px;overflow:hidden;background:#232a30; }
+.apparel-invoice-preview canvas { display:block;width:100%;aspect-ratio:1; }
+.apparel-invoice-preview figcaption { text-align:center;padding:.3rem;font-size:.8rem;color:#d5e3e7; }
+.apparel-invoice-details { display:grid;gap:.45rem;margin:0; }
+.apparel-invoice-details>div,.apparel-invoice-total { display:flex;align-items:baseline;justify-content:space-between;gap:1rem; }
+.apparel-invoice-details dt { color:#c2d4dc;font-size:.85rem; }
+.apparel-invoice-details dd { margin:0;text-align:right;font-weight:600;font-size:.88rem;overflow-wrap:anywhere; }
+.apparel-invoice-total { border-top:1px solid #b5d3de60;padding-top:.7rem; }
+.apparel-invoice-total strong { color:#f0d7a7;font-size:1.5rem;font-variant-numeric:tabular-nums; }
+.apparel-invoice-dialog label { display:block;font-weight:600;font-size:.86rem; }
+.apparel-invoice-dialog input { width:100%;box-sizing:border-box;min-height:44px;margin-top:.4rem;padding:.6rem .7rem;background:#0a1c26;color:#eef5f7;border:1px solid #b5d3de65;border-radius:9px;font:inherit; }
