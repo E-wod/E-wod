@@ -2751,3 +2751,56 @@ html:has(.index-page #voyage.playing),
 .about-page .bkg > .obJects:has(.resume-pages){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1rem;width:100%;min-width:0}
 .about-page .bkg > .obJects:has(.resume-pages) > .picFrame{width:100%;margin:0 auto;flex:none}
 .about-page .bkg > .obJects:has(.resume-pages) > .resume-download{display:flex;flex:none;width:100%;justify-content:center;align-items:center;margin:0 auto 1.5rem}
+
+/* Products: preserve the shared header and animated open-sea background. */
+body.products-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #061017;
+}
+.products-page .header {
+  position: relative;
+  flex-shrink: 0;
+  border: 0;
+  background: linear-gradient(#02060ac9, #02060a55 65%, transparent);
+}
+.products-main {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: clamp(2rem, 6vh, 5rem) 1rem;
+  text-align: center;
+}
+.products-main h1 {
+  margin: 0;
+  font-family: "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 600;
+  letter-spacing: -.035em;
+  line-height: 1.04;
+  color: var(--type-ivory);
+  text-shadow: 0 4px 25px rgba(0,0,0,.65);
+}
+
+/* Four primary links: an even grid beside the logo on smaller screens. */
+@media (max-width: 700px) {
+  .header .navBannerFrame .nav-menu {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .header .navBannerFrame .nav-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .header .navBannerFrame .navBar a {
+    font-size: .75rem;
+    letter-spacing: .04em;
+    padding-inline: .15rem;
+  }
+}
