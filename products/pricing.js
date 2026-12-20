@@ -9,6 +9,8 @@
     hoodie: { label: 'Custom hoodie', base: 4000, sizes:['XS','S','M','L','XL','2XL','3XL'] },
     underwear: { label: 'Custom boxer briefs', base: 1800, sizes:['S','M','L','XL','2XL'] }
   });
+  // The advertised base price is for Large. Each size step is $1.
+  const sizeAdjustment = Object.freeze({XS:-300,S:-200,M:-100,L:0,XL:100,'2XL':200,'3XL':300});
   const colors = ['black','white','heather','navy','royal','red','forest','burgundy'];
   const minPrint = 500, maxPrint = 2000;
   // Normalized rectangles match the garment mockup. The price is linked to
@@ -74,8 +76,9 @@
     if(!product.sizes.includes(config.size))throw new Error('Invalid garment size.');
     if(!colors.includes(config.color))throw new Error('Invalid garment color.');
     const front=sideQuote(config.product,'front',config.front),back=sideQuote(config.product,'back',config.back);
-    const unit=product.base+front.cents+back.cents;
-    return {base:product.base,front:front.cents,back:back.cents,unit,quantity,total:unit*quantity,
+    const base=product.base+sizeAdjustment[config.size];
+    const unit=base+front.cents+back.cents;
+    return {base,front:front.cents,back:back.cents,unit,quantity,total:unit*quantity,
       frontLabel:front.label,backLabel:back.label};
   }
   return Object.freeze({products,colors,layouts,minPrint,maxPrint,quote});
