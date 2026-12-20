@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="canonical" href="https://www.blackbeardgraphics.com/products/t-shirts/">
+  <meta property="og:url" content="https://www.blackbeardgraphics.com/products/t-shirts/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personalize a crew-neck t-shirt with your own image and preview your custom design.">
+  <meta property="og:title" content="Custom T-Shirts | Blackbeard Graphics">
+  <meta property="og:description" content="Personalize a crew-neck t-shirt with your own image and preview your custom design.">
+  <meta property="og:type" content="website">
+  <title>Custom T-Shirts | Blackbeard Graphics</title>
+  <link rel="stylesheet" href="../../css/stylesheet.css?v=products77">
+  <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <script defer src="../../main.js?v=type75"></script>
+  <link rel="stylesheet" href="/products/apparel.css?v=2">
+  <script defer src="/products/apparel.js?v=2"></script>
+</head>
+<body class="products-page product-detail-page">
+  <div class="storm-sea" aria-hidden="true"></div>
+  <header class="header">
+    <div class="brandCluster">
+      <a class="portfolio-logo" href="/" aria-label="Blackbeard Graphics home">
+        <img src="../../img/blackbeard-still.webp" data-animation="../../img/blackbeard-header.webp?v=480" width="600" height="323" alt="Blackbeard Graphics">
+      </a>
+    </div>
+    <div class="beNook navBannerFrame">
+      <nav class="navBar" aria-label="Primary navigation">
+        <ul class="nav-menu">
+          <li class="nav-item"><a href="/about/">About</a></li>
+          <li class="nav-item"><a href="/services/">Services</a></li>
+          <li class="nav-item"><a href="/products/" aria-current="location">Products</a></li>
+          <li class="nav-item"><a href="/contact/">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="products-main product-detail apparel-detail" aria-labelledby="products-heading">
+    <a href="/products/" class="product-back"><span aria-hidden="true">←</span> All Products</a>
+    <section class="product-detail-hero apparel-heading">
+      <h1 class="products-title" id="products-heading">Custom T-Shirts</h1>
+      <p class="products-subtitle">Make it yours.</p>
+    </section>
+    <div class="apparel-layout" data-apparel="tee">
+      <section class="apparel-preview" aria-label="Garment design preview">
+        <div class="apparel-view-tabs" role="group" aria-label="Garment view"><button type="button" data-side="front" aria-pressed="true">Front</button><button type="button" data-side="back" aria-pressed="false">Back</button></div>
+        <div class="apparel-stage" id="apparel-stage">
+          <canvas id="garment-preview" width="900" height="900" aria-label="Black garment front preview" role="img"></canvas>
+          <canvas id="artwork-preview" width="900" height="900" aria-label="Your artwork on the garment" role="img"></canvas>
+          <div id="artwork-area" class="artwork-area" aria-hidden="true"><span>Your artwork</span></div>
+        </div>
+        <div class="apparel-preview-bar"><span id="preview-description">Front preview · Black</span><button type="button" class="apparel-text-button" id="save-preview" disabled>Save mockup ↓</button></div>
+      </section>
+      <section class="apparel-controls" aria-label="Customize crew-neck t-shirt">
+        <h2>Crew-neck T-shirt</h2>
+        <p class="apparel-description">Your artwork on a classic everyday tee.</p>
+        <div class="apparel-field apparel-colors">
+          <div class="apparel-color-label">Color: <strong id="color-name">Black</strong></div>
+          <div class="apparel-swatches" role="group" aria-label="Garment color"><button type="button" class="apparel-swatch" data-color="black" aria-label="Black" title="Black" aria-pressed="true" style="--swatch:#19191b"></button><button type="button" class="apparel-swatch" data-color="white" aria-label="White" title="White" aria-pressed="false" style="--swatch:#f2efea"></button><button type="button" class="apparel-swatch" data-color="heather" aria-label="Heather gray" title="Heather gray" aria-pressed="false" style="--swatch:#96999a"></button><button type="button" class="apparel-swatch" data-color="navy" aria-label="Navy" title="Navy" aria-pressed="false" style="--swatch:#182d4e"></button><button type="button" class="apparel-swatch" data-color="royal" aria-label="Royal blue" title="Royal blue" aria-pressed="false" style="--swatch:#245baa"></button><button type="button" class="apparel-swatch" data-color="red" aria-label="Red" title="Red" aria-pressed="false" style="--swatch:#ad2938"></button><button type="button" class="apparel-swatch" data-color="forest" aria-label="Forest green" title="Forest green" aria-pressed="false" style="--swatch:#235a40"></button><button type="button" class="apparel-swatch" data-color="burgundy" aria-label="Burgundy" title="Burgundy" aria-pressed="false" style="--swatch:#681f39"></button></div>
+        </div>
+        <div class="apparel-fieldrow">
+          <label>Size<select id="garment-size"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option></select></label>
+          <label>Quantity<input id="garment-quantity" type="number" min="1" max="100" value="1"></label>
+        </div>
+        <div class="apparel-field">
+          <label for="artwork-input">Upload artwork <span id="upload-side">· Front</span></label>
+          <div class="apparel-upload" id="upload-zone">
+            <input type="file" id="artwork-input" accept="image/png,image/jpeg,image/webp">
+            <span class="upload-symbol" aria-hidden="true">↑</span>
+            <strong>Choose an image</strong>
+            <span>or drop it here</span>
+            <small>PNG, JPG or WebP · up to 20 MB</small>
+          </div>
+          <div class="apparel-file-row"><span id="artwork-status" role="status" aria-live="polite">No artwork selected</span><button type="button" class="apparel-text-button" id="clear-artwork" disabled>Remove</button></div>
+          <button type="button" class="apparel-text-button" id="copy-artwork" disabled>Copy artwork to back</button>
+        </div>
+        <div class="apparel-field">
+          <label for="print-placement">Print placement</label>
+          <select id="print-placement"></select>
+        </div>
+        <div class="apparel-field">
+          <label for="artwork-pattern">Artwork layout</label>
+          <select id="artwork-pattern"><option value="single">Single image</option><option value="grid">Repeating grid</option></select>
+          <div class="apparel-grid-options" id="grid-options" hidden>
+            <label>Columns<select id="grid-columns"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+            <label>Rows<select id="grid-rows"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          </div>
+        </div>
+        <div class="apparel-adjust"><p class="apparel-drag-note">Drag the image on the garment or use the position sliders.</p>
+          <label for="artwork-scale">Artwork size <output id="scale-output">100%</output></label>
+          <input type="range" id="artwork-scale" min="35" max="100" value="100" disabled>
+          <label for="artwork-x">Horizontal position</label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
+          <label for="artwork-y">Vertical position</label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
+        </div>
+        <a href="/contact/" class="product-action apparel-inquire">Inquire About This Design <span aria-hidden="true">→</span></a>
+        <p class="apparel-note">Preview only. Front and back designs are edited independently. Your artwork stays on your device. Ordering, print options, and pricing are not yet available.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
