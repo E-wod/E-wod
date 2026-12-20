@@ -54,3 +54,6 @@
 #upload-side { color:#f0d7a7;font-weight:500; }
 .apparel-drag-note { font-size:.8rem;color:#b8cbd4;line-height:1.4;margin:0 0 .25rem; }
 @media(min-width:851px) and (min-height:740px) { .apparel-preview { position:sticky;top:1rem; } }
+.artwork-area { box-shadow:0 0 0 1px #10182066; border-color:#e7eef0a0; }
+.artwork-area span { padding:.25rem .5rem;background:#101820aa;border-radius:5px; }
+#sample-artwork { font-size:.8rem;margin-top:.45rem;margin-right:.65rem; }

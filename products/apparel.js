@@ -140,6 +140,13 @@
   ['dragenter','dragover'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.add('is-dragging');}));
   ['dragleave','drop'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.remove('is-dragging');}));
   zone.addEventListener('drop',e=>read(e.dataTransfer.files[0]));
+  $('sample-artwork').addEventListener('click',()=>{
+    const side=current,a=state[side],token=++a.version,image=new Image();
+    status.textContent='Opening sample design…';
+    image.onload=()=>{if(token!==a.version)return;a.art=image;a.name='Blackbeard sample design';a.scale=75;a.x=0;a.y=0;if(side===current)sync();};
+    image.onerror=()=>{if(side===current)status.textContent='Sample could not be loaded.';};
+    image.src='/img/blackbeard-still.webp';
+  });
   clear.addEventListener('click',()=>{const a=active();a.version++;a.art=null;a.name='';sync();});
   copy.addEventListener('click',()=>{const a=active(),b=state[other()];b.version++;b.art=a.art;b.name=a.name;b.scale=a.scale;b.pattern=a.pattern;b.cols=a.cols;b.rows=a.rows;b.x=0;b.y=0;current=other();sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
