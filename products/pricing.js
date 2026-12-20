@@ -5,14 +5,14 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const products = Object.freeze({
-    tee: { label: 'Custom T-shirt', base: 2000, sizes:['XS','S','M','L','XL','2XL','3XL'] },
-    hoodie: { label: 'Custom hoodie', base: 4000, sizes:['XS','S','M','L','XL','2XL','3XL'] },
-    underwear: { label: 'Custom boxer briefs', base: 1800, sizes:['S','M','L','XL','2XL'] }
+    tee: { label: 'Custom T-shirt', base: 1700, sizes:['XS','S','M','L','XL','2XL','3XL'] },
+    hoodie: { label: 'Custom hoodie', base: 3500, sizes:['XS','S','M','L','XL','2XL','3XL'] },
+    underwear: { label: 'Custom boxer briefs', base: 1500, sizes:['S','M','L','XL','2XL'] }
   });
   // The advertised base price is for Large. Each size step is $1.
   const sizeAdjustment = Object.freeze({XS:-300,S:-200,M:-100,L:0,XL:100,'2XL':200,'3XL':300});
   const colors = ['black','white','heather','navy','royal','red','forest','burgundy'];
-  const minPrint = 500, maxPrint = 2000;
+  const minPrint = 400, maxPrint = 1400;
   // Normalized rectangles match the garment mockup. The price is linked to
   // relative print footprint, not an unvalidated physical inch measurement.
   const layouts = {
