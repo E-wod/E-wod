@@ -22,7 +22,7 @@
   };
   const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
+  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
@@ -248,9 +248,9 @@
     document.querySelectorAll('[data-side]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.side===current)));
     fileInput.value='';paintGarment();draw();
   }
-  function addLayer(side,image,name){
+  function addLayer(side,image,name,file=null){
     const st=state[side],a=fresh(side,st.layers.length);
-    a.art=image;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
+    a.art=image;a.file=file;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
   }
   function decodeImage(url){
     return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
@@ -258,14 +258,14 @@
   async function read(files){
     const side=current,st=state[side],incoming=Array.from(files||[]);
     if(!incoming.length)return;
-    const valid=incoming.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=20*1024*1024);
+    const valid=incoming.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=20_000_000);
     const accepted=valid.slice(0,Math.max(0,MAX_LAYERS-st.layers.length-st.pending));
     if(!accepted.length){status.textContent=valid.length?'This side already has six images. Remove one to add more.':'Choose PNG, JPG or WebP images under 20 MB each.';fileInput.value='';return;}
     st.pending+=accepted.length;if(current===side)sync();
     let failed=0,overlap=false;
     for(const file of accepted){
       const url=URL.createObjectURL(file);
-      try{const image=await decodeImage(url);overlap=addLayer(side,image,file.name)||overlap;}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
+      try{const image=await decodeImage(url);overlap=addLayer(side,image,file.name,file)||overlap;}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
     }
     if(current===side){
       sync();
@@ -370,10 +370,23 @@
     const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
     dt.textContent=label;dd.textContent=value;div.append(dt,dd);list.append(div);
   }
+  function invoiceFiles(){
+    const originals=[],seen=new Map(),mapping={front:[],back:[]};
+    ['front','back'].forEach(side=>state[side].layers.forEach((layer,i)=>{
+      if(!layer.file){mapping[side].push({source:'Blackbeard sample design',file:null});return;}
+      if(!seen.has(layer.file)){
+        const safe=layer.file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'artwork';
+        const filename=side+'-'+(i+1)+'-'+safe;
+        seen.set(layer.file,filename);originals.push({file:layer.file,filename});
+      }
+      mapping[side].push({source:layer.name.replace(/[\x00-\x1f\x7f]/g,'_').slice(0,180)||'Artwork',file:seen.get(layer.file)});
+    }));
+    return {originals,mapping};
+  }
   function buildInvoice(){
     const q=updateQuote();if(!q||state.front.pending+state.back.pending)return false;
     const config=quoteConfig(), details=$('invoice-details');
-    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label};
+    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label,files:invoiceFiles(),previews:[]};
     details.replaceChildren();
     detailRow(details,'Product',invoiceSnapshot.product);
     detailRow(details,'Color / Size',invoiceSnapshot.colorName+' / '+config.size);
@@ -387,8 +400,8 @@
     ['front','back'].forEach(side=>{
       current=side;paintGarment();draw();
       const figure=document.createElement('figure'),mini=document.createElement('canvas'),caption=document.createElement('figcaption');
-      mini.width=mini.height=450;const out=mini.getContext('2d');out.fillStyle='#323639';out.fillRect(0,0,450,450);out.drawImage(garment,0,0,450,450);out.drawImage(canvas,0,0,450,450);
-      caption.textContent=upper(side);figure.append(mini,caption);previews.append(figure);
+      mini.width=mini.height=900;const out=mini.getContext('2d');out.fillStyle='#323639';out.fillRect(0,0,900,900);out.drawImage(garment,0,0,900,900);out.drawImage(canvas,0,0,900,900);
+      caption.textContent=upper(side);figure.append(mini,caption);previews.append(figure);invoiceSnapshot.previews.push({side,canvas:mini});
     });
     current=old;sync();
     return true;
@@ -402,23 +415,106 @@
       'Quantity: '+c.quantity,'Base garment: '+money(q.base),'Front: '+s.front+' | '+money(q.front),
       'Back: '+s.back+' | '+money(q.back),'Per garment: '+money(q.unit),
       'Estimated merchandise subtotal: '+money(q.total),'Shipping and applicable taxes are not included.',
-      'Artwork file names: Front: '+(state.front.layers.map(a=>a.name).join(', ')||'None')+' / Back: '+(state.back.layers.map(a=>a.name).join(', ')||'None'),
-      'Please attach the original artwork and mockups to your invoice request.'].join('\n');
+      'Artwork sources: Front: '+(s.files.mapping.front.map(a=>a.source).join(', ')||'None')+' / Back: '+(s.files.mapping.back.map(a=>a.source).join(', ')||'None'),
+      'Original uploads and front/back mockups accompany the submitted request.'].join('\n');
   }
-  $('invoice-open').addEventListener('click',()=>{if(buildInvoice())invoiceDialog.showModal();});
-  $('invoice-close').addEventListener('click',()=>invoiceDialog.close());
+  const invoiceSubmit=$('invoice-submit'),invoiceStatus=$('invoice-status');
+  let sendingInvoice=false;
+  const initialInvoiceStatus='Your original uploads and both garment mockups will be sent with the request. No payment will be taken.';
+  $('invoice-open').addEventListener('click',()=>{
+    if(buildInvoice()){invoiceSubmit.disabled=false;invoiceSubmit.textContent='Send invoice request →';invoiceStatus.textContent=initialInvoiceStatus;invoiceDialog.showModal();}
+  });
+  $('invoice-close').addEventListener('click',()=>{if(!sendingInvoice)invoiceDialog.close();});
+  invoiceDialog.addEventListener('cancel',e=>{if(sendingInvoice)e.preventDefault();});
   $('invoice-download').addEventListener('click',()=>{
     if(!invoiceSnapshot)return;const blob=new Blob([quoteText()],{type:'text/plain'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='blackbeard-apparel-quote.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
-  $('invoice-form').addEventListener('submit',e=>{
+  const invoiceEndpoint='/api/apparel/invoice/';
+  const canvasJpeg=c=>new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not create a mockup. Please retry.')),'image/jpeg',.9));
+  async function invoiceFetch(path,init){
+    let r;
+    try { r=await fetch(invoiceEndpoint+path,{...init,credentials:'same-origin'}); }
+    catch { throw new Error('Connection lost. Your artwork is still here; please retry.'); }
+    let body;try{body=await r.json();}catch{body={};}
+    if(!r.ok){const e=new Error(body.error||'Invoice service is unavailable. Your artwork is still here; please retry.');e.status=r.status;throw e;}
+    return body;
+  }
+  async function prepareSubmission(snapshot,name,email){
+    const files=[...snapshot.files.originals.map(x=>({blob:x.file,name:x.filename,kind:'original'}))];
+    for(const preview of snapshot.previews){
+      files.unshift({blob:await canvasJpeg(preview.canvas),name:preview.side+'-mockup.jpg',kind:'mockup'});
+    }
+    return {name,email,files,session:null,uploaded:new Set(),bytesSent:0};
+  }
+  async function submitInvoice(snapshot,submission){
+    const {files}=submission;
+    const totalBytes=files.reduce((sum,f)=>sum+f.blob.size,0);
+    if(!submission.session){
+      invoiceStatus.textContent='Starting secure invoice request…';
+      const session=await invoiceFetch('request?action=start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        name:submission.name,email:submission.email,website:$('invoice-website').value,
+        config:snapshot.config,mapping:snapshot.files.mapping,
+        files:files.map(f=>({name:f.name,type:f.blob.type,size:f.blob.size,kind:f.kind}))
+      })});
+      if(!session.token||!session.id||!Number.isInteger(session.chunkBytes)||session.chunkBytes<1)throw Error('Unable to open the invoice upload session.');
+      submission.session=session;
+    }
+    const session=submission.session,headers={Authorization:'Bearer '+session.token};
+    const tasks=[];
+    files.forEach((f,i)=>{
+      const count=Math.ceil(f.blob.size/session.chunkBytes);
+      for(let part=0;part<count;part++){
+        const key=i+':'+part;
+        if(!submission.uploaded.has(key)){
+          const chunk=f.blob.slice(part*session.chunkBytes,Math.min(f.blob.size,(part+1)*session.chunkBytes));
+          tasks.push({i,part,key,chunk});
+        }
+      }
+    });
+    let next=0,failed=null;
+    const progress=()=>{invoiceStatus.textContent='Uploading original artwork and mockups… '+Math.min(100,Math.round(submission.bytesSent/totalBytes*100))+'%';};
+    progress();
+    // A few parallel requests keep multi-image submissions responsive while
+    // staying below Netlify's per-request binary size limit.
+    async function worker(){
+      while(!failed&&next<tasks.length){
+        const t=tasks[next++];
+        try{
+          await invoiceFetch('upload?file='+t.i+'&part='+t.part,{method:'POST',headers:{...headers,'Content-Type':'application/octet-stream'},body:t.chunk});
+          submission.uploaded.add(t.key);submission.bytesSent+=t.chunk.size;progress();
+        }catch(e){failed=e;}
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(3,tasks.length)},worker));
+    if(failed)throw failed;
+    invoiceStatus.textContent='Sending invoice request and attachments…';
+    const result=await invoiceFetch('request?action=send',{method:'POST',headers});
+    if(!result.ok||!result.id)throw Error('Email delivery could not be confirmed. Please retry.');
+    return result;
+  }
+  $('invoice-form').addEventListener('submit',async e=>{
     e.preventDefault();
-    if(!invoiceSnapshot)return;
-    // An external invoicing provider has not been connected. This prepares a
-    // request in the customer's mail client, never an automatic paid invoice.
-    $('invoice-status').textContent='Email draft prepared. Attach your artwork and send it to Blackbeard for invoice review. No payment was taken.';
-    const subject='Custom apparel invoice request – '+invoiceSnapshot.product;
-    window.location.href='mailto:mrericsouza@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(quoteText());
+    if(!invoiceSnapshot||sendingInvoice||invoiceSnapshot.sent)return;
+    if(!$('invoice-form').reportValidity())return;
+    sendingInvoice=true;invoiceSubmit.disabled=true;$('invoice-close').disabled=true;invoiceSubmit.textContent='Sending…';
+    $('invoice-name').disabled=$('invoice-email').disabled=true;
+    const snapshot=invoiceSnapshot,name=$('invoice-name').value.trim(),email=$('invoice-email').value.trim();
+    try{
+      if(!snapshot.submission||snapshot.submission.name!==name||snapshot.submission.email!==email){
+        snapshot.submission=await prepareSubmission(snapshot,name,email);
+      }
+      const result=await submitInvoice(snapshot,snapshot.submission);
+      snapshot.sent=true;invoiceSubmit.textContent='Request sent ✓';
+      invoiceStatus.textContent='Invoice request sent. Reference '+result.id.slice(0,8)+'. Artwork and mockups were included'+(result.linked?' (large originals included as secure download links)':' as attachments')+'. No payment was taken.';
+    }catch(err){
+      if(err.status===401&&snapshot.submission){snapshot.submission.session=null;snapshot.submission.uploaded.clear();snapshot.submission.bytesSent=0;}
+      invoiceStatus.textContent=err.message||'Unable to send the request. Your design is still on this page.';
+      invoiceSubmit.textContent='Retry invoice request →';invoiceSubmit.disabled=false;
+    }finally{
+      sendingInvoice=false;$('invoice-close').disabled=false;
+      $('invoice-name').disabled=$('invoice-email').disabled=false;
+    }
   });
   $('garment-quantity').addEventListener('input',updateQuote);
   $('garment-size').addEventListener('change',updateQuote);
