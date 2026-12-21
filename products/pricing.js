@@ -41,7 +41,7 @@
     if(!art||typeof art!=='object')throw new Error('Invalid artwork.');
     const placement=regions.find(r=>r[0]===art.placement);
     if(!placement)throw new Error('Invalid print placement.');
-    const scale=intIn(art.scale,35,100,'artwork scale');
+    const scale=intIn(art.scale,15,100,'artwork scale');
     const width=intIn(art.width,1,50000,'artwork width'),height=intIn(art.height,1,50000,'artwork height');
     const [,,rw,rh]=placement[2], fraction=scale/100;
     const maxArea=Math.max(...regions.map(r=>r[2][2]*r[2][3]));

@@ -10,7 +10,9 @@
     position = $('print-placement'), status = $('artwork-status'), clear = $('clear-artwork'),
     copy = $('copy-artwork'), save = $('save-preview'), pattern = $('artwork-pattern'),
     cols = $('grid-columns'), rows = $('grid-rows');
-  const W=900,H=900,MAX_LAYERS=6;
+  const W=900,H=900,MAX_LAYERS=6,MOSAIC_BUFFER=8;
+  const foreground=document.createElement('canvas');foreground.width=W;foreground.height=H;
+  const foregroundCtx=foreground.getContext('2d');
   const cropEdges=['left','right','top','bottom'];
   const blankCrop=()=>({left:0,right:0,top:0,bottom:0});
   const palettes = {
@@ -18,7 +20,7 @@
     navy:['Navy',[25,45,78]],royal:['Royal blue',[36,91,170]],red:['Red',[173,41,56]],
     forest:['Forest green',[35,90,64]],burgundy:['Burgundy',[104,31,57]]
   };
-  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, layouts=pricing.layouts;
+  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
   const fresh=(side,index=0)=>({art:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:true,tolerance:34,crop:blankCrop(),tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
@@ -161,26 +163,30 @@
     save.disabled=!state[current].layers.length;
   }
   function dimensions(a=active(),side=current) {
-    const [x,y,w,h]=region(a,side),rw=w*W,rh=h*H;
     if(!a.art)return null;
     const tile=prepareTile(a).canvas;
     if(a.pattern==='grid'){
       const g=mosaic.geometry(W,H,a.cols,a.rows,a.scale,tile.width,tile.height);
       return {dx:0,dy:0,dw:W,dh:H,freeX:g.tw,freeY:g.th};
     }
-    const r=Math.min(rw/tile.width,rh/tile.height)*a.scale/100;
-    const dw=tile.width*r,dh=tile.height*r;
-    const dx=x*W+(rw-dw)*(1+a.x/100)/2,dy=y*H+(rh-dh)*(1+a.y/100)/2;
-    return {dx,dy,dw,dh,freeX:rw-dw,freeY:rh-dh};
+    return placementEngine.rectangle(region(a,side),{...a,width:tile.width,height:tile.height},W,H);
   }
-  function drawLayer(a){
+  function chooseDefaultPlacement(a,side){
+    if(a.pattern==='grid')return false;
+    const occupied=state[side].layers.filter(layer=>layer.pattern==='single'&&layer!==a).map(layer=>dimensions(layer,side));
+    const tile=prepareTile(a).canvas;
+    const choice=placementEngine.bestPlacement(options(side),{placement:a.placement,scale:a.scale,x:a.x,y:a.y,width:tile.width,height:tile.height},occupied,W,H);
+    Object.assign(a,{placement:choice.placement,scale:choice.scale,x:choice.x,y:choice.y});
+    return choice.overlap>1e-8;
+  }
+  function drawLayer(a,target=ctx){
     const tile=prepareTile(a).canvas;
     if(a.pattern==='grid'){
-      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger).forEach(t=>ctx.drawImage(tile,t.x,t.y,t.iw,t.ih));
+      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger).forEach(t=>target.drawImage(tile,t.x,t.y,t.iw,t.ih));
     }else{
       const [x,y,w,h]=region(a,current),{dx,dy,dw,dh}=dimensions(a,current);
-      ctx.save();ctx.beginPath();ctx.rect(x*W,y*H,w*W,h*H);ctx.clip();
-      ctx.drawImage(tile,dx,dy,dw,dh);ctx.restore();
+      target.save();target.beginPath();target.rect(x*W,y*H,w*W,h*H);target.clip();
+      target.drawImage(tile,dx,dy,dw,dh);target.restore();
     }
   }
   function draw() {
@@ -189,8 +195,25 @@
     ctx.clearRect(0,0,W,H);area.hidden=!!layers.length||allOver;stage.classList.toggle('has-artwork',!!layers.length);
     updateQuote();previewTile(a);
     const source=sources[current];if(!source||!layers.length)return;
-    // Render all layers bottom-to-top, then clip the composite to exterior fabric.
-    layers.forEach(drawLayer);
+    const patterns=layers.filter(layer=>layer.pattern==='grid'),singles=layers.filter(layer=>layer.pattern==='single');
+    // Mosaics are always the background. Separate the foreground graphics
+    // from the repeat pattern with a narrow transparent/garment-color buffer
+    // following the actual cropped alpha outlines, not an opaque rectangle.
+    patterns.forEach(layer=>drawLayer(layer));
+    if(patterns.length&&singles.length){
+      foregroundCtx.clearRect(0,0,W,H);
+      singles.forEach(layer=>drawLayer(layer,foregroundCtx));
+      ctx.save();ctx.globalCompositeOperation='destination-out';
+      ctx.drawImage(foreground,0,0);
+      for(const radius of [MOSAIC_BUFFER/2,MOSAIC_BUFFER]){
+        for(let n=0;n<8;n++){
+          const angle=n*Math.PI/4;
+          ctx.drawImage(foreground,Math.round(radius*Math.cos(angle)),Math.round(radius*Math.sin(angle)));
+        }
+      }
+      ctx.restore();ctx.drawImage(foreground,0,0);
+    }else singles.forEach(layer=>drawLayer(layer));
+    // Do not print openings, garment interior, drawstrings or the exterior.
     ctx.save();ctx.globalCompositeOperation='destination-in';ctx.drawImage(source.mask,0,0,W,H);ctx.restore();
   }
   function sync(){
@@ -210,8 +233,8 @@
     const choices=$('artwork-layer');choices.replaceChildren(...side.layers.map((layer,i)=>new Option((i+1)+'. '+layer.name,i,i===side.selected,i===side.selected)));
     $('artwork-layer-row').hidden=!side.layers.length;
     $('layer-count').textContent=side.layers.length+' / '+MAX_LAYERS;
-    $('layer-forward').disabled=!a.art||side.selected>=side.layers.length-1;
-    $('layer-backward').disabled=!a.art||side.selected===0;
+    $('layer-forward').disabled=adjacentLayer(side,1)<0;
+    $('layer-backward').disabled=adjacentLayer(side,-1)<0;
     fileInput.disabled=side.layers.length+side.pending>=MAX_LAYERS;
     $('sample-artwork').disabled=fileInput.disabled;
     $('size-caption').textContent=allOver?'Tile size':'Artwork size';
@@ -227,7 +250,7 @@
   }
   function addLayer(side,image,name){
     const st=state[side],a=fresh(side,st.layers.length);
-    a.art=image;a.name=name;st.layers.push(a);st.selected=st.layers.length-1;
+    a.art=image;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
   }
   function decodeImage(url){
     return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
@@ -239,28 +262,33 @@
     const accepted=valid.slice(0,Math.max(0,MAX_LAYERS-st.layers.length-st.pending));
     if(!accepted.length){status.textContent=valid.length?'This side already has six images. Remove one to add more.':'Choose PNG, JPG or WebP images under 20 MB each.';fileInput.value='';return;}
     st.pending+=accepted.length;if(current===side)sync();
-    let failed=0;
+    let failed=0,overlap=false;
     for(const file of accepted){
       const url=URL.createObjectURL(file);
-      try{const image=await decodeImage(url);addLayer(side,image,file.name);}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
+      try{const image=await decodeImage(url);overlap=addLayer(side,image,file.name)||overlap;}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
     }
     if(current===side){
       sync();
       const skipped=incoming.length-accepted.length;
       if(failed||skipped)status.textContent=(accepted.length-failed)+' added. '+(failed+skipped)+' skipped (file type, limit, or unreadable).';
+      else if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';
     }else updateQuote();
   }
   async function addSample(){
     const side=current,st=state[side];
     if(st.layers.length+st.pending>=MAX_LAYERS)return;
     st.pending++;sync();
-    let success=false;
-    try{const image=await decodeImage('/img/blackbeard-still.webp');addLayer(side,image,'Blackbeard sample design');success=true;}catch{}finally{st.pending--;}
-    if(current===side){sync();if(!success)status.textContent='Sample could not be loaded.';}else updateQuote();
+    let success=false,overlap=false;
+    try{const image=await decodeImage('/img/blackbeard-still.webp');overlap=addLayer(side,image,'Blackbeard sample design');success=true;}catch{}finally{st.pending--;}
+    if(current===side){sync();if(!success)status.textContent='Sample could not be loaded.';else if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';}else updateQuote();
+  }
+  function adjacentLayer(st,step){
+    const i=st.selected,a=st.layers[i];if(!a)return -1;
+    for(let j=i+step;j>=0&&j<st.layers.length;j+=step)if(st.layers[j].pattern===a.pattern)return j;
+    return -1;
   }
   function moveLayer(step){
-    const st=state[current],i=st.selected,j=i+step;
-    if(j<0||j>=st.layers.length)return;
+    const st=state[current],i=st.selected,j=adjacentLayer(st,step);if(j<0)return;
     [st.layers[i],st.layers[j]]=[st.layers[j],st.layers[i]];st.selected=j;drag=null;sync();
   }
   document.querySelectorAll('[data-side]').forEach(btn=>btn.addEventListener('click',()=>{current=btn.dataset.side;drag=null;sync();}));
@@ -283,7 +311,9 @@
     const a=active(),side=other(),st=state[side];
     if(!a.art||st.layers.length+st.pending>=MAX_LAYERS)return;
     const placement=options(side).some(r=>r[0]===a.placement)?a.placement:options(side)[0][0];
-    st.layers.push({...a,crop:{...a.crop},placement});st.selected=st.layers.length-1;current=side;drag=null;sync();
+    const layer={...a,crop:{...a.crop},placement};const overlap=chooseDefaultPlacement(layer,side);
+    st.layers.push(layer);st.selected=st.layers.length-1;current=side;drag=null;sync();
+    if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';
   });
   cropEdges.forEach(edge=>{
     const el=$('crop-'+edge);
@@ -292,7 +322,7 @@
   });
   $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
-  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;sync();});
+  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
   cols.addEventListener('change',()=>{active().cols=Number(cols.value);draw();});
   rows.addEventListener('change',()=>{active().rows=Number(rows.value);draw();});
   $('grid-stagger').addEventListener('input',()=>{active().stagger=Number($('grid-stagger').value);$('stagger-output').textContent=active().stagger+'%';draw();});
