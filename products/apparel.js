@@ -20,9 +20,9 @@
     navy:['Navy',[25,45,78]],royal:['Royal blue',[36,91,170]],red:['Red',[173,41,56]],
     forest:['Forest green',[35,90,64]],burgundy:['Burgundy',[104,31,57]]
   };
-  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
+  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, portrait=window.BlackbeardPortrait, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
+  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:34,crop:blankCrop(),portrait:null,tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
@@ -33,24 +33,62 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
   const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-  function prepareTile(a){
-    if(!a.art)return null;
-    const key=[a.removeBackground,a.tolerance,...cropEdges.map(edge=>a.crop[edge])].join('-');
-    if(a.tile&&a.tile.source===a.art&&a.tile.key===key)return a.tile;
-    // Non-destructive manual crop, then optional background removal and alpha trim.
+  const portraitEnabled=a=>a.art&&a.removeBackground&&a.backgroundMode!=='solid';
+  const cropKey=a=>cropEdges.map(edge=>a.crop[edge]).join('-');
+  const portraitPending=a=>portraitEnabled(a)&&a.portrait?.key===cropKey(a)&&a.portrait.status==='loading';
+  const pendingPortraits=side=>state[side].layers.some(portraitPending);
+  function cropSource(a,limit=1400){
     const nw=a.art.naturalWidth,nh=a.art.naturalHeight;
     const sx=Math.min(nw-1,Math.floor(nw*a.crop.left/100)),sy=Math.min(nh-1,Math.floor(nh*a.crop.top/100));
     const sw=Math.max(1,Math.ceil(nw*(100-a.crop.right)/100)-sx),sh=Math.max(1,Math.ceil(nh*(100-a.crop.bottom)/100)-sy);
-    const source=document.createElement('canvas'),factor=Math.min(1,1400/Math.max(sw,sh));
+    const source=document.createElement('canvas'),factor=Math.min(1,limit/Math.max(sw,sh));
     source.width=Math.max(1,Math.round(sw*factor));source.height=Math.max(1,Math.round(sh*factor));
-    const c=source.getContext('2d',{willReadFrequently:true});
-    c.drawImage(a.art,sx,sy,sw,sh,0,0,source.width,source.height);
+    source.getContext('2d',{willReadFrequently:true}).drawImage(a.art,sx,sy,sw,sh,0,0,source.width,source.height);
+    return source;
+  }
+  function startPortrait(a){
+    if(!portraitEnabled(a))return;
+    const key=cropKey(a);
+    if(a.portrait?.key===key&&['ready','loading'].includes(a.portrait.status))return;
+    const request={key,status:'loading',mask:null};
+    a.portrait=request;a.tile=null;
+    // Avoid recomputing the neural mask on print scaling, mosaic layout,
+    // placement, mode changes, or edge cleanup. Crop changes request a new mask.
+    const source=cropSource(a,512);
+    let timeout;
+    Promise.race([
+      Promise.resolve().then(()=>portrait.analyze(source)),
+      new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Portrait loading timed out')),60000);})
+    ]).then(mask=>{request.status='ready';request.mask=mask;},()=>{request.status='error';}).finally(()=>{
+      clearTimeout(timeout);
+      if(a.portrait!==request)return;
+      a.tile=null;
+      if(state.front.layers.includes(a)||state.back.layers.includes(a))draw();
+    });
+  }
+  function prepareTile(a){
+    if(!a.art)return null;
+    const portraitState=portraitEnabled(a)&&a.portrait?.key===cropKey(a)?a.portrait:null;
+    const key=[a.removeBackground,a.backgroundMode,a.tolerance,cropKey(a),portraitState?.status].join('-');
+    if(a.tile&&a.tile.source===a.art&&a.tile.key===key)return a.tile;
+    const source=cropSource(a),c=source.getContext('2d',{willReadFrequently:true});
     const input=c.getImageData(0,0,source.width,source.height);
-    const result=mosaic.preparePixels(input.data,source.width,source.height,{remove:a.removeBackground,tolerance:a.tolerance});
+    let pixels=input.data,method;
+    if(portraitEnabled(a)){
+      if(portraitState?.status==='ready'){
+        const mask=portrait.createAlpha(portraitState.mask,a.backgroundMode,a.tolerance);
+        if(mask){pixels=portrait.applyAlpha(input.data,source.width,source.height,mask);method=a.backgroundMode==='person'?'portrait-person':'portrait-face';}
+        else method='portrait-no-face';
+      }else method=portraitState?.status==='error'?'portrait-error':'portrait-loading';
+    }
+    let result=mosaic.preparePixels(pixels,source.width,source.height,{remove:a.removeBackground&&a.backgroundMode==='solid',tolerance:a.tolerance});
+    if(method&&result.empty){
+      result=mosaic.preparePixels(input.data,source.width,source.height,{remove:false});method='portrait-no-face';
+    }
     input.data.set(result.data);c.putImageData(input,0,0);
     const [x,y,w,h]=result.bounds,tile=document.createElement('canvas');
     tile.width=w;tile.height=h;tile.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
-    a.tile={source:a.art,key,canvas:tile,method:result.method,empty:result.empty};
+    a.tile={source:a.art,key,canvas:tile,method:method||result.method,empty:result.empty};
     return a.tile;
   }
   function previewTile(a){
@@ -60,14 +98,14 @@
     if(!tile){message.textContent='Upload artwork to preview the crop.';return;}
     const img=tile.canvas,r=Math.min((target.width-12)/img.width,(target.height-12)/img.height);
     c.drawImage(img,(target.width-img.width*r)/2,(target.height-img.height*r)/2,img.width*r,img.height*r);
-    const messages={transparent:'Transparent artwork cropped to its visible bounds.',removed:'Detected solid background removed; artwork cropped.',complex:'No uniform background detected. Adjust removal strength or use a transparent PNG.',original:'Original background retained; transparent margins cropped.','no-foreground':'No distinct foreground found; original retained.'};
+    const messages={'portrait-loading':'Analyzing portrait… First use downloads the local AI model.','portrait-face':'Face and hair isolated; background and body removed.','portrait-person':'Face and connected person isolated.','portrait-no-face':'No confident face found; original retained. Crop closer or choose Solid color.','portrait-error':'Portrait removal unavailable; original retained. Turn removal off and back on to retry.',transparent:'Transparent artwork cropped to its visible bounds.',removed:'Detected solid background removed; artwork cropped.',complex:'No uniform background detected. Adjust removal strength or use a transparent PNG.',original:'Original background retained; transparent margins cropped.','no-foreground':'No distinct foreground found; original retained.'};
     message.textContent=messages[tile.method]||'Cropped artwork ready.';
   }
   function designForQuote(side){
     return state[side].layers.map(a=>{
       const tile=prepareTile(a);
       return {placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
-        stagger:a.stagger,removeBackground:a.removeBackground,tolerance:a.tolerance,crop:{...a.crop},
+        stagger:a.stagger,removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,crop:{...a.crop},
         width:tile.canvas.width,height:tile.canvas.height};
     });
   }
@@ -81,7 +119,7 @@
     $('base-price').textContent=money(q.base);$('front-price').textContent=money(q.front);$('back-price').textContent=money(q.back);
     $('price-quantity').textContent='× '+q.quantity;$('unit-price').textContent=money(q.unit);
     $('order-total').textContent=money(q.total);$('live-total').textContent=money(q.total);
-    $('invoice-open').disabled=state.front.pending+state.back.pending>0||!sources.front||!sources.back;
+    $('invoice-open').disabled=state.front.pending+state.back.pending>0||pendingPortraits('front')||pendingPortraits('back')||!sources.front||!sources.back;
     const bytes=invoiceFiles().originals.reduce((sum,entry)=>sum+entry.file.size,0);
     $('attachment-footprint').textContent='Original uploads: '+(bytes/1_000_000).toFixed(2)+' MB of 10 MB total (including both mockups).';
     return q;
@@ -197,7 +235,7 @@
     const a=active(),[x,y,w,h]=region(),allOver=a.pattern==='grid',layers=state[current].layers;
     Object.assign(area.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
     ctx.clearRect(0,0,W,H);area.hidden=!!layers.length||allOver;stage.classList.toggle('has-artwork',!!layers.length);
-    updateQuote();previewTile(a);
+    updateQuote();previewTile(a);save.disabled=!layers.length||!sources[current]||pendingPortraits(current);copy.disabled=!a.art||portraitPending(a)||state[other()].layers.length+state[other()].pending>=MAX_LAYERS;
     const source=sources[current];if(!source||!layers.length)return;
     const patterns=layers.filter(layer=>layer.pattern==='grid'),singles=layers.filter(layer=>layer.pattern==='single');
     // Mosaics are always the background. Separate the foreground graphics
@@ -229,6 +267,9 @@
     pattern.value=a.pattern;cols.value=a.cols;rows.value=a.rows;$('grid-options').hidden=!allOver;
     $('grid-stagger').value=a.stagger;$('stagger-output').textContent=a.stagger+'%';
     $('grid-remove-background').checked=a.removeBackground;$('grid-tolerance').value=a.tolerance;$('tolerance-output').textContent=a.tolerance;
+    $('background-mode').value=a.backgroundMode;$('background-mode').disabled=!a.art||!a.removeBackground;
+    $('background-options').hidden=!a.removeBackground;
+    $('removal-strength-label').textContent=a.backgroundMode==='solid'?'Removal strength':'Edge cleanup';
     $('grid-tolerance').disabled=!a.art||!a.removeBackground;
     $('grid-remove-background').disabled=!a.art;
     cropEdges.forEach(edge=>{const otherEdge={left:'right',right:'left',top:'bottom',bottom:'top'}[edge],el=$('crop-'+edge);el.max=90-a.crop[otherEdge];el.value=a.crop[edge];el.disabled=!a.art;$('crop-'+edge+'-output').textContent=a.crop[edge]+'%';});
@@ -322,15 +363,16 @@
   cropEdges.forEach(edge=>{
     const el=$('crop-'+edge);
     el.addEventListener('input',()=>{$('crop-'+edge+'-output').textContent=el.value+'%';});
-    el.addEventListener('change',()=>{const a=active();a.crop[edge]=Number(el.value);a.tile=null;sync();});
+    el.addEventListener('change',()=>{const a=active();a.crop[edge]=Number(el.value);a.tile=null;startPortrait(a);sync();});
   });
-  $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;sync();});
+  $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;startPortrait(a);sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
   pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
   cols.addEventListener('change',()=>{active().cols=Number(cols.value);draw();});
   rows.addEventListener('change',()=>{active().rows=Number(rows.value);draw();});
   $('grid-stagger').addEventListener('input',()=>{active().stagger=Number($('grid-stagger').value);$('stagger-output').textContent=active().stagger+'%';draw();});
-  $('grid-remove-background').addEventListener('change',()=>{const a=active();a.removeBackground=$('grid-remove-background').checked;a.tile=null;sync();});
+  $('grid-remove-background').addEventListener('change',()=>{const a=active();a.removeBackground=$('grid-remove-background').checked;a.tile=null;startPortrait(a);sync();});
+  $('background-mode').addEventListener('change',()=>{const a=active();a.backgroundMode=$('background-mode').value;a.tile=null;startPortrait(a);sync();});
   $('grid-tolerance').addEventListener('input',()=>{$('tolerance-output').textContent=$('grid-tolerance').value;});
   $('grid-tolerance').addEventListener('change',()=>{const a=active();a.tolerance=Number($('grid-tolerance').value);a.tile=null;draw();});
   [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);a.x=Number(horizontal.value);a.y=Number(vertical.value);$('scale-output').textContent=a.scale+'%';draw();}));
@@ -353,7 +395,7 @@
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(event=>canvas.addEventListener(event,()=>{drag=null;}));
   save.addEventListener('click',()=>{
-    if(!state[current].layers.length||!sources[current])return;
+    if(!state[current].layers.length||!sources[current]||pendingPortraits(current))return;
     const result=document.createElement('canvas');result.width=W;result.height=H;const output=result.getContext('2d');
     const background=output.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.72);background.addColorStop(0,'#4b4d50');background.addColorStop(1,'#24272a');output.fillStyle=background;output.fillRect(0,0,W,H);
     output.drawImage(garment,0,0);output.drawImage(canvas,0,0);const name='blackbeard-'+root.dataset.apparel+'-'+current+'-'+color+'-mockup.png';
@@ -390,7 +432,7 @@
     return {originals,mapping};
   }
   function buildInvoice(){
-    const q=updateQuote();if(!q||state.front.pending+state.back.pending||!sources.front||!sources.back)return false;
+    const q=updateQuote();if(!q||state.front.pending+state.back.pending||pendingPortraits('front')||pendingPortraits('back')||!sources.front||!sources.back)return false;
     const config=quoteConfig(), details=$('invoice-details');
     invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label,files:invoiceFiles(),previews:[],reference:typeof window.crypto?.randomUUID==='function'?window.crypto.randomUUID():'BB-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
     details.replaceChildren();
