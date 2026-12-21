@@ -53,3 +53,12 @@ test('upsampling creates soft alpha edges, keeps RGB and never restores preexist
  assert.deepEqual([...out],[100,20,50,0,100,20,50,25,100,20,50,191,100,20,50,255]);
  assert.equal(original[7],100);
 });
+
+test('eliminates detached hair islands connected only by translucent noise',()=>{
+ const mask=scene();
+ for(let y=11;y<=18;y++){const i=y*W+13;mask.channels[0][i]=.77;mask.channels[1][i]=.23;mask.channels[4][i]=0;}
+ for(let y=19;y<=21;y++)for(let x=12;x<=15;x++){const i=y*W+x;mask.channels[0][i]=0;mask.channels[1][i]=1;mask.channels[4][i]=0;}
+ const alpha=createAlpha(mask,'face',34);
+ assert.equal(at(alpha,9,9),255);
+ assert.equal(at(alpha,13,20),0);
+});
