@@ -121,3 +121,13 @@
 .apparel-crop-header strong { color:#e8f0f3;font-size:.85rem; }
 .apparel-upload:has(input:disabled) { opacity:.55;cursor:not-allowed; }
 .apparel-file-row span,.apparel-invoice-details dd { overflow-wrap:anywhere; }
+
+/* Portrait controls only appear after explicitly enabling removal. */
+#background-options { display:grid;gap:.35rem;min-width:0; }
+#background-options[hidden] { display:none; }
+#background-options select { margin-top:0;font-size:.82rem; }
+#background-options label { display:flex;justify-content:space-between;gap:.4rem; }
+@media (max-width:480px) {
+  .apparel-tile-config:has(#background-options:not([hidden])) { grid-template-columns:1fr; }
+  .apparel-tile-config:has(#background-options:not([hidden])) .apparel-tile-preview { width:160px;max-width:100%;justify-self:center; }
+}
