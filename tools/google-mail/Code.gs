@@ -12,7 +12,7 @@ const BB_TYPES=['image/png','image/jpeg','image/webp'];
 const BB_PRODUCTS=['Custom T-shirt','Custom hoodie','Custom boxer briefs'];
 const BB_STATE_KEY='blackbeard-mail-state-v1';
 function doGet(){
-  return bbJson_({ok:true,service:'Blackbeard apparel invoice mailer',version:1});
+  return bbJson_({ok:true,service:'Blackbeard apparel invoice mailer',version:1,emailFormat:2});
 }
 function doPost(e){
   let reference='';
@@ -50,6 +50,7 @@ function bbValidate_(p){
   if(!BB_PRODUCTS.includes(p.product))throw new Error('Invalid garment.');
   const quote=bbText_(p.quote,30000,'quote');
   if(!p.settings||typeof p.settings!=='object'||Array.isArray(p.settings))throw new Error('Design configuration is missing.');
+  const summary=bbSummary_(p.product,p.settings);
   const settings=JSON.stringify(p.settings,null,2);
   if(settings.length>60000)throw new Error('Design configuration is too large.');
   if(!Array.isArray(p.attachments)||p.attachments.length<2||p.attachments.length>14)throw new Error('Both garment mockups are required.');
@@ -71,8 +72,48 @@ function bbValidate_(p){
     blobs.push(Utilities.newBlob(bytes,f.type,f.name));
   }
   if(mockups.size!==2)throw new Error('Both garment mockups are required.');
-  return {reference,name,email,product:p.product,quote,settings,blobs};
+  return {reference,name,email,product:p.product,quote,settings,summary,blobs};
 }
+
+function bbEscape_(value){
+  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function bbMoney_(cents){return '$'+(cents/100).toFixed(2);}
+function bbSummary_(product,settings){
+  const c=settings.config,q=settings.quote;
+  const key=BB_PRODUCTS.indexOf(product);
+  const colors={black:'Black',white:'White',heather:'Heather gray',navy:'Navy',royal:'Royal blue',red:'Red',forest:'Forest green',burgundy:'Burgundy'};
+  const sizes=key===2?['S','M','L','XL','2XL']:['XS','S','M','L','XL','2XL','3XL'];
+  if(!c||!q||c.product!==['tee','hoodie','underwear'][key]||!sizes.includes(c.size)||!Object.prototype.hasOwnProperty.call(colors,c.color)||!Number.isInteger(c.quantity)||c.quantity<1||c.quantity>100||!Array.isArray(c.front)||!Array.isArray(c.back)||c.front.length>6||c.back.length>6)throw new Error('Invalid garment configuration.');
+  for(const k of ['base','front','back','unit','total','quantity']){
+    if(!Number.isSafeInteger(q[k])||q[k]<0||q[k]>1000000)throw new Error('Invalid quote amount.');
+  }
+  if(q.quantity!==c.quantity||q.unit!==q.base+q.front+q.back||q.total!==q.unit*q.quantity)throw new Error('Invalid quote total.');
+  const label=(side)=>c[side].length?bbText_(q[side+'Label'],100,'print description').replace(/[\r\n]/g,' '):'No print';
+  return {size:c.size,color:colors[c.color],quantity:c.quantity,front:label('front'),back:label('back'),q};
+}
+function bbFormat_(order){
+  const s=order.summary,q=s.q,esc=bbEscape_,money=bbMoney_;
+  const originalCount=order.blobs.length-2;
+  const artwork=originalCount+' original artwork '+(originalCount===1?'file':'files');
+  const info=[['Customer',order.name],['Email',order.email],['Garment',order.product],['Color / size',s.color+' / '+s.size],['Quantity',s.quantity]];
+  const pricing=[['Base garment',money(q.base)],['Front — '+s.front,money(q.front)],['Back — '+s.back,money(q.back)],['Per garment',money(q.unit)],['Quantity',String(s.quantity)]];
+  const body=['BLACKBEARD GRAPHICS','New apparel invoice request','','ORDER DETAILS',...info.map(r=>r.join(': ')),'','PRICE BREAKDOWN',...pricing.map(r=>r.join(': ')),'Estimated merchandise subtotal: '+money(q.total),'Shipping and applicable taxes are not included. No payment has been taken.','','ATTACHMENTS','Front and back garment mockups, '+artwork+', and design specification (JSON).','','Reply to this email to contact the customer.','Reference: '+order.reference].join('\n');
+  const rows=(r)=>r.map(([key,val])=>'<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;color:#5b6470;font-size:14px;vertical-align:top;">'+esc(key)+'</td><td style="padding:8px 0 8px 16px;border-bottom:1px solid #e5e7eb;color:#18202b;font-size:14px;font-weight:600;text-align:right;overflow-wrap:anywhere;">'+esc(val)+'</td></tr>').join('');
+  const html='<div style="background:#f1f3f5;padding:20px 10px;font-family:Arial,Helvetica,sans-serif;color:#18202b;">'
+    +'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:auto;background:#ffffff;border:1px solid #d9dde2;border-radius:10px;overflow:hidden;"><tr><td style="background:#111820;padding:24px;color:#ffffff;border-bottom:4px solid #c8a355;">'
+    +'<div style="font-size:12px;letter-spacing:2px;font-weight:700;color:#e3c584;">BLACKBEARD GRAPHICS</div><div style="font-size:25px;line-height:1.25;font-weight:700;margin-top:10px;">New apparel invoice request</div></td></tr>'
+    +'<tr><td style="padding:24px;"><h2 style="font-size:16px;margin:0 0 10px;">Order details</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0">'+rows(info)+'</table>'
+    +'<h2 style="font-size:16px;margin:24px 0 10px;">Price breakdown</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0">'+rows(pricing)+'</table>'
+    +'<div style="margin-top:16px;background:#f2f4f6;border-left:4px solid #c8a355;padding:16px;"><div style="font-size:13px;color:#5b6470;">Estimated merchandise subtotal</div><div style="font-size:30px;font-weight:700;margin-top:4px;">'+money(q.total)+'</div></div>'
+    +'<p style="font-size:12px;color:#5b6470;line-height:1.5;">Shipping and applicable taxes are not included. No payment has been taken.</p>'
+    +'<h2 style="font-size:16px;margin:24px 0 10px;">Attachments</h2><p style="font-size:14px;line-height:1.6;margin:0;">Front and back garment mockups<br>'+esc(artwork)+'<br>Design specification (JSON)</p>'
+    +'<p style="font-size:14px;line-height:1.6;margin:24px 0 0;">Reply to this email to contact the customer.</p></td></tr>'
+    +'<tr><td style="padding:16px 24px;background:#f2f4f6;font-size:11px;color:#5b6470;overflow-wrap:anywhere;">Reference: '+esc(order.reference)+'</td></tr></table></div>';
+  const spec=JSON.stringify({reference:order.reference,product:order.product,...JSON.parse(order.settings)},null,2);
+  return {body,html,spec,subject:'Blackbeard Graphics | Invoice request — '+order.product+' · '+s.size+' · '+money(q.total)};
+}
+
 function bbDeliver_(order){
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {ok:false,reference:order.reference,message:'The mail service is busy. Please retry.'};
@@ -91,7 +132,13 @@ function bbDeliver_(order){
     history.push(entry);
     prop.setProperty(BB_STATE_KEY,JSON.stringify(history));
     try{
-      MailApp.sendEmail({to:BB_RECIPIENT,replyTo:order.email,name:'Blackbeard Graphics',subject:'Blackbeard Graphics apparel invoice request — '+order.product,body:order.quote+'\n\nReference: '+order.reference+'\n\nDesign settings:\n'+order.settings,attachments:order.blobs});
+      const formatted=bbFormat_(order);
+      const sorted=order.blobs.slice().sort((a,b)=>{
+        const rank=x=>x.getName()==='front-mockup.jpg'?0:x.getName()==='back-mockup.jpg'?1:2;
+        return rank(a)-rank(b);
+      });
+      const attachments=sorted.concat(Utilities.newBlob(formatted.spec,'application/json','design-specification.json'));
+      MailApp.sendEmail({to:BB_RECIPIENT,replyTo:order.email,name:'Blackbeard Graphics',subject:formatted.subject,body:formatted.body,htmlBody:formatted.html,attachments});
       entry.sent=true;
       prop.setProperty(BB_STATE_KEY,JSON.stringify(history));
       return {ok:true,reference:order.reference,attachments:order.blobs.length};
