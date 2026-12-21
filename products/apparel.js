@@ -379,7 +379,9 @@
     ['front','back'].forEach(side=>state[side].layers.forEach((layer,i)=>{
       if(!layer.file){mapping[side].push({source:'Blackbeard sample design',file:null});return;}
       if(!seen.has(layer.file)){
-        const safe=layer.file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'artwork';
+        const suffix=layer.file.type==='image/png'?'.png':layer.file.type==='image/webp'?'.webp':'.jpg';
+        let safe=layer.file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'artwork';
+        if(!(layer.file.type==='image/jpeg'?/\.jpe?g$/i.test(safe):safe.toLowerCase().endsWith(suffix)))safe=safe.replace(/\.[^.]+$/,'')+suffix;
         const filename=side+'-'+(i+1)+'-'+safe;
         seen.set(layer.file,filename);originals.push({file:layer.file,filename});
       }
@@ -390,7 +392,7 @@
   function buildInvoice(){
     const q=updateQuote();if(!q||state.front.pending+state.back.pending||!sources.front||!sources.back)return false;
     const config=quoteConfig(), details=$('invoice-details');
-    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label,files:invoiceFiles(),previews:[]};
+    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label,files:invoiceFiles(),previews:[],reference:typeof window.crypto?.randomUUID==='function'?window.crypto.randomUUID():'BB-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
     details.replaceChildren();
     detailRow(details,'Product',invoiceSnapshot.product);
     detailRow(details,'Color / Size',invoiceSnapshot.colorName+' / '+config.size);
@@ -424,9 +426,9 @@
   }
   const invoiceSubmit=$('invoice-submit'),invoiceStatus=$('invoice-status');
   let sendingInvoice=false;
-  const initialInvoiceStatus='FormSubmit will email your original uploads and both garment mockups to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.';
+  const initialInvoiceStatus='Your original uploads and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.';
   $('invoice-open').addEventListener('click',()=>{
-    if(buildInvoice()){invoiceSubmit.disabled=false;invoiceSubmit.textContent='Send invoice request →';invoiceStatus.textContent=initialInvoiceStatus;invoiceDialog.showModal();}
+    if(buildInvoice()){const ready=!!mail?.configured();invoiceSubmit.disabled=!ready;invoiceSubmit.textContent='Send invoice request →';invoiceStatus.textContent=ready?initialInvoiceStatus:'Invoice delivery is temporarily unavailable. Please contact Blackbeard Graphics.';invoiceDialog.showModal();}
   });
   $('invoice-close').addEventListener('click',()=>{if(!sendingInvoice)invoiceDialog.close();});
   invoiceDialog.addEventListener('cancel',e=>{if(sendingInvoice)e.preventDefault();});
@@ -441,9 +443,6 @@
     $('invoice-name').disabled=$('invoice-email').disabled=false;
     invoiceSubmit.textContent='Send invoice request →';
   }
-  // Keep the original design available if the customer returns from the
-  // delivery provider using the browser's back button.
-  window.addEventListener('pageshow',event=>{if(event.persisted&&sendingInvoice){restoreInvoiceControls();invoiceStatus.textContent=initialInvoiceStatus;}});
   $('invoice-form').addEventListener('submit',async e=>{
     e.preventDefault();
     if(!invoiceSnapshot||sendingInvoice)return;
@@ -451,26 +450,22 @@
     const s=invoiceSnapshot,name=$('invoice-name').value.trim(),email=$('invoice-email').value.trim(),honey=$('invoice-website').value;
     sendingInvoice=true;invoiceSubmit.disabled=true;$('invoice-close').disabled=true;invoiceSubmit.textContent='Preparing attachments…';
     $('invoice-name').disabled=$('invoice-email').disabled=true;
-    let nativeForm=null;
     try{
       const files=s.files.originals.map(x=>({blob:x.file,name:x.filename,kind:'original'}));
-      // Both sides are required, including a blank side, so the recipient
-      // always sees the complete order. Never resize original customer files.
+      // Both sides are required, including a blank side; original files are never resized.
       for(const preview of s.previews)files.unshift({blob:await canvasJpeg(preview.canvas),name:preview.side+'-mockup.jpg',kind:'mockup'});
-      const reference=typeof window.crypto?.randomUUID==='function'?window.crypto.randomUUID():'BB-'+Date.now();
-      nativeForm=mail.prepareForm({
-        name,email,honey,product:s.product,reference,quote:quoteText(),files,
+      invoiceStatus.textContent='Sending your quote, original artwork and both mockups…';
+      invoiceSubmit.textContent='Sending…';
+      await mail.send({
+        name,email,honey,product:s.product,reference:s.reference,quote:quoteText(),files,
         settings:{config:s.config,artworkFiles:s.files.mapping,quote:s.q}
-      },document,window.DataTransfer,window.File);
-      document.body.append(nativeForm);
-      invoiceStatus.textContent='Submitting your quote, original images and both mockups to the email delivery service…';
-      invoiceSubmit.textContent='Submitting…';
-      // Native multipart submission (not the AJAX endpoint, which does not
-      // document binary attachments). The provider handles confirmation.
-      HTMLFormElement.prototype.submit.call(nativeForm);
+      });
+      restoreInvoiceControls();
+      invoiceSubmit.disabled=true;
+      invoiceSubmit.textContent='Request sent';
+      invoiceStatus.textContent='Your invoice request and '+files.length+' image attachments were accepted by Google Mail. Thank you! Reference: '+s.reference+'.';
     }catch(err){
-      nativeForm?.remove();
-      invoiceStatus.textContent=err.message||'Unable to prepare the request. Your design is still on this page.';
+      invoiceStatus.textContent=err.message||'Unable to send the request. Your design is still on this page.';
       restoreInvoiceControls();
     }
   });
