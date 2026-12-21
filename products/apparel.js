@@ -22,7 +22,7 @@
   };
   const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
+  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
@@ -81,7 +81,10 @@
     $('base-price').textContent=money(q.base);$('front-price').textContent=money(q.front);$('back-price').textContent=money(q.back);
     $('price-quantity').textContent='× '+q.quantity;$('unit-price').textContent=money(q.unit);
     $('order-total').textContent=money(q.total);$('live-total').textContent=money(q.total);
-    $('invoice-open').disabled=state.front.pending+state.back.pending>0;return q;
+    $('invoice-open').disabled=state.front.pending+state.back.pending>0||!sources.front||!sources.back;
+    const bytes=invoiceFiles().originals.reduce((sum,entry)=>sum+entry.file.size,0);
+    $('attachment-footprint').textContent='Original uploads: '+(bytes/1_000_000).toFixed(2)+' MB of 10 MB total (including both mockups).';
+    return q;
   }
   // These image-specific exclusion paths follow the visible openings of the
   // original 900 × 900 flat-lay photographs. The garment remains visible, but
@@ -135,6 +138,7 @@
       let acc=0,median=25;for(let j=0;j<256;j++){acc+=hist[j];if(acc>=count/2){median=j;break;}}
       sources[side]={pixels,mask:createPrintMask(scratch,root.dataset.apparel,side),median:Math.max(8,median)};
       if(current===side){paintGarment();draw();}
+      updateQuote();
     };
     image.onerror=()=>{if(current===side)status.textContent='Garment preview could not load.';};
     image.src='/img/products/'+root.dataset.apparel+'-'+side+'.webp'+(root.dataset.apparel==='underwear'&&side==='back'?'?v=rear2':'');
@@ -248,9 +252,9 @@
     document.querySelectorAll('[data-side]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.side===current)));
     fileInput.value='';paintGarment();draw();
   }
-  function addLayer(side,image,name){
+  function addLayer(side,image,name,file=null){
     const st=state[side],a=fresh(side,st.layers.length);
-    a.art=image;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
+    a.art=image;a.file=file;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
   }
   function decodeImage(url){
     return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
@@ -258,14 +262,14 @@
   async function read(files){
     const side=current,st=state[side],incoming=Array.from(files||[]);
     if(!incoming.length)return;
-    const valid=incoming.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=20*1024*1024);
+    const valid=incoming.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=10_000_000);
     const accepted=valid.slice(0,Math.max(0,MAX_LAYERS-st.layers.length-st.pending));
-    if(!accepted.length){status.textContent=valid.length?'This side already has six images. Remove one to add more.':'Choose PNG, JPG or WebP images under 20 MB each.';fileInput.value='';return;}
+    if(!accepted.length){status.textContent=valid.length?'This side already has six images. Remove one to add more.':'Choose PNG, JPG or WebP images under 10 MB.';fileInput.value='';return;}
     st.pending+=accepted.length;if(current===side)sync();
     let failed=0,overlap=false;
     for(const file of accepted){
       const url=URL.createObjectURL(file);
-      try{const image=await decodeImage(url);overlap=addLayer(side,image,file.name)||overlap;}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
+      try{const image=await decodeImage(url);overlap=addLayer(side,image,file.name,file)||overlap;}catch{failed++;}finally{URL.revokeObjectURL(url);st.pending--;}
     }
     if(current===side){
       sync();
@@ -370,10 +374,23 @@
     const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
     dt.textContent=label;dd.textContent=value;div.append(dt,dd);list.append(div);
   }
+  function invoiceFiles(){
+    const originals=[],seen=new Map(),mapping={front:[],back:[]};
+    ['front','back'].forEach(side=>state[side].layers.forEach((layer,i)=>{
+      if(!layer.file){mapping[side].push({source:'Blackbeard sample design',file:null});return;}
+      if(!seen.has(layer.file)){
+        const safe=layer.file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'artwork';
+        const filename=side+'-'+(i+1)+'-'+safe;
+        seen.set(layer.file,filename);originals.push({file:layer.file,filename});
+      }
+      mapping[side].push({source:layer.name.replace(/[\x00-\x1f\x7f]/g,'_').slice(0,180)||'Artwork',file:seen.get(layer.file)});
+    }));
+    return {originals,mapping};
+  }
   function buildInvoice(){
-    const q=updateQuote();if(!q||state.front.pending+state.back.pending)return false;
+    const q=updateQuote();if(!q||state.front.pending+state.back.pending||!sources.front||!sources.back)return false;
     const config=quoteConfig(), details=$('invoice-details');
-    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label};
+    invoiceSnapshot={config,q,front:artworkLabel('front'),back:artworkLabel('back'),colorName:colorLabel(),product:pricing.products[config.product].label,files:invoiceFiles(),previews:[]};
     details.replaceChildren();
     detailRow(details,'Product',invoiceSnapshot.product);
     detailRow(details,'Color / Size',invoiceSnapshot.colorName+' / '+config.size);
@@ -387,8 +404,8 @@
     ['front','back'].forEach(side=>{
       current=side;paintGarment();draw();
       const figure=document.createElement('figure'),mini=document.createElement('canvas'),caption=document.createElement('figcaption');
-      mini.width=mini.height=450;const out=mini.getContext('2d');out.fillStyle='#323639';out.fillRect(0,0,450,450);out.drawImage(garment,0,0,450,450);out.drawImage(canvas,0,0,450,450);
-      caption.textContent=upper(side);figure.append(mini,caption);previews.append(figure);
+      mini.width=mini.height=900;const out=mini.getContext('2d');out.fillStyle='#323639';out.fillRect(0,0,900,900);out.drawImage(garment,0,0,900,900);out.drawImage(canvas,0,0,900,900);
+      caption.textContent=upper(side);figure.append(mini,caption);previews.append(figure);invoiceSnapshot.previews.push({side,canvas:mini});
     });
     current=old;sync();
     return true;
@@ -402,23 +419,60 @@
       'Quantity: '+c.quantity,'Base garment: '+money(q.base),'Front: '+s.front+' | '+money(q.front),
       'Back: '+s.back+' | '+money(q.back),'Per garment: '+money(q.unit),
       'Estimated merchandise subtotal: '+money(q.total),'Shipping and applicable taxes are not included.',
-      'Artwork file names: Front: '+(state.front.layers.map(a=>a.name).join(', ')||'None')+' / Back: '+(state.back.layers.map(a=>a.name).join(', ')||'None'),
-      'Please attach the original artwork and mockups to your invoice request.'].join('\n');
+      'Artwork sources: Front: '+(s.files.mapping.front.map(a=>a.source).join(', ')||'None')+' / Back: '+(s.files.mapping.back.map(a=>a.source).join(', ')||'None'),
+      'Original uploads and front/back mockups accompany the submitted request.'].join('\n');
   }
-  $('invoice-open').addEventListener('click',()=>{if(buildInvoice())invoiceDialog.showModal();});
-  $('invoice-close').addEventListener('click',()=>invoiceDialog.close());
+  const invoiceSubmit=$('invoice-submit'),invoiceStatus=$('invoice-status');
+  let sendingInvoice=false;
+  const initialInvoiceStatus='FormSubmit will email your original uploads and both garment mockups to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.';
+  $('invoice-open').addEventListener('click',()=>{
+    if(buildInvoice()){invoiceSubmit.disabled=false;invoiceSubmit.textContent='Send invoice request →';invoiceStatus.textContent=initialInvoiceStatus;invoiceDialog.showModal();}
+  });
+  $('invoice-close').addEventListener('click',()=>{if(!sendingInvoice)invoiceDialog.close();});
+  invoiceDialog.addEventListener('cancel',e=>{if(sendingInvoice)e.preventDefault();});
   $('invoice-download').addEventListener('click',()=>{
     if(!invoiceSnapshot)return;const blob=new Blob([quoteText()],{type:'text/plain'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='blackbeard-apparel-quote.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
-  $('invoice-form').addEventListener('submit',e=>{
+  const mail=window.BlackbeardInvoiceMail;
+  const canvasJpeg=c=>new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not create a mockup. Please retry.')),'image/jpeg',.86));
+  function restoreInvoiceControls(){
+    sendingInvoice=false;invoiceSubmit.disabled=false;$('invoice-close').disabled=false;
+    $('invoice-name').disabled=$('invoice-email').disabled=false;
+    invoiceSubmit.textContent='Send invoice request →';
+  }
+  // Keep the original design available if the customer returns from the
+  // delivery provider using the browser's back button.
+  window.addEventListener('pageshow',event=>{if(event.persisted&&sendingInvoice){restoreInvoiceControls();invoiceStatus.textContent=initialInvoiceStatus;}});
+  $('invoice-form').addEventListener('submit',async e=>{
     e.preventDefault();
-    if(!invoiceSnapshot)return;
-    // An external invoicing provider has not been connected. This prepares a
-    // request in the customer's mail client, never an automatic paid invoice.
-    $('invoice-status').textContent='Email draft prepared. Attach your artwork and send it to Blackbeard for invoice review. No payment was taken.';
-    const subject='Custom apparel invoice request – '+invoiceSnapshot.product;
-    window.location.href='mailto:mrericsouza@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(quoteText());
+    if(!invoiceSnapshot||sendingInvoice)return;
+    if(!$('invoice-form').reportValidity())return;
+    const s=invoiceSnapshot,name=$('invoice-name').value.trim(),email=$('invoice-email').value.trim(),honey=$('invoice-website').value;
+    sendingInvoice=true;invoiceSubmit.disabled=true;$('invoice-close').disabled=true;invoiceSubmit.textContent='Preparing attachments…';
+    $('invoice-name').disabled=$('invoice-email').disabled=true;
+    let nativeForm=null;
+    try{
+      const files=s.files.originals.map(x=>({blob:x.file,name:x.filename,kind:'original'}));
+      // Both sides are required, including a blank side, so the recipient
+      // always sees the complete order. Never resize original customer files.
+      for(const preview of s.previews)files.unshift({blob:await canvasJpeg(preview.canvas),name:preview.side+'-mockup.jpg',kind:'mockup'});
+      const reference=typeof window.crypto?.randomUUID==='function'?window.crypto.randomUUID():'BB-'+Date.now();
+      nativeForm=mail.prepareForm({
+        name,email,honey,product:s.product,reference,quote:quoteText(),files,
+        settings:{config:s.config,artworkFiles:s.files.mapping,quote:s.q}
+      },document,window.DataTransfer,window.File);
+      document.body.append(nativeForm);
+      invoiceStatus.textContent='Submitting your quote, original images and both mockups to the email delivery service…';
+      invoiceSubmit.textContent='Submitting…';
+      // Native multipart submission (not the AJAX endpoint, which does not
+      // document binary attachments). The provider handles confirmation.
+      HTMLFormElement.prototype.submit.call(nativeForm);
+    }catch(err){
+      nativeForm?.remove();
+      invoiceStatus.textContent=err.message||'Unable to prepare the request. Your design is still on this page.';
+      restoreInvoiceControls();
+    }
   });
   $('garment-quantity').addEventListener('input',updateQuote);
   $('garment-size').addEventListener('change',updateQuote);
