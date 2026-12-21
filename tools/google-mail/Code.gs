@@ -4,8 +4,8 @@
  * No recipient, subject, CC or BCC is accepted from the public request.
  */
 const BB_RECIPIENT='mrericsouza@gmail.com';
-const BB_MAX_BYTES=10_000_000;
-const BB_MAX_BODY=13_600_000;
+const BB_MAX_BYTES=10000000;
+const BB_MAX_BODY=13600000;
 const BB_LIMIT_HOUR=10;
 const BB_LIMIT_DAY=40;
 const BB_TYPES=['image/png','image/jpeg','image/webp'];
@@ -48,10 +48,10 @@ function bbValidate_(p){
   const email=bbText_(p.email,254,'customer email');
   if(/[\r\n]/.test(name)||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))throw new Error('Invalid contact information.');
   if(!BB_PRODUCTS.includes(p.product))throw new Error('Invalid garment.');
-  const quote=bbText_(p.quote,30_000,'quote');
+  const quote=bbText_(p.quote,30000,'quote');
   if(!p.settings||typeof p.settings!=='object'||Array.isArray(p.settings))throw new Error('Design configuration is missing.');
   const settings=JSON.stringify(p.settings,null,2);
-  if(settings.length>60_000)throw new Error('Design configuration is too large.');
+  if(settings.length>60000)throw new Error('Design configuration is too large.');
   if(!Array.isArray(p.attachments)||p.attachments.length<2||p.attachments.length>14)throw new Error('Both garment mockups are required.');
   const names=new Set(),mockups=new Set(),blobs=[];
   let total=0;
@@ -75,18 +75,18 @@ function bbValidate_(p){
 }
 function bbDeliver_(order){
   const lock=LockService.getScriptLock();
-  if(!lock.tryLock(10_000))return {ok:false,reference:order.reference,message:'The mail service is busy. Please retry.'};
+  if(!lock.tryLock(10000))return {ok:false,reference:order.reference,message:'The mail service is busy. Please retry.'};
   try{
     const prop=PropertiesService.getScriptProperties(),now=Date.now();
     let history;try{history=JSON.parse(prop.getProperty(BB_STATE_KEY)||'[]')}catch{history=[]}
     if(!Array.isArray(history))history=[];
-    history=history.filter(x=>x&&typeof x.time==='number'&&now-x.time<86_400_000);
+    history=history.filter(x=>x&&typeof x.time==='number'&&now-x.time<86400000);
     const previous=history.find(x=>x.reference===order.reference);
     if(previous){
       if(previous.sent)return {ok:true,reference:order.reference,attachments:previous.attachments};
       return {ok:false,reference:order.reference,message:'The earlier attempt could not be confirmed. Contact Blackbeard with your reference instead of resubmitting.'};
     }
-    if(history.length>=BB_LIMIT_DAY||history.filter(x=>now-x.time<3_600_000).length>=BB_LIMIT_HOUR||MailApp.getRemainingDailyQuota()<1)return {ok:false,reference:order.reference,message:'The mail service has reached its temporary capacity. Please try later.'};
+    if(history.length>=BB_LIMIT_DAY||history.filter(x=>now-x.time<3600000).length>=BB_LIMIT_HOUR||MailApp.getRemainingDailyQuota()<1)return {ok:false,reference:order.reference,message:'The mail service has reached its temporary capacity. Please try later.'};
     const entry={reference:order.reference,time:now,attachments:order.blobs.length,sent:false};
     history.push(entry);
     prop.setProperty(BB_STATE_KEY,JSON.stringify(history));

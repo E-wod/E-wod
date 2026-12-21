@@ -5,8 +5,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const MAX_BYTES=10_000_000;
-  // Replace only after deploying and testing the owner-authorized Apps Script.
-  const ENDPOINT='';
+  // Public, fixed-recipient, owner-authorized Apps Script mail endpoint.
+  const ENDPOINT='https://script.google.com/macros/s/AKfycbwf_wbxUF-MlF8rtsVYxDO4LJfW7k20_XzPZWgcBDPvQMx9Rtk92dDKP44qbeMB0tDJZw/exec';
   const types=['image/png','image/jpeg','image/webp'];
   const totalBytes=files=>files.reduce((sum,f)=>sum+f.blob.size,0);
   function configured(endpoint=ENDPOINT){
