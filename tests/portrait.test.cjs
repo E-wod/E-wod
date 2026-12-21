@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createAlpha,applyAlpha}=require('../products/portrait.js');
+const {createAlpha,applyAlpha,featherMask,featherCrop}=require('../products/portrait.js');
 const W=24,H=24,N=W*H;
 function scene(){
  const channels=Array.from({length:6},()=>new Float32Array(N));
@@ -61,4 +61,22 @@ test('eliminates detached hair islands connected only by translucent noise',()=>
  const alpha=createAlpha(mask,'face',34);
  assert.equal(at(alpha,9,9),255);
  assert.equal(at(alpha,13,20),0);
+});
+
+test('near-face skin misclassification is preserved without retaining distant body skin',()=>{
+ const m=scene();let i=6*W+6;
+ for(const c of m.channels)c[i]=0;m.channels[2][i]=.85;m.channels[0][i]=.15;
+ const a=createAlpha(m,'face',20);
+ assert.ok(at(a,6,6)>0);assert.equal(at(a,3,16),0);
+});
+test('feather softens mask edges and preserves opaque interiors',()=>{
+ const a=new Uint8ClampedArray(81);for(let y=2;y<7;y++)for(let x=2;x<7;x++)a[y*9+x]=255;
+ const b=featherMask(a,9,9,1);
+ assert.equal(b[4*9+4],255);assert.ok(b[4*9+1]>0&&b[4*9+1]<255);assert.ok(b[4*9+2]<255);assert.equal(b[0],0);
+});
+test('manual crop feathers only cropped sides; full image and internal details unchanged',()=>{
+ const src=new Uint8ClampedArray(40*40*4).fill(255);
+ const pixels=featherCrop(src,40,40,{left:10,right:0,top:0,bottom:0},10);
+ assert.equal(pixels[3],0);assert.ok(pixels[7]>0&&pixels[7]<255);assert.equal(pixels[4*5+3],255);assert.equal(pixels[4*39+3],255);
+ assert.deepEqual(featherCrop(src,40,40,{left:0,right:0,top:0,bottom:0},3),src);
 });
