@@ -22,7 +22,7 @@
   };
   const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:true,tolerance:34,crop:blankCrop(),tile:null});
+  const fresh=(side,index=0)=>({art:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,tolerance:34,crop:blankCrop(),tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
