@@ -1,12 +1,12 @@
 # Gmail apparel invoice delivery
 The owner-hosted Google Apps Script uses only `MailApp` to send actual binary attachments to the fixed destination `mrericsouza@gmail.com`. It does not read Gmail, create customer accounts, collect payment, or configure Netlify.
 
-## Required one-time setup before merging
+## Owner deployment and maintenance
 1. Sign into the receiving Google account at https://script.google.com/ and create a new project named Blackbeard Graphics Invoice Mailer.
 2. Paste the project's `tools/google-mail/Code.gs` into the script editor and save.
 3. In Deploy → New deployment, select Web app, execute as yourself, allow Anyone (including visitors without Google accounts), and authorize the **send mail only** permission. The endpoint must be public to accept customer requests. Do not grant inbox-reading access.
-4. Copy the deployed `https://script.google.com/macros/s/.../exec` URL into `ENDPOINT` in `products/gmail-invoice.js`. A draft with an empty endpoint deliberately disables sending and must not be merged.
-5. Deploy the preview. Submit a clearly labeled test design with genuine small PNG/JPEG/WebP uploads on both sides; check the original files and both mockups arrive in Gmail. Repeat the test from the production domain after merge. Verify status is shown only after the script returns a matching successful MailApp receipt.
+4. Copy the deployed `https://script.google.com/macros/s/.../exec` URL into `ENDPOINT` in `products/gmail-invoice.js`. The public endpoint is configured in this file; update it only if replacing the deployed Apps Script.
+5. Check the deployment preview. Submit a clearly labeled test design with genuine small PNG/JPEG/WebP uploads on both sides; check the original files and both mockups arrive in Gmail. Repeat the test from the production domain after merge. Verify status is shown only after the script returns a matching successful MailApp receipt.
 
 ## Safeguards and limitations
 The email destination is hardcoded on the server; client-supplied destinations are ignored. The service accepts an itemized estimate and up to 14 image attachments (both garment mockups and up to 12 original files), with a 10 MB aggregate cap before encoding and independent server checks. Image signatures, filenames, product, reply address, size, and a honeypot are validated. Request references limit duplicate sends; the fixed-recipient public endpoint has a 10-per-hour and 40-per-24-hour cap plus Google's mail quota. These controls limit abuse but are not a full CAPTCHA or per-customer authentication system. No uploaded bytes are persisted by the code beyond delivery into Gmail, and the script stores only a bounded history of request references/status to limit duplicate sends. If submission fails or confirmation is uncertain, the browser retains the design and displays a failure message; customers can retry or contact Blackbeard.
