@@ -18,7 +18,8 @@
   <script defer src="/products/pricing.js?v=6"></script>
   <script defer src="/products/mosaic.js?v=1"></script>
   <script defer src="/products/placement.js?v=1"></script>
-  <script defer src="/products/apparel.js?v=11"></script>
+  <script defer src="/products/invoice-mail.js?v=1"></script>
+  <script defer src="/products/apparel.js?v=12"></script>
 </head>
 <body class="products-page product-detail-page">
   <div class="storm-sea" aria-hidden="true"></div>
@@ -74,8 +75,9 @@
             <span class="upload-symbol" aria-hidden="true">↑</span>
             <strong>Add images</strong>
             <span>or drop them here</span>
-            <small>PNG, JPG or WebP · 20 MB each · 6 per side</small>
+            <small>PNG, JPG or WebP · 6 per side · 10 MB email limit</small>
           </div>
+          <p class="apparel-note" id="attachment-footprint">Original uploads: 0.00 MB of 10 MB total (including both mockups).</p>
           <div class="apparel-file-row"><span id="artwork-status" role="status" aria-live="polite">No artwork selected</span><button type="button" class="apparel-text-button" id="clear-artwork" disabled>Remove selected</button></div>
           <div class="apparel-layer-row" id="artwork-layer-row" hidden>
             <label for="artwork-layer">Edit artwork<select id="artwork-layer"></select></label><span id="layer-count" class="apparel-layer-count">0 / 6</span>
@@ -135,7 +137,7 @@
           <p class="apparel-note">Combined artwork charges are $4–$14 per printed side, based on layout, size and number of images. Shipping and applicable taxes are not included.</p>
         </section>
         <button type="button" id="invoice-open" class="product-action apparel-inquire">Request Invoice <span aria-hidden="true">→</span></button>
-        <p class="apparel-note">Images are edited independently on each side. Your artwork stays on your device until you send an invoice request.</p>
+        <p class="apparel-note">Images are edited independently on each side. Your artwork stays on your device until you submit an invoice request through FormSubmit.</p>
       </section>
     </div>
   </main>
@@ -151,7 +153,7 @@
         <div class="apparel-field"><label for="invoice-email">Email for invoice</label><input type="email" id="invoice-email" name="email" maxlength="254" autocomplete="email" required></div>
         <button type="submit" class="product-action apparel-inquire" id="invoice-submit">Send invoice request <span aria-hidden="true">→</span></button>
         <button type="button" class="apparel-text-button" id="invoice-download">Save quote preview</button>
-        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">Your original uploads and both garment mockups will be sent with the request. No payment will be taken.</p>
+        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">FormSubmit will email your original uploads and both garment mockups to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.</p>
       </form>
     </dialog>
 </body>
