@@ -52,13 +52,13 @@
   }
   // Only keep connected foreground components that include a credible face.
   // This avoids extracting a body, object, or false-positive hair on its own.
-  function keepFaceComponents(prob,face,w,h){
+  function keepFaceComponents(prob,face,w,h,threshold=.14){
     const n=w*h,seen=new Uint8Array(n),keep=new Uint8Array(n),queue=new Int32Array(n);
     const minFace=Math.max(3,Math.ceil(n*.000035));
     for(let start=0;start<n;start++){
-      if(seen[start]||prob[start]<.14)continue;
+      if(seen[start]||prob[start]<threshold)continue;
       let front=0,end=0,faceCount=0;
-      const push=p=>{if(!seen[p]&&prob[p]>=.14){seen[p]=1;queue[end++]=p;}};
+      const push=p=>{if(!seen[p]&&prob[p]>=threshold){seen[p]=1;queue[end++]=p;}};
       push(start);
       while(front<end){
         const p=queue[front++],x=p%w,y=Math.floor(p/w);if(face[p]>=.45)faceCount++;
@@ -91,6 +91,16 @@
       // Preserve a credible face even at high edge-cleanup settings.
       const v=clamp((Math.max(prob[p],face[p]*1.12)-low)/(high-low),0,1);
       alpha[p]=Math.round(255*v*v*(3-2*v));if(alpha[p]>32)count++;
+    }
+    // Remove detached cutout islands that are only joined to the face through
+    // near-transparent model noise. Keep a two-pixel feather around the core.
+    const soft=Float32Array.from(alpha,v=>v/255);
+    const anchored=keepFaceComponents(soft,face,w,h,.18);
+    const distance=headDistance(anchored,w,h);
+    count=0;
+    for(let i=0;i<n;i++){
+      if(distance[i]>2)alpha[i]=0;
+      if(alpha[i]>32)count++;
     }
     return count>=Math.max(2,Math.ceil(n*.00005))?{width:w,height:h,alpha}:null;
   }
