@@ -15,8 +15,9 @@
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <script defer src="../../main.js?v=type75"></script>
   <link rel="stylesheet" href="/products/apparel.css?v=7">
-  <link rel="stylesheet" href="/products/kits.css?v=1">
-  <script defer src="/products/kits.js?v=1"></script>
+  <link rel="stylesheet" href="/products/kits.css?v=2">
+  <script defer src="/products/gmail-invoice.js?v=4"></script>
+  <script defer src="/products/kits.js?v=2"></script>
 </head>
 <body class="products-page product-detail-page kits-page">
   <div class="storm-sea" aria-hidden="true"></div>
@@ -44,10 +45,11 @@
       <p class="products-subtitle">Create your own component package.</p>
     </section>
     <div class="kit-layout">
-      <section class="kit-preview apparel-preview" aria-label="Carbon fiber style reference">
+      <section class="kit-preview apparel-preview" aria-label="Custom carbon fiber kit preview">
         <div class="kit-preview-heading"><div><h2 id="kit-vehicle-title">2005 Chevrolet Corvette C6</h2><p id="kit-preview-label" aria-live="polite">Hood · Sleek smooth</p></div></div>
-        <div id="kit-stage" class="kit-stage kit-sprite" data-vehicle="corvette" data-style="sleek" data-view="front" role="img" aria-label="Corvette sleek smooth hood concept reference"></div>
-        <div class="kit-preview-footer"><p>Selected component style reference. Mixed kits are summarized individually, not rendered as one combined vehicle.</p></div>
+        <div class="apparel-view-tabs kit-view-tabs" role="group" aria-label="Vehicle view"><button type="button" data-kit-view="front" aria-pressed="true">Front</button><button type="button" data-kit-view="rear" aria-pressed="false">Rear</button></div>
+        <div class="kit-stage-frame"><canvas id="kit-stage" class="kit-stage" width="512" height="512" role="img" aria-label="Custom vehicle concept mockup"></canvas></div>
+        <div class="kit-preview-footer"><p>Your selected components are combined in the live concept mockup. <span id="kit-render-status" role="status"></span></p></div>
         <div class="kit-compare" id="kit-compare" role="group" aria-label="Compare styles for selected component"></div>
       </section>
       <section class="kit-controls apparel-controls" aria-label="Configure body kit">
@@ -60,7 +62,7 @@
           <div class="kit-quote-line"><span>Custom fabrication quote</span><strong>On request</strong></div>
           <p class="apparel-note">Concept package only. Confirm fitment, mounting requirements and fabrication cost before ordering. Grand Prix designs are intended for motorsport evaluation; no aerodynamic or road-use certification is claimed.</p>
         </div>
-        <button class="product-action apparel-inquire" type="button" id="kit-quote-open">Request a custom quote <span aria-hidden="true">→</span></button>
+        <button class="product-action apparel-inquire" type="button" id="kit-quote-open" disabled>Request a custom quote <span aria-hidden="true">→</span></button>
         <button type="button" class="apparel-text-button kit-copy" id="kit-copy">Copy configuration link</button><input class="kit-copy-fallback" id="kit-copy-fallback" aria-label="Configuration link" readonly hidden>
         <p class="apparel-note" id="kit-copy-status" role="status"></p>
       </section>
@@ -68,14 +70,17 @@
     <dialog class="apparel-invoice-dialog kit-dialog" id="kit-dialog" aria-labelledby="kit-dialog-title">
       <form id="kit-form" class="apparel-invoice-form">
         <div class="apparel-invoice-heading"><div><h2 id="kit-dialog-title">Request a custom quote</h2><p>Tell us how to reach you about this configuration.</p></div><button type="button" class="apparel-dialog-close" id="kit-close" aria-label="Close quote request">×</button></div>
+        <div class="apparel-invoice-preview"><figure><canvas id="kit-quote-front" width="512" height="512" aria-label="Front mockup"></canvas><figcaption>Front</figcaption></figure><figure><canvas id="kit-quote-back" width="512" height="512" aria-label="Rear mockup"></canvas><figcaption>Rear</figcaption></figure></div>
         <dl class="kit-dialog-details" id="kit-dialog-details"></dl>
         <label for="kit-name">Name</label><input id="kit-name" name="name" autocomplete="name" maxlength="100" required>
         <label for="kit-email">Email</label><input id="kit-email" name="email" type="email" autocomplete="email" maxlength="254" required>
         <label for="kit-notes">Fitment details or notes (optional)</label><textarea id="kit-notes" name="notes" maxlength="1000" rows="4" placeholder="Trim, modifications, intended use…"></textarea>
-        <button type="submit" class="product-action apparel-inquire" id="kit-submit">Open email quote request <span aria-hidden="true">→</span></button>
-        <p class="apparel-note" id="kit-response" role="status">Your email app will open with the prepared request. Review and send it to us. No payment will be taken.</p>
+        <div class="kit-honeypot" aria-hidden="true"><label for="kit-website">Leave this field blank</label><input id="kit-website" name="website" tabindex="-1" autocomplete="off"></div>
+        <button type="submit" class="product-action apparel-inquire" id="kit-submit" disabled>Send quote request <span aria-hidden="true">→</span></button>
+        <p class="apparel-note" id="kit-response" role="status">Your selected parts and both vehicle mockups will be sent directly to Blackbeard. No payment will be taken.</p>
       </form>
     </dialog>
   </main>
 </body>
 </html>
+

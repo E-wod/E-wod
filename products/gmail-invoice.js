@@ -19,13 +19,16 @@
   }
   async function buildPayload(data){
     const {files,name,email,honey,product,reference,quote,settings}=data;
-    if(!Array.isArray(files)||files.length<2||files.length>14)throw new Error('Both garment mockups are required.');
-    if(new Set(files.map(f=>f.name)).size!==files.length||!['front-mockup.jpg','back-mockup.jpg'].every(name=>files.some(f=>f.name===name&&f.kind==='mockup'&&f.blob?.type==='image/jpeg')))throw new Error('Both garment mockups are required.');
+    const kind=data.kind==='kit'?'kit':'apparel';
+    const mockupError=kind==='kit'?'Both vehicle mockups are required.':'Both garment mockups are required.';
+    if(!Array.isArray(files)||files.length<2||files.length>14)throw new Error(mockupError);
+    if(new Set(files.map(f=>f.name)).size!==files.length||!['front-mockup.jpg','back-mockup.jpg'].every(name=>files.some(f=>f.name===name&&f.kind==='mockup'&&f.blob?.type==='image/jpeg')))throw new Error(mockupError);
+    if(kind==='kit'&&(files.length!==2||files.some(f=>f.kind!=='mockup')))throw new Error(mockupError);
     if(files.some(f=>!f.blob||!Number.isInteger(f.blob.size)||f.blob.size<1||!types.includes(f.blob.type)||!['mockup','original'].includes(f.kind)))throw new Error('An image attachment could not be prepared.');
     if(totalBytes(files)>MAX_BYTES)throw new Error('All original images plus both mockups must be 10 MB or less. Remove an image or upload smaller files; no artwork has been sent.');
     const attachments=[];
     for(const item of files)attachments.push({name:item.name,type:item.blob.type,kind:item.kind,bytes:item.blob.size,base64:await encode(item.blob)});
-    return {version:1,name,email,honey,product,reference,quote,settings,attachments};
+    return {version:1,kind,name,email,honey,product,reference,quote,settings,attachments};
   }
   async function send(data,{endpoint=ENDPOINT,fetcher=fetch}={}){
     if(!configured(endpoint))throw new Error('Invoice delivery is not configured yet. Please contact Blackbeard Graphics; your design is still here.');
@@ -49,3 +52,4 @@
   }
   return Object.freeze({MAX_BYTES,ENDPOINT,configured,totalBytes,buildPayload,send});
 });
+

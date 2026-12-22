@@ -1,4 +1,28 @@
-const test=require('node:test');const assert=require('node:assert/strict');const k=require('../products/kits.js');
-test('all three vehicles have three styles for each independent component',()=>{assert.equal(Object.keys(k.VEHICLES).length,3);assert.equal(Object.keys(k.STYLES).length,3);assert.equal(k.PARTS.length,4);for(const v of Object.keys(k.VEHICLES))for(const h of Object.keys(k.STYLES))for(const f of Object.keys(k.STYLES))for(const s of Object.keys(k.STYLES))for(const r of Object.keys(k.STYLES)){const c={vehicle:v,hood:h,front:f,skirts:s,rear:r};assert.deepEqual(k.parse(k.serialize(c)),c);}});
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const k=require('../products/kits.js');
+test('all three vehicles have three styles for each independent component',()=>{
+  let n=0;
+  for(const vehicle of Object.keys(k.VEHICLES))
+  for(const hood of Object.keys(k.STYLES))for(const front of Object.keys(k.STYLES))
+  for(const skirts of Object.keys(k.STYLES))for(const rear of Object.keys(k.STYLES)){
+    const c={vehicle,hood,front,skirts,rear};
+    assert.deepEqual(k.parse(k.serialize(c)),c);
+    for(const view of ['front','rear']){
+      const plan=k.renderPlan(c,view);
+      assert.equal(plan.base,'sleek');
+      const visible=view==='front'?['hood','front','skirts']:['rear','skirts'];
+      assert.deepEqual(Object.fromEntries(plan.layers.map(l=>[l.part,l.style])),Object.fromEntries(visible.filter(part=>c[part]!=='sleek').map(part=>[part,c[part]])));
+      assert.ok(plan.layers.every(l=>l.polygon.length>=3));
+    }
+    n++;
+  }
+  assert.equal(n,243);
+});
 test('malformed selections fall back safely',()=>{assert.deepEqual(k.parse('?vehicle=constructor&hood=__proto__&front=bad'),{vehicle:'corvette',hood:'sleek',front:'sleek',skirts:'sleek',rear:'sleek'});});
-test('quote includes independently configured parts and reply details',()=>{const c={vehicle:'viper',hood:'sleek',front:'race',skirts:'aggressive',rear:'race'};const link='https://www.blackbeardgraphics.com/products/carbon-fiber/?'+k.serialize(c);const m=k.mailto(c,{name:'Sample & Co',email:'sample@example.com',notes:'Fitment check + no wing'},link);const q=new URLSearchParams(m.split('?')[1]);assert.match(q.get('subject'),/1996 Dodge Viper RT\/10/);assert.match(q.get('body'),/Hood: Sleek smooth\nFront bumper: Grand Prix race spec\nSide skirts: Aggressive rugged\nRear bumper: Grand Prix race spec/);assert.ok(q.get('body').includes(link));assert.ok(q.get('body').includes('Sample & Co'));assert.ok(m.startsWith('mailto:mrericsouza@gmail.com?'));});
+test('quote payload contains independent parts, customer and both rendered mockups',()=>{
+  const config={vehicle:'viper',hood:'sleek',front:'race',skirts:'aggressive',rear:'race'};
+  const files=[{name:'front-mockup.jpg'},{name:'back-mockup.jpg'}];
+  const data=k.quoteData(config,{name:' Sample ',email:'sample@example.com',notes:'Keep factory roof',honey:''},'test-kit-0001',files);
+  assert.equal(data.kind,'kit');assert.equal(data.name,'Sample');assert.equal(data.product,'Carbon fiber body kit');assert.deepEqual(data.settings.config,config);assert.equal(data.settings.notes,'Keep factory roof');assert.equal(data.files,files);
+});

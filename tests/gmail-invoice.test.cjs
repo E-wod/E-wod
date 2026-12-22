@@ -68,3 +68,30 @@ test('blank garments keep both mockups and spec, with no original artwork',async
  const p=await mail.buildPayload({...order,files:files.slice(2),settings:{config:{product:'hoodie',size:'L',color:'black',quantity:1,front:[],back:[]},quote:{base:3500,front:0,back:0,unit:3500,quantity:1,total:3500,frontLabel:'No print',backLabel:'No print'},artworkFiles:{front:[],back:[]}}});
  const rt=runtime();assert.equal(rt.post(p).attachments,2);assert.equal(rt.sent[0].attachments.length,3);assert.match(rt.sent[0].body,/No print/);
 });
+
+
+test('carbon fiber quotes use the same fixed recipient and real front/rear mockups with clean email',async()=>{
+ const k=require('../products/kits.js'),rt=runtime(),config={vehicle:'viper',hood:'sleek',front:'race',skirts:'aggressive',rear:'race'};
+ const kit=k.quoteData(config,{name:'TEST Customer',email:'customer@example.com',notes:'Keep factory roof <b>not markup</b>'},'test-kit-000001',files.slice(2));
+ const payload=await mail.buildPayload(kit);
+ assert.equal(payload.kind,'kit');
+ const result=await mail.send(kit,{endpoint,fetcher:async(url,opts)=>({ok:true,json:async()=>rt.post(JSON.parse(opts.body))})});
+ assert.equal(result.attachments,2);const m=rt.sent[0];assert.equal(m.to,'mrericsouza@gmail.com');assert.equal(m.replyTo,'customer@example.com');
+ assert.match(m.subject,/Carbon fiber quote — 1996 Dodge Viper RT\/10/);assert.match(m.body,/Front bumper: Grand Prix race spec/);assert.match(m.body,/Side skirts: Aggressive rugged/);assert.match(m.body,/Hood: Sleek smooth/);assert.match(m.body,/Rear bumper: Grand Prix race spec/);
+ assert.match(m.body,/pricing|price/);assert.match(m.htmlBody,/&lt;b&gt;not markup&lt;\/b&gt;/);assert.doesNotMatch(m.htmlBody,/<b>not markup<\/b>/);
+ assert.deepEqual(Array.from(m.attachments,a=>a.name),['front-mockup.jpg','back-mockup.jpg','design-specification.json']);
+ assert.deepEqual(JSON.parse(m.attachments[2].bytes).config,config);
+ for(const f of kit.files)assert.deepEqual(m.attachments.find(a=>a.name===f.name).bytes,Buffer.from(await f.blob.arrayBuffer()));
+ assert.equal(rt.post(payload).ok,true);assert.equal(rt.sent.length,1);
+});
+test('kit validation rejects fake styles, malformed vehicle, original artwork and missing view',async()=>{
+ const k=require('../products/kits.js'),rt=runtime(),kit=k.quoteData({vehicle:'charger'},{name:'Test',email:'customer@example.com'},'test-kit-000002',files.slice(2));
+ await assert.rejects(mail.buildPayload({...kit,files:files.slice(1)}),/Both vehicle mockups/);
+ const p=await mail.buildPayload(kit);
+ for(const bad of [{...p,settings:{...p.settings,config:{...p.settings.config,hood:'constructor'}}},{...p,settings:{...p.settings,config:{...p.settings.config,vehicle:'__proto__'}}},{...p,attachments:p.attachments.slice(0,1)},{...p,kind:'unknown'}, {...p,settings:{...p.settings,notes:'x'.repeat(1001)}}])assert.equal(rt.post(bad).ok,false);
+ assert.equal(rt.sent.length,0);
+});
+test('already deployed apparel clients without kind keep working',async()=>{
+ const p=await mail.buildPayload(order);delete p.kind;const rt=runtime();
+ assert.equal(rt.post(p).ok,true);assert.match(rt.sent[0].subject,/Invoice request/);
+});

@@ -45,3 +45,17 @@
 @media(max-width:850px) { .kit-layout { grid-template-columns:minmax(0,1fr); } .kit-preview { max-width:610px;justify-self:center; } }
 @media(min-width:851px) { .kit-preview { position:static; } }
 @media(max-width:380px) { .kit-compare { gap:.3rem;padding-inline:.5rem; } .kit-part { grid-template-columns:60px minmax(0,1fr); } }
+
+
+/* Independent part mockups; the active view follows the selected component. */
+.kit-stage-frame { position:relative;aspect-ratio:1;background:#272727;overflow:hidden; }
+.kit-stage { width:100%;height:100%;display:block;visibility:hidden; }
+.kit-mockup { width:100%;height:auto;aspect-ratio:1;display:block;background:#272727; }
+.kit-part-focus { position:relative;background:#272727; }
+.kit-part-focus .kit-mockup { position:absolute;inset:0;width:100%;height:100%; }
+.kit-style-button .kit-mockup { width:100%;height:auto;aspect-ratio:1; }
+.kit-view-tabs { border-top:1px solid #b5d3de33; }
+.kit-honeypot { position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none; }
+#kit-response,#kit-render-status { overflow-wrap:anywhere; }
+.kit-dialog .apparel-invoice-preview canvas { background:#272727; }
+@media(min-width:851px) and (min-height:740px) { .kit-preview { position:sticky;top:1rem; } }

@@ -12,7 +12,7 @@ const BB_TYPES=['image/png','image/jpeg','image/webp'];
 const BB_PRODUCTS=['Custom T-shirt','Custom hoodie','Custom boxer briefs'];
 const BB_STATE_KEY='blackbeard-mail-state-v1';
 function doGet(){
-  return bbJson_({ok:true,service:'Blackbeard apparel invoice mailer',version:1,emailFormat:2});
+  return bbJson_({ok:true,service:'Blackbeard invoice mailer',version:1,emailFormat:3,kitQuotes:true});
 }
 function doPost(e){
   let reference='';
@@ -47,13 +47,16 @@ function bbValidate_(p){
   const name=bbText_(p.name,100,'customer name');
   const email=bbText_(p.email,254,'customer email');
   if(/[\r\n]/.test(name)||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))throw new Error('Invalid contact information.');
-  if(!BB_PRODUCTS.includes(p.product))throw new Error('Invalid garment.');
+  const kind=p.kind===undefined?'apparel':p.kind;
+  if(!['apparel','kit'].includes(kind))throw new Error('Invalid request type.');
+  if(kind==='kit'?p.product!=='Carbon fiber body kit':!BB_PRODUCTS.includes(p.product))throw new Error('Invalid product.');
   const quote=bbText_(p.quote,30000,'quote');
   if(!p.settings||typeof p.settings!=='object'||Array.isArray(p.settings))throw new Error('Design configuration is missing.');
-  const summary=bbSummary_(p.product,p.settings);
-  const settings=JSON.stringify(p.settings,null,2);
+  const summary=kind==='kit'?bbKitSummary_(p.settings):bbSummary_(p.product,p.settings);
+  const settings=JSON.stringify(kind==='kit'?{config:summary.config,notes:summary.notes}:p.settings,null,2);
   if(settings.length>60000)throw new Error('Design configuration is too large.');
-  if(!Array.isArray(p.attachments)||p.attachments.length<2||p.attachments.length>14)throw new Error('Both garment mockups are required.');
+  const mockupError=kind==='kit'?'Both vehicle mockups are required.':'Both garment mockups are required.';
+  if(!Array.isArray(p.attachments)||p.attachments.length<2||p.attachments.length>(kind==='kit'?2:14))throw new Error(mockupError);
   const names=new Set(),mockups=new Set(),blobs=[];
   let total=0;
   for(const f of p.attachments){
@@ -63,16 +66,16 @@ function bbValidate_(p){
     const requiredSuffix=f.type==='image/png'?/\.png$/i:f.type==='image/jpeg'?/\.jpe?g$/i:/\.webp$/i;
     if(!requiredSuffix.test(f.name))throw new Error('Image filename does not match its type.');
     if(f.kind==='mockup'){
-      if(f.type!=='image/jpeg'||!['front-mockup.jpg','back-mockup.jpg'].includes(f.name))throw new Error('Invalid garment mockup.');
+      if(f.type!=='image/jpeg'||!['front-mockup.jpg','back-mockup.jpg'].includes(f.name))throw new Error('Invalid mockup.');
       mockups.add(f.name);
-    }else if(!/^(front|back)-[1-6]-/.test(f.name))throw new Error('Invalid original artwork filename.');
+    }else if(kind==='kit'||!/^(front|back)-[1-6]-/.test(f.name))throw new Error('Invalid original artwork filename.');
     if(typeof f.base64!=='string'||f.base64.length!==4*Math.ceil(f.bytes/3)||!/^[A-Za-z0-9+/]*={0,2}$/.test(f.base64))throw new Error('Incomplete image data.');
     let bytes;try{bytes=Utilities.base64Decode(f.base64)}catch{throw new Error('Invalid image data.')}
     if(bytes.length!==f.bytes||!bbImageMatches_(bytes,f.type))throw new Error('Image data did not match the file type.');
     blobs.push(Utilities.newBlob(bytes,f.type,f.name));
   }
-  if(mockups.size!==2)throw new Error('Both garment mockups are required.');
-  return {reference,name,email,product:p.product,quote,settings,summary,blobs};
+  if(mockups.size!==2)throw new Error(mockupError);
+  return {reference,name,email,kind,product:p.product,quote,settings,summary,blobs};
 }
 
 function bbEscape_(value){
@@ -93,6 +96,7 @@ function bbSummary_(product,settings){
   return {size:c.size,color:colors[c.color],quantity:c.quantity,front:label('front'),back:label('back'),q};
 }
 function bbFormat_(order){
+  if(order.kind==='kit')return bbFormatKit_(order);
   const s=order.summary,q=s.q,esc=bbEscape_,money=bbMoney_;
   const originalCount=order.blobs.length-2;
   const artwork=originalCount+' original artwork '+(originalCount===1?'file':'files');
@@ -112,6 +116,41 @@ function bbFormat_(order){
     +'<tr><td style="padding:16px 24px;background:#f2f4f6;font-size:11px;color:#5b6470;overflow-wrap:anywhere;">Reference: '+esc(order.reference)+'</td></tr></table></div>';
   const spec=JSON.stringify({reference:order.reference,product:order.product,...JSON.parse(order.settings)},null,2);
   return {body,html,spec,subject:'Blackbeard Graphics | Invoice request — '+order.product+' · '+s.size+' · '+money(q.total)};
+}
+
+
+const BB_KIT_VEHICLES={corvette:'2005 Chevrolet Corvette C6',charger:'2020 Dodge Charger',viper:'1996 Dodge Viper RT/10'};
+const BB_KIT_STYLES={sleek:'Sleek smooth',aggressive:'Aggressive rugged',race:'Grand Prix race spec'};
+const BB_KIT_PARTS=[['hood','Hood'],['front','Front bumper'],['skirts','Side skirts'],['rear','Rear bumper']];
+function bbKitSummary_(settings){
+  const c=settings.config, own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+  if(!c||!own(BB_KIT_VEHICLES,c.vehicle))throw new Error('Invalid vehicle configuration.');
+  const config={vehicle:c.vehicle},parts=[];
+  for(const [key,label] of BB_KIT_PARTS){
+    if(!own(BB_KIT_STYLES,c[key]))throw new Error('Invalid '+label+' selection.');
+    config[key]=c[key];parts.push([label,BB_KIT_STYLES[c[key]]]);
+  }
+  const notes=settings.notes===undefined?'':settings.notes;
+  if(typeof notes!=='string'||notes.length>1000)throw new Error('Invalid fitment notes.');
+  const url='https://www.blackbeardgraphics.com/products/carbon-fiber/?'+Object.keys(config).map(key=>encodeURIComponent(key)+'='+encodeURIComponent(config[key])).join('&');
+  return {config,vehicle:BB_KIT_VEHICLES[c.vehicle],parts,notes:notes.trim(),url};
+}
+function bbFormatKit_(order){
+  const s=order.summary,esc=bbEscape_;
+  const info=[['Customer',order.name],['Email',order.email],['Vehicle',s.vehicle],...s.parts];
+  const body=['BLACKBEARD GRAPHICS','New carbon fiber kit quote request','','CONFIGURATION',...info.map(r=>r.join(': ')),'','Fitment details / notes: '+(s.notes||'None provided'),'Configuration: '+s.url,'','Custom fabrication price and fitment pending review. No payment has been taken.','','ATTACHMENTS','Front and rear concept mockups and design specification (JSON).','','Reply to this email to contact the customer.','Reference: '+order.reference].join('\n');
+  const rows=info.map(([key,val])=>'<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;color:#5b6470;font-size:14px;vertical-align:top;">'+esc(key)+'</td><td style="padding:8px 0 8px 16px;border-bottom:1px solid #e5e7eb;color:#18202b;font-size:14px;font-weight:600;text-align:right;overflow-wrap:anywhere;">'+esc(val)+'</td></tr>').join('');
+  const html='<div style="background:#f1f3f5;padding:20px 10px;font-family:Arial,Helvetica,sans-serif;color:#18202b;">'
+    +'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:auto;background:#fff;border:1px solid #d9dde2;border-radius:10px;overflow:hidden;"><tr><td style="background:#111820;padding:24px;color:#fff;border-bottom:4px solid #c8a355;">'
+    +'<div style="font-size:12px;letter-spacing:2px;font-weight:700;color:#e3c584;">BLACKBEARD GRAPHICS</div><div style="font-size:25px;line-height:1.25;font-weight:700;margin-top:10px;">New carbon fiber kit quote request</div></td></tr>'
+    +'<tr><td style="padding:24px;"><h2 style="font-size:16px;margin:0 0 10px;">Customer and configuration</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0">'+rows+'</table>'
+    +'<h2 style="font-size:16px;margin:24px 0 10px;">Fitment notes</h2><p style="font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;">'+esc(s.notes||'None provided')+'</p>'
+    +'<p style="margin:18px 0;"><a href="'+esc(s.url)+'" style="color:#806027;font-weight:700;">Open saved configuration</a></p>'
+    +'<div style="margin-top:16px;background:#f2f4f6;border-left:4px solid #c8a355;padding:16px;font-weight:700;">Custom fabrication price and fitment pending review.</div><p style="font-size:12px;color:#5b6470;">No payment has been taken.</p>'
+    +'<h2 style="font-size:16px;margin:24px 0 10px;">Attachments</h2><p style="font-size:14px;line-height:1.6;">Front and rear concept mockups<br>Design specification (JSON)</p><p style="font-size:14px;">Reply to this email to contact the customer.</p></td></tr>'
+    +'<tr><td style="padding:16px 24px;background:#f2f4f6;font-size:11px;color:#5b6470;overflow-wrap:anywhere;">Reference: '+esc(order.reference)+'</td></tr></table></div>';
+  const spec=JSON.stringify({reference:order.reference,product:order.product,kind:'kit',...JSON.parse(order.settings)},null,2);
+  return {body,html,spec,subject:'Blackbeard Graphics | Carbon fiber quote — '+s.vehicle};
 }
 
 function bbDeliver_(order){
@@ -147,3 +186,4 @@ function bbDeliver_(order){
     }
   }finally{lock.releaseLock();}
 }
+

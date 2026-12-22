@@ -19,3 +19,7 @@ The email destination is hardcoded on the server; client-supplied destinations a
 The client-generated merchandise subtotal is an estimate to review before creating the actual invoice; there is no automatic payment. Google Mail acceptance is not a guarantee of inbox placement. No change to product prices or designer options.
 
 Official documentation: https://developers.google.com/apps-script/guides/web ; https://developers.google.com/apps-script/reference/mail/mail-app ; https://developers.google.com/apps-script/guides/services/quotas
+
+
+## Carbon fiber kit quote requests
+Deployment version 4 adds a backward-compatible `kind: "kit"` branch to the existing endpoint. The four independently selected component styles and vehicle are validated against the storefront options. The browser composites the front and rear mockups on the aligned vehicle atlas and sends two JPEG attachments. The server attaches a separate design specification, formats an escaped, readable quote email, and supplies the existing fixed recipient and customer Reply-To. Pricing is on request, not a charge; a stored configuration link is reconstructed from validated selections. Existing apparel clients that omit `kind` and all existing rate and duplicate safeguards remain supported. Health now reports `emailFormat: 3` and `kitQuotes: true`. No new permission or Netlify setup is needed.
