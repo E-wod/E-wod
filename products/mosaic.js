@@ -78,7 +78,10 @@
     // Vertical traversal: x alternates for EVERY neighboring row.
     // The whole mosaic also bends smoothly along both axes, using the same
     // independent intensity slider and one complete cycle across each axis.
-    const zigY=intensity(horizontalZigzag)*.40*th,zigX=intensity(verticalZigzag)*.40*tw;
+    // A quarter-cell excursion on each side reaches a half-cell separation.
+    // Larger excursions appear to straighten a repeating grid again, because
+    // adjacent motifs become closer to the next row/column's motif.
+    const zigY=intensity(horizontalZigzag)*.25*th,zigX=intensity(verticalZigzag)*.25*tw;
     const amplitude=intensity(waveIntensity)*.60;
     const shiftX=phaseX/100*tw,shiftY=phaseY/100*th;
     const shiftRows=Array.from({length:rows+6},(_,i)=>amplitude*tw*wave(i-3,rows)+zigX*zigzag(i-3));

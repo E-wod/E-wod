@@ -14,8 +14,8 @@ test('independent wave and per-image zigzags apply to every tile at all 165 grid
    for(const t of tiles){
     seenRows.add((t.row%rows+rows)%rows);seenCols.add((t.col%cols+cols)%cols);
     const sign=i=>Math.abs(i%2)===0?1:-1;
-    close(t.x,t.col*tw+(tw-iw)/2+tw*phaseX/100+tw*(.4*v/100*sign(t.row)+.6*w/100*mosaic.wave(t.row,rows)));
-    close(t.y,t.row*th+(th-ih)/2+th*phaseY/100+th*(.4*h/100*sign(t.col)+.6*w/100*mosaic.wave(t.col,cols)));
+    close(t.x,t.col*tw+(tw-iw)/2+tw*phaseX/100+tw*(.25*v/100*sign(t.row)+.6*w/100*mosaic.wave(t.row,rows)));
+    close(t.y,t.row*th+(th-ih)/2+th*phaseY/100+th*(.25*h/100*sign(t.col)+.6*w/100*mosaic.wave(t.col,cols)));
     close(t.iw,iw);close(t.ih,ih);
    }
    assert.equal(seenRows.size,rows);assert.equal(seenCols.size,cols);
@@ -28,13 +28,20 @@ test('horizontal intensity alternates every successive column vertically, and ve
  const baseline=lookup(0,0),horizontal=lookup(100,0),vertical=lookup(0,100),both=lookup(100,100);
  for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++){
    const id=row+','+col,b=baseline.get(id),h=horizontal.get(id),v=vertical.get(id),m=both.get(id);
-   close(h.x,b.x);close(h.y-b.y,(col%2?-1:1)*.4*th);
-   close(v.y,b.y);close(v.x-b.x,(row%2?-1:1)*.4*tw);
+   close(h.x,b.x);close(h.y-b.y,(col%2?-1:1)*.25*th);
+   close(v.y,b.y);close(v.x-b.x,(row%2?-1:1)*.25*tw);
    close(m.x,v.x);close(m.y,h.y);
    if(col<cols-2)close((h.y-horizontal.get(row+','+(col+1)).y),2*(h.y-b.y));
    if(row<rows-2)close((v.x-vertical.get((row+1)+','+col).x),2*(v.x-b.x));
  }
  for(let i=-20;i<20;i++)assert.equal(mosaic.zigzag(i),-mosaic.zigzag(i+1));
+});
+test('zigzag intensity remains visually monotonic up to a half-cell stagger',()=>{
+ const positions=intensity=>mosaic.tiles(800,1000,8,10,75,100,100,intensity,0,0);
+ for(const intensity of [0,25,50,75,100]){
+  const t=positions(intensity),a=t.find(p=>p.row===3&&p.col===2),b=t.find(p=>p.row===3&&p.col===3);
+  close(Math.abs(a.y-b.y),100*.5*intensity/100);
+ }
 });
 test('wave intensity bends the entire mosaic smoothly, and translation leaves both distortion controls unchanged',()=>{
  const settings=[800,1000,8,10,75,100,100];
