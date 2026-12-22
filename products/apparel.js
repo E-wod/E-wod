@@ -22,7 +22,7 @@
   };
   const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, portrait=window.BlackbeardPortrait, placementEngine=window.BlackbeardPlacement, textArt=window.BlackbeardTextArt, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({kind:'image',art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,phaseX:0,phaseY:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:24,feather:3,crop:blankCrop(),portrait:null,tile:null});
+  const fresh=(side,index=0)=>({kind:'image',art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,phaseX:0,phaseY:0,pattern:'single',cols:6,rows:10,waveIntensity:0,horizontalZigzag:0,verticalZigzag:0,removeBackground:false,backgroundMode:'face',tolerance:24,feather:3,crop:blankCrop(),portrait:null,tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0,textDraft:{value:'',font:'sans',color:'white'},newText:false});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
@@ -106,9 +106,9 @@
     return state[side].layers.map(a=>{
       const tile=prepareTile(a);
       return {kind:a.kind,placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
-        ...(a.pattern==='grid'?{waveform:'sine',waveCycles:1,phaseX:a.phaseX,phaseY:a.phaseY}:{}),
+        ...(a.pattern==='grid'?{waveform:'sine',waveCycles:1,waveIntensity:a.waveIntensity,horizontalZigzag:a.horizontalZigzag,verticalZigzag:a.verticalZigzag,zigzagPattern:'alternating-adjacent-motifs',phaseX:a.phaseX,phaseY:a.phaseY}:{}),
         ...(a.kind==='text'?{text:{...a.text,fontFamily:textArt.FONTS[a.text.font].family,ink:textArt.COLORS[a.text.color][1]}}:{}),
-        stagger:a.stagger,removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,feather:a.feather,crop:{...a.crop},
+        removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,feather:a.feather,crop:{...a.crop},
         width:tile.canvas.width,height:tile.canvas.height};
     });
   }
@@ -227,7 +227,7 @@
   function drawLayer(a,target=ctx){
     const tile=prepareTile(a).canvas;
     if(a.pattern==='grid'){
-      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger,a.phaseX,a.phaseY).forEach(t=>target.drawImage(tile,t.x,t.y,t.iw,t.ih));
+      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.horizontalZigzag,a.verticalZigzag,a.waveIntensity,a.phaseX,a.phaseY).forEach(t=>target.drawImage(tile,t.x,t.y,t.iw,t.ih));
     }else{
       const [x,y,w,h]=region(a,current),{dx,dy,dw,dh}=dimensions(a,current);
       target.save();target.beginPath();target.rect(x*W,y*H,w*W,h*H);target.clip();
@@ -266,9 +266,9 @@
     const allOver=a.pattern==='grid';
     position.replaceChildren(...(allOver?[new Option('Entire garment side','all-over',true,true)]:options(current).map(([v,label])=>new Option(label,v,v===a.placement,v===a.placement))));
     position.disabled=allOver;
-    size.value=a.scale;horizontal.value=a.x;vertical.value=a.y;$('scale-output').textContent=a.scale+'%';
+    size.value=a.scale;horizontal.min=vertical.min=allOver?0:-100;horizontal.value=allOver?a.horizontalZigzag:a.x;vertical.value=allOver?a.verticalZigzag:a.y;$('scale-output').textContent=a.scale+'%';
     pattern.value=a.pattern;cols.value=a.cols;rows.value=a.rows;$('grid-options').hidden=!allOver;
-    $('grid-stagger').value=a.stagger;$('stagger-output').textContent=a.stagger+'%';
+    $('grid-wave').value=a.waveIntensity;$('wave-output').textContent=a.waveIntensity+'%';
     $('grid-remove-background').checked=a.removeBackground;$('grid-tolerance').value=a.tolerance;$('tolerance-output').textContent=a.tolerance;
     $('background-mode').value=a.backgroundMode;$('background-mode').disabled=!a.art||!a.removeBackground;
     $('background-options').hidden=!a.removeBackground;
@@ -288,9 +288,9 @@
     fileInput.disabled=side.layers.length+side.pending>=MAX_LAYERS;
     $('sample-artwork').disabled=fileInput.disabled;
     $('size-caption').textContent=allOver?'Tile size':'Artwork size';
-    $('x-caption').textContent=allOver?'Horizontal wave offset':'Horizontal position';
-    $('y-caption').textContent=allOver?'Vertical wave offset':'Vertical position';
-    $('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';
+    $('x-caption').textContent=allOver?'Horizontal zigzag intensity':'Horizontal position';
+    $('y-caption').textContent=allOver?'Vertical zigzag intensity':'Vertical position';
+    $('x-output').textContent=horizontal.value+'%';$('y-output').textContent=vertical.value+'%';
     $('wave-help').hidden=!allOver;
     $('wave-reset').disabled=!a.art;
     status.textContent=side.pending?'Opening '+side.pending+' image(s)…':a.art?layerStatus(a):'No artwork selected';
@@ -356,7 +356,7 @@
       if(overlap)status.textContent='No completely open region remained. Adjust text position or size to avoid overlap.';
     }catch(err){textStatus.textContent=err.message;}
   });
-  $('wave-reset').addEventListener('click',()=>{const a=active();if(!a.art||a.pattern!=='grid')return;a.x=a.y=a.phaseX=a.phaseY=0;sync();});
+  $('wave-reset').addEventListener('click',()=>{const a=active();if(!a.art||a.pattern!=='grid')return;a.horizontalZigzag=a.verticalZigzag=a.waveIntensity=a.phaseX=a.phaseY=0;sync();});
 
   function addLayer(side,image,name,file=null){
     const st=state[side],a=fresh(side,st.layers.length);
@@ -434,15 +434,15 @@
   $('crop-feather').addEventListener('change',()=>{const a=active();a.feather=Number($('crop-feather').value);a.tile=null;draw();});
   $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;startPortrait(a);sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
-  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;a.phaseX=0;a.phaseY=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
+  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;a.horizontalZigzag=a.verticalZigzag=a.waveIntensity=a.phaseX=a.phaseY=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
   cols.addEventListener('change',()=>{active().cols=Number(cols.value);draw();});
   rows.addEventListener('change',()=>{active().rows=Number(rows.value);draw();});
-  $('grid-stagger').addEventListener('input',()=>{active().stagger=Number($('grid-stagger').value);$('stagger-output').textContent=active().stagger+'%';draw();});
+  $('grid-wave').addEventListener('input',()=>{active().waveIntensity=Number($('grid-wave').value);$('wave-output').textContent=active().waveIntensity+'%';draw();});
   $('grid-remove-background').addEventListener('change',()=>{const a=active();a.removeBackground=$('grid-remove-background').checked;a.tile=null;startPortrait(a);sync();});
   $('background-mode').addEventListener('change',()=>{const a=active();a.backgroundMode=$('background-mode').value;a.tile=null;startPortrait(a);sync();});
   $('grid-tolerance').addEventListener('input',()=>{$('tolerance-output').textContent=$('grid-tolerance').value;});
   $('grid-tolerance').addEventListener('change',()=>{const a=active();a.tolerance=Number($('grid-tolerance').value);a.tile=null;draw();});
-  [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);a.x=Number(horizontal.value);a.y=Number(vertical.value);$('scale-output').textContent=a.scale+'%';$('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';draw();}));
+  [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);if(a.pattern==='grid'){a.horizontalZigzag=Number(horizontal.value);a.verticalZigzag=Number(vertical.value);}else{a.x=Number(horizontal.value);a.y=Number(vertical.value);}$('scale-output').textContent=a.scale+'%';$('x-output').textContent=horizontal.value+'%';$('y-output').textContent=vertical.value+'%';draw();}));
   canvas.addEventListener('pointerdown',e=>{
     const a=active();if(!a.art)return;const d=dimensions(),b=canvas.getBoundingClientRect();
     const x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
@@ -459,7 +459,7 @@
     const xKey=grid?'phaseX':'x',yKey=grid?'phaseY':'y';
     if(drag.d.freeX>0)a[xKey]=bounded(drag.startX+(e.clientX-drag.x)/drag.b.width*W*mult/drag.d.freeX);
     if(drag.d.freeY>0)a[yKey]=bounded(drag.startY+(e.clientY-drag.y)/drag.b.height*H*mult/drag.d.freeY);
-    horizontal.value=a.x;vertical.value=a.y;$('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';draw();
+    if(!grid){horizontal.value=a.x;vertical.value=a.y;$('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';}draw();
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(event=>canvas.addEventListener(event,()=>{drag=null;}));
   save.addEventListener('click',()=>{
@@ -476,7 +476,7 @@
     const layers=state[side].layers;
     if(!layers.length)return 'No print';
     return layers.map((a,i)=>{
-      const layout=a.pattern==='grid'?'All-over mosaic '+a.cols+' × '+a.rows+' • '+a.scale+'% tiles • '+a.stagger+'% stagger • waves H '+a.x+'%, V '+a.y+'%':options(side).find(r=>r[0]===a.placement)[1]+' • '+a.scale+'%';
+      const layout=a.pattern==='grid'?'All-over mosaic '+a.cols+' × '+a.rows+' • '+a.scale+'% tiles • '+a.waveIntensity+'% wave • zigzag H '+a.horizontalZigzag+'%, V '+a.verticalZigzag+'%':options(side).find(r=>r[0]===a.placement)[1]+' • '+a.scale+'%';
       return (i+1)+'. '+(a.kind==='text'?a.name+' ('+textArt.FONTS[a.text.font].label+', '+textArt.COLORS[a.text.color][0]+')':a.name)+' — '+layout+(a.removeBackground?' • background removal on':'')+(cropEdges.some(e=>a.crop[e])?' • crop '+cropEdges.map(e=>e+' '+a.crop[e]+'%').join(', '):'');
     }).join('; ');
   }

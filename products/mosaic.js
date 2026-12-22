@@ -68,22 +68,28 @@
     let peak=0;for(let i=0;i<count;i++)peak=Math.max(peak,Math.abs(sample(i)));
     return peak?sample(index)/peak:0;
   }
-  function tiles(width,height,columns,rows,scale,motifWidth,motifHeight,xOffset=0,yOffset=0,stagger=50,phaseX=0,phaseY=0){
+  // Alternating adjacent motifs, independent of row/column count or smooth wave.
+  // An even-index motif is on one side of its centerline; the next is opposite.
+  const zigzag=index=>Math.abs(index%2)===0?1:-1;
+  const intensity=value=>Math.max(0,Math.min(100,Number(value)||0))/100;
+  function tiles(width,height,columns,rows,scale,motifWidth,motifHeight,horizontalZigzag=0,verticalZigzag=0,waveIntensity=0,phaseX=0,phaseY=0){
     const {tw,th,iw,ih}=geometry(width,height,columns,rows,scale,motifWidth,motifHeight),out=[];
-    // Sliders are signed wave amplitudes in cell units, not uniform shifts.
-    // Dragging changes independent translation (phase) without changing amplitude.
-    const ax=Math.max(-100,Math.min(100,xOffset))/100*tw,ay=Math.max(-100,Math.min(100,yOffset))/100*th;
+    // Horizontal traversal: y alternates for EVERY neighboring column.
+    // Vertical traversal: x alternates for EVERY neighboring row.
+    // The whole mosaic also bends smoothly along both axes, using the same
+    // independent intensity slider and one complete cycle across each axis.
+    const zigY=intensity(horizontalZigzag)*.40*th,zigX=intensity(verticalZigzag)*.40*tw;
+    const amplitude=intensity(waveIntensity)*.60;
     const shiftX=phaseX/100*tw,shiftY=phaseY/100*th;
-    const shiftRows=Array.from({length:rows+6},(_,i)=>ax*wave(i-3,rows));
-    const shiftCols=Array.from({length:columns+6},(_,i)=>ay*wave(i-3,columns));
+    const shiftRows=Array.from({length:rows+6},(_,i)=>amplitude*tw*wave(i-3,rows)+zigX*zigzag(i-3));
+    const shiftCols=Array.from({length:columns+6},(_,i)=>amplitude*th*wave(i-3,columns)+zigY*zigzag(i-3));
     for(let row=-3;row<=rows+2;row++)for(let col=-3;col<=columns+2;col++){
-      const offset=(Math.abs(row%2)*stagger/100)*tw;
-      const x=col*tw+shiftX+offset+shiftRows[row+3]+(tw-iw)/2;
+      const x=col*tw+shiftX+shiftRows[row+3]+(tw-iw)/2;
       const y=row*th+shiftY+shiftCols[col+3]+(th-ih)/2;
       if(x+iw>=0&&x<=width&&y+ih>=0&&y<=height)out.push({x,y,iw,ih,row,col});
     }
     return out;
   }
-  return Object.freeze({preparePixels,geometry,wave,tiles});
+  return Object.freeze({preparePixels,geometry,wave,zigzag,tiles});
 });
 

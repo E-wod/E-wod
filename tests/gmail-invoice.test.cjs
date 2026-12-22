@@ -99,7 +99,7 @@ test('already deployed apparel clients without kind keep working',async()=>{
 
 test('editable text specification and transparent text artwork travel with both mockups',async()=>{
  const text={value:'BLACKBEARD',font:'serif',color:'red',fontFamily:'"BB Classic Serif", Georgia, "Times New Roman", serif',ink:'#ad2938'};
- const layer={kind:'text',text,placement:'center',scale:75,pattern:'grid',x:70,y:-50,waveform:'sine',waveCycles:1,phaseX:0,phaseY:0,cols:7,rows:8};
+ const layer={kind:'text',text,placement:'center',scale:75,pattern:'grid',x:0,y:0,waveform:'sine',waveCycles:1,waveIntensity:60,horizontalZigzag:70,verticalZigzag:50,zigzagPattern:'alternating-adjacent-motifs',phaseX:0,phaseY:0,cols:7,rows:8};
  const textFile={blob:new Blob([png],{type:'image/png'}),name:'front-1-text.png',kind:'original'};
  const request={...order,reference:'text-apparel-000001',files:[textFile,...files.slice(2)],settings:{config:{product:'hoodie',size:'L',color:'black',quantity:1,front:[layer],back:[]},quote:{base:3500,front:700,back:0,unit:4200,quantity:1,total:4200,frontLabel:'All-over mosaic',backLabel:'No print'},artworkFiles:{front:[{file:textFile.name,kind:'text',text}],back:[]}}};
  const rt=runtime();
