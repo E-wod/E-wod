@@ -20,10 +20,10 @@
     navy:['Navy',[25,45,78]],royal:['Royal blue',[36,91,170]],red:['Red',[173,41,56]],
     forest:['Forest green',[35,90,64]],burgundy:['Burgundy',[104,31,57]]
   };
-  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, portrait=window.BlackbeardPortrait, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
+  const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, portrait=window.BlackbeardPortrait, placementEngine=window.BlackbeardPlacement, textArt=window.BlackbeardTextArt, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:24,feather:3,crop:blankCrop(),portrait:null,tile:null});
-  const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
+  const fresh=(side,index=0)=>({kind:'image',art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,phaseX:0,phaseY:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:24,feather:3,crop:blankCrop(),portrait:null,tile:null});
+  const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0,textDraft:{value:'',font:'sans',color:'white'},newText:false});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
   const sources={};
@@ -33,7 +33,7 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
   const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-  const portraitEnabled=a=>a.art&&a.removeBackground&&a.backgroundMode!=='solid';
+  const portraitEnabled=a=>a.kind!=='text'&&a.art&&a.removeBackground&&a.backgroundMode!=='solid';
   const cropKey=a=>cropEdges.map(edge=>a.crop[edge]).join('-');
   const portraitPending=a=>portraitEnabled(a)&&a.portrait?.key===cropKey(a)&&a.portrait.status==='loading';
   const pendingPortraits=side=>state[side].layers.some(portraitPending);
@@ -68,6 +68,7 @@
   }
   function prepareTile(a){
     if(!a.art)return null;
+    if(a.kind==='text')return {source:a.art,canvas:a.art,method:'text',empty:false};
     const portraitState=portraitEnabled(a)&&a.portrait?.key===cropKey(a)?a.portrait:null;
     const key=[a.removeBackground,a.backgroundMode,a.tolerance,a.feather,cropKey(a),portraitState?.status].join('-');
     if(a.tile&&a.tile.source===a.art&&a.tile.key===key)return a.tile;
@@ -104,7 +105,9 @@
   function designForQuote(side){
     return state[side].layers.map(a=>{
       const tile=prepareTile(a);
-      return {placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
+      return {kind:a.kind,placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
+        ...(a.pattern==='grid'?{waveform:'sine',waveCycles:1,phaseX:a.phaseX,phaseY:a.phaseY}:{}),
+        ...(a.kind==='text'?{text:{...a.text,fontFamily:textArt.FONTS[a.text.font].family,ink:textArt.COLORS[a.text.color][1]}}:{}),
         stagger:a.stagger,removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,feather:a.feather,crop:{...a.crop},
         width:tile.canvas.width,height:tile.canvas.height};
     });
@@ -224,7 +227,7 @@
   function drawLayer(a,target=ctx){
     const tile=prepareTile(a).canvas;
     if(a.pattern==='grid'){
-      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger).forEach(t=>target.drawImage(tile,t.x,t.y,t.iw,t.ih));
+      mosaic.tiles(W,H,a.cols,a.rows,a.scale,tile.width,tile.height,a.x,a.y,a.stagger,a.phaseX,a.phaseY).forEach(t=>target.drawImage(tile,t.x,t.y,t.iw,t.ih));
     }else{
       const [x,y,w,h]=region(a,current),{dx,dy,dw,dh}=dimensions(a,current);
       target.save();target.beginPath();target.rect(x*W,y*H,w*W,h*H);target.clip();
@@ -275,7 +278,8 @@
     cropEdges.forEach(edge=>{const otherEdge={left:'right',right:'left',top:'bottom',bottom:'top'}[edge],el=$('crop-'+edge);el.max=90-a.crop[otherEdge];el.value=a.crop[edge];el.disabled=!a.art;$('crop-'+edge+'-output').textContent=a.crop[edge]+'%';});
     $('crop-reset').disabled=!a.art;
     $('crop-feather').disabled=!a.art;$('crop-feather').value=a.feather;$('crop-feather-output').textContent=a.feather+'%';
-    $('artwork-edit').hidden=!a.art;
+    $('artwork-edit').hidden=!a.art||a.kind==='text';
+    syncTextEditor();
     const choices=$('artwork-layer');choices.replaceChildren(...side.layers.map((layer,i)=>new Option((i+1)+'. '+layer.name,i,i===side.selected,i===side.selected)));
     $('artwork-layer-row').hidden=!side.layers.length;
     $('layer-count').textContent=side.layers.length+' / '+MAX_LAYERS;
@@ -284,9 +288,12 @@
     fileInput.disabled=side.layers.length+side.pending>=MAX_LAYERS;
     $('sample-artwork').disabled=fileInput.disabled;
     $('size-caption').textContent=allOver?'Tile size':'Artwork size';
-    $('x-caption').textContent=allOver?'Horizontal pattern offset':'Horizontal position';
-    $('y-caption').textContent=allOver?'Vertical pattern offset':'Vertical position';
-    status.textContent=side.pending?'Opening '+side.pending+' image(s)…':a.art?a.name+' · '+a.art.naturalWidth+' × '+a.art.naturalHeight:'No artwork selected';
+    $('x-caption').textContent=allOver?'Horizontal wave offset':'Horizontal position';
+    $('y-caption').textContent=allOver?'Vertical wave offset':'Vertical position';
+    $('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';
+    $('wave-help').hidden=!allOver;
+    $('wave-reset').disabled=!a.art;
+    status.textContent=side.pending?'Opening '+side.pending+' image(s)…':a.art?layerStatus(a):'No artwork selected';
     [size,horizontal,vertical,clear,copy].forEach(el=>el.disabled=!a.art);
     save.disabled=!side.layers.length||!sources[current];
     copy.disabled=!a.art||state[other()].layers.length+state[other()].pending>=MAX_LAYERS;
@@ -294,9 +301,66 @@
     document.querySelectorAll('[data-side]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.side===current)));
     fileInput.value='';paintGarment();draw();
   }
+
+  const textInput=$('custom-text'),textFont=$('text-typeface'),textButton=$('add-text'),textStatus=$('text-status');
+  const textColors=Array.from(document.querySelectorAll('[data-text-color]'));
+  let textFontsReady=false,textFontsFailed=false;
+  function editingText(){const st=state[current],a=active();return a.kind==='text'&&!st.newText;}
+  const textValues=()=>editingText()?active().text:state[current].textDraft;
+  function layerStatus(a){return a.kind==='text'?a.name+' · '+textArt.FONTS[a.text.font].label+' · '+textArt.COLORS[a.text.color][0]:a.name+' · '+a.art.naturalWidth+' × '+a.art.naturalHeight;}
+  function syncTextEditor(){
+    const st=state[current],values=textValues(),editing=editingText(),full=st.layers.length+st.pending>=MAX_LAYERS;
+    textInput.value=values.value;textFont.value=values.font;
+    $('text-color-name').textContent=textArt.COLORS[values.color][0];
+    textColors.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.textColor===values.color)));
+    textButton.textContent=editing?'New text layer':'Add text to '+current;
+    textButton.disabled=!textFontsReady||full||(!editing&&!values.value.trim());
+    textStatus.textContent=!textFontsReady?'Loading typefaces…':textFontsFailed?'Some typefaces could not load; device fonts will be used.':editing?'Editing selected text on '+current+'. Changes appear live.':full?'Six-layer limit reached. Remove a layer to add text.':'Add text as an editable artwork layer on the '+current+'.';
+  }
+  function setTextImage(a,data){
+    const normalized=textArt.normalize(data),image=textArt.render(()=>document.createElement('canvas'),normalized);
+    a.text=normalized;a.art=image;a.tile=null;a.name=textArt.label(normalized);
+  }
+  function updateSelectedText(nextColor){
+    const st=state[current],a=active(),values=textValues();
+    const data={value:textInput.value,font:textFont.value,color:typeof nextColor==='string'?nextColor:values.color};
+    if(!editingText()){
+      st.textDraft={...data};textButton.disabled=!textFontsReady||st.layers.length+st.pending>=MAX_LAYERS||!data.value.trim();return true;
+    }
+    try{
+      setTextImage(a,data);
+      const choice=$('artwork-layer').options[st.selected];if(choice)choice.textContent=(st.selected+1)+'. '+a.name;
+      status.textContent=layerStatus(a);textStatus.textContent='Editing selected text on '+current+'. Changes appear live.';
+      draw();return true;
+    }catch(err){textStatus.textContent=err.message+' Previous text is retained.';return false;}
+  }
+  textInput.addEventListener('input',updateSelectedText);
+  textFont.addEventListener('change',updateSelectedText);
+  textColors.forEach(btn=>btn.addEventListener('click',()=>{
+    const selected=btn.dataset.textColor;
+    // Preserve the prior valid layer when the temporary input is blank.
+    if(editingText()&&!textInput.value.trim()){textStatus.textContent='Enter text before changing the ink color.';return;}
+    if(!updateSelectedText(selected))return;
+    $('text-color-name').textContent=textArt.COLORS[selected][0];
+    textColors.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.textColor===selected)));
+  }));
+  textButton.addEventListener('click',()=>{
+    const side=current,st=state[side];if(!textFontsReady||st.layers.length+st.pending>=MAX_LAYERS)return;
+    if(editingText()){
+      st.newText=true;st.textDraft={value:'',font:active().text.font,color:active().text.color};syncTextEditor();textInput.focus();return;
+    }
+    const a=fresh(side,st.layers.length);a.kind='text';a.feather=0;
+    try{
+      setTextImage(a,{value:textInput.value,font:textFont.value,color:st.textDraft.color});
+      const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;st.newText=false;st.textDraft={value:'',font:a.text.font,color:a.text.color};drag=null;sync();
+      if(overlap)status.textContent='No completely open region remained. Adjust text position or size to avoid overlap.';
+    }catch(err){textStatus.textContent=err.message;}
+  });
+  $('wave-reset').addEventListener('click',()=>{const a=active();if(!a.art||a.pattern!=='grid')return;a.x=a.y=a.phaseX=a.phaseY=0;sync();});
+
   function addLayer(side,image,name,file=null){
     const st=state[side],a=fresh(side,st.layers.length);
-    a.art=image;a.file=file;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;return overlap;
+    a.art=image;a.file=file;a.name=name;const overlap=chooseDefaultPlacement(a,side);st.layers.push(a);st.selected=st.layers.length-1;st.newText=false;return overlap;
   }
   function decodeImage(url){
     return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
@@ -306,7 +370,7 @@
     if(!incoming.length)return;
     const valid=incoming.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=10_000_000);
     const accepted=valid.slice(0,Math.max(0,MAX_LAYERS-st.layers.length-st.pending));
-    if(!accepted.length){status.textContent=valid.length?'This side already has six images. Remove one to add more.':'Choose PNG, JPG or WebP images under 10 MB.';fileInput.value='';return;}
+    if(!accepted.length){status.textContent=valid.length?'This side already has six artwork layers. Remove one to add more.':'Choose PNG, JPG or WebP images under 10 MB.';fileInput.value='';return;}
     st.pending+=accepted.length;if(current===side)sync();
     let failed=0,overlap=false;
     for(const file of accepted){
@@ -347,18 +411,18 @@
   ['dragleave','drop'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.remove('is-dragging');}));
   zone.addEventListener('drop',e=>read(e.dataTransfer.files));
   $('sample-artwork').addEventListener('click',addSample);
-  $('artwork-layer').addEventListener('change',()=>{state[current].selected=Number($('artwork-layer').value);drag=null;sync();});
+  $('artwork-layer').addEventListener('change',()=>{state[current].selected=Number($('artwork-layer').value);state[current].newText=false;drag=null;sync();});
   $('layer-forward').addEventListener('click',()=>moveLayer(1));
   $('layer-backward').addEventListener('click',()=>moveLayer(-1));
   clear.addEventListener('click',()=>{
-    const st=state[current];st.layers.splice(st.selected,1);st.selected=Math.max(0,Math.min(st.selected,st.layers.length-1));drag=null;sync();
+    const st=state[current];st.layers.splice(st.selected,1);st.selected=Math.max(0,Math.min(st.selected,st.layers.length-1));st.newText=false;drag=null;sync();
   });
   copy.addEventListener('click',()=>{
     const a=active(),side=other(),st=state[side];
     if(!a.art||st.layers.length+st.pending>=MAX_LAYERS)return;
     const placement=options(side).some(r=>r[0]===a.placement)?a.placement:options(side)[0][0];
-    const layer={...a,crop:{...a.crop},placement};const overlap=chooseDefaultPlacement(layer,side);
-    st.layers.push(layer);st.selected=st.layers.length-1;current=side;drag=null;sync();
+    const layer={...a,crop:{...a.crop},...(a.kind==='text'?{text:{...a.text}}:{}),placement};const overlap=chooseDefaultPlacement(layer,side);
+    st.layers.push(layer);st.selected=st.layers.length-1;st.newText=false;current=side;drag=null;sync();
     if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';
   });
   cropEdges.forEach(edge=>{
@@ -370,7 +434,7 @@
   $('crop-feather').addEventListener('change',()=>{const a=active();a.feather=Number($('crop-feather').value);a.tile=null;draw();});
   $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;startPortrait(a);sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
-  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
+  pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;a.phaseX=0;a.phaseY=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
   cols.addEventListener('change',()=>{active().cols=Number(cols.value);draw();});
   rows.addEventListener('change',()=>{active().rows=Number(rows.value);draw();});
   $('grid-stagger').addEventListener('input',()=>{active().stagger=Number($('grid-stagger').value);$('stagger-output').textContent=active().stagger+'%';draw();});
@@ -378,7 +442,7 @@
   $('background-mode').addEventListener('change',()=>{const a=active();a.backgroundMode=$('background-mode').value;a.tile=null;startPortrait(a);sync();});
   $('grid-tolerance').addEventListener('input',()=>{$('tolerance-output').textContent=$('grid-tolerance').value;});
   $('grid-tolerance').addEventListener('change',()=>{const a=active();a.tolerance=Number($('grid-tolerance').value);a.tile=null;draw();});
-  [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);a.x=Number(horizontal.value);a.y=Number(vertical.value);$('scale-output').textContent=a.scale+'%';draw();}));
+  [size,horizontal,vertical].forEach(el=>el.addEventListener('input',()=>{const a=active();a.scale=Number(size.value);a.x=Number(horizontal.value);a.y=Number(vertical.value);$('scale-output').textContent=a.scale+'%';$('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';draw();}));
   canvas.addEventListener('pointerdown',e=>{
     const a=active();if(!a.art)return;const d=dimensions(),b=canvas.getBoundingClientRect();
     const x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
@@ -386,15 +450,16 @@
       const src=sources[current],p=(Math.floor(y)*W+Math.floor(x))*4+3;
       if(!src||x<0||x>=W||y<0||y>=H||src.pixels.data[p]<16)return;
     }else if(x<d.dx||x>d.dx+d.dw||y<d.dy||y>d.dy+d.dh)return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:a.x,startY:a.y,d,b};canvas.setPointerCapture(e.pointerId);
+    const grid=a.pattern==='grid';drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:grid?a.phaseX:a.x,startY:grid?a.phaseY:a.y,d,b};canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const a=active(),grid=a.pattern==='grid',mult=grid?100:200;
-    const bounded=v=>grid?((Math.round(v)+100)%201+201)%201-100:clamp(Math.round(v),-100,100);
-    if(drag.d.freeX>0)a.x=bounded(drag.startX+(e.clientX-drag.x)/drag.b.width*W*mult/drag.d.freeX);
-    if(drag.d.freeY>0)a.y=bounded(drag.startY+(e.clientY-drag.y)/drag.b.height*H*mult/drag.d.freeY);
-    horizontal.value=a.x;vertical.value=a.y;draw();
+    const bounded=v=>clamp(Math.round(v),-100,100);
+    const xKey=grid?'phaseX':'x',yKey=grid?'phaseY':'y';
+    if(drag.d.freeX>0)a[xKey]=bounded(drag.startX+(e.clientX-drag.x)/drag.b.width*W*mult/drag.d.freeX);
+    if(drag.d.freeY>0)a[yKey]=bounded(drag.startY+(e.clientY-drag.y)/drag.b.height*H*mult/drag.d.freeY);
+    horizontal.value=a.x;vertical.value=a.y;$('x-output').textContent=a.x+'%';$('y-output').textContent=a.y+'%';draw();
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(event=>canvas.addEventListener(event,()=>{drag=null;}));
   save.addEventListener('click',()=>{
@@ -411,8 +476,8 @@
     const layers=state[side].layers;
     if(!layers.length)return 'No print';
     return layers.map((a,i)=>{
-      const layout=a.pattern==='grid'?'All-over mosaic '+a.cols+' × '+a.rows+' • '+a.scale+'% tiles • '+a.stagger+'% stagger':options(side).find(r=>r[0]===a.placement)[1]+' • '+a.scale+'%';
-      return (i+1)+'. '+a.name+' — '+layout+(a.removeBackground?' • background removal on':'')+(cropEdges.some(e=>a.crop[e])?' • crop '+cropEdges.map(e=>e+' '+a.crop[e]+'%').join(', '):'');
+      const layout=a.pattern==='grid'?'All-over mosaic '+a.cols+' × '+a.rows+' • '+a.scale+'% tiles • '+a.stagger+'% stagger • waves H '+a.x+'%, V '+a.y+'%':options(side).find(r=>r[0]===a.placement)[1]+' • '+a.scale+'%';
+      return (i+1)+'. '+(a.kind==='text'?a.name+' ('+textArt.FONTS[a.text.font].label+', '+textArt.COLORS[a.text.color][0]+')':a.name)+' — '+layout+(a.removeBackground?' • background removal on':'')+(cropEdges.some(e=>a.crop[e])?' • crop '+cropEdges.map(e=>e+' '+a.crop[e]+'%').join(', '):'');
     }).join('; ');
   }
   function detailRow(list,label,value){
@@ -420,8 +485,14 @@
     dt.textContent=label;dd.textContent=value;div.append(dt,dd);list.append(div);
   }
   function invoiceFiles(){
-    const originals=[],seen=new Map(),mapping={front:[],back:[]};
+    const originals=[],texts=[],seen=new Map(),mapping={front:[],back:[]};
     ['front','back'].forEach(side=>state[side].layers.forEach((layer,i)=>{
+      if(layer.kind==='text'){
+        const filename=side+'-'+(i+1)+'-text.png';
+        texts.push({canvas:layer.art,filename});
+        mapping[side].push({source:layer.name,file:filename,text:{...layer.text}});
+        return;
+      }
       if(!layer.file){mapping[side].push({source:'Blackbeard sample design',file:null});return;}
       if(!seen.has(layer.file)){
         const suffix=layer.file.type==='image/png'?'.png':layer.file.type==='image/webp'?'.webp':'.jpg';
@@ -432,7 +503,7 @@
       }
       mapping[side].push({source:layer.name.replace(/[\x00-\x1f\x7f]/g,'_').slice(0,180)||'Artwork',file:seen.get(layer.file)});
     }));
-    return {originals,mapping};
+    return {originals,texts,mapping};
   }
   function buildInvoice(){
     const q=updateQuote();if(!q||state.front.pending+state.back.pending||pendingPortraits('front')||pendingPortraits('back')||!sources.front||!sources.back)return false;
@@ -467,11 +538,11 @@
       'Back: '+s.back+' | '+money(q.back),'Per garment: '+money(q.unit),
       'Estimated merchandise subtotal: '+money(q.total),'Shipping and applicable taxes are not included.',
       'Artwork sources: Front: '+(s.files.mapping.front.map(a=>a.source).join(', ')||'None')+' / Back: '+(s.files.mapping.back.map(a=>a.source).join(', ')||'None'),
-      'Original uploads and front/back mockups accompany the submitted request.'].join('\n');
+      'Original uploads, printable text artwork and front/back mockups accompany the submitted request.'].join('\n');
   }
   const invoiceSubmit=$('invoice-submit'),invoiceStatus=$('invoice-status');
   let sendingInvoice=false;
-  const initialInvoiceStatus='Your original uploads and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.';
+  const initialInvoiceStatus='Your original uploads, text artwork and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.';
   $('invoice-open').addEventListener('click',()=>{
     if(buildInvoice()){const ready=!!mail?.configured();invoiceSubmit.disabled=!ready;invoiceSubmit.textContent='Send invoice request →';invoiceStatus.textContent=ready?initialInvoiceStatus:'Invoice delivery is temporarily unavailable. Please contact Blackbeard Graphics.';invoiceDialog.showModal();}
   });
@@ -483,6 +554,7 @@
   });
   const mail=window.BlackbeardInvoiceMail;
   const canvasJpeg=c=>new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not create a mockup. Please retry.')),'image/jpeg',.86));
+  const canvasPng=c=>new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare the text artwork. Please retry.')),'image/png'));
   function restoreInvoiceControls(){
     sendingInvoice=false;invoiceSubmit.disabled=false;$('invoice-close').disabled=false;
     $('invoice-name').disabled=$('invoice-email').disabled=false;
@@ -497,9 +569,10 @@
     $('invoice-name').disabled=$('invoice-email').disabled=true;
     try{
       const files=s.files.originals.map(x=>({blob:x.file,name:x.filename,kind:'original'}));
+      for(const text of s.files.texts)files.push({blob:await canvasPng(text.canvas),name:text.filename,kind:'original'});
       // Both sides are required, including a blank side; original files are never resized.
       for(const preview of s.previews)files.unshift({blob:await canvasJpeg(preview.canvas),name:preview.side+'-mockup.jpg',kind:'mockup'});
-      invoiceStatus.textContent='Sending your quote, original artwork and both mockups…';
+      invoiceStatus.textContent='Sending your quote, artwork files and both mockups…';
       invoiceSubmit.textContent='Sending…';
       await mail.send({
         name,email,honey,product:s.product,reference:s.reference,quote:quoteText(),files,
@@ -517,4 +590,8 @@
   $('garment-quantity').addEventListener('input',updateQuote);
   $('garment-size').addEventListener('change',updateQuote);
   sync();garmentImage('front');garmentImage('back');
+  // Load local fonts before creating text artwork, so even the first preview is accurate.
+  const fontLoads=document.fonts?Object.keys(textArt.FONTS).map(font=>document.fonts.load(textArt.fontCSS(font))):[];
+  Promise.allSettled(fontLoads).then(results=>{textFontsFailed=!document.fonts||results.some(r=>r.status!=='fulfilled'||!r.value.length);textFontsReady=true;syncTextEditor();});
 })();
+

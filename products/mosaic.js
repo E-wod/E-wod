@@ -60,16 +60,30 @@
     const tw=width/columns,th=height/rows,r=Math.min(tw/motifWidth,th/motifHeight)*.92*(scale/100);
     return {tw,th,iw:motifWidth*r,ih:motifHeight*r};
   }
-  function tiles(width,height,columns,rows,scale,motifWidth,motifHeight,xOffset=0,yOffset=0,stagger=50){
-    const {tw,th,iw,ih}=geometry(width,height,columns,rows,scale,motifWidth,motifHeight);
-    const shiftX=(xOffset/100)*tw,shiftY=(yOffset/100)*th,out=[];
-    // Overscan both axes so there are never blank perimeter cells when a user drags the pattern.
+  // One full sinusoidal cycle across the chosen row/column count. A
+  // quarter-cell sample phase avoids the two-cell zero-amplitude case.
+  // Each row/column is sampled regardless of density, including overscan cells.
+  function wave(index,count){
+    const sample=i=>Math.sin(2*Math.PI*(i+.25)/count);
+    let peak=0;for(let i=0;i<count;i++)peak=Math.max(peak,Math.abs(sample(i)));
+    return peak?sample(index)/peak:0;
+  }
+  function tiles(width,height,columns,rows,scale,motifWidth,motifHeight,xOffset=0,yOffset=0,stagger=50,phaseX=0,phaseY=0){
+    const {tw,th,iw,ih}=geometry(width,height,columns,rows,scale,motifWidth,motifHeight),out=[];
+    // Sliders are signed wave amplitudes in cell units, not uniform shifts.
+    // Dragging changes independent translation (phase) without changing amplitude.
+    const ax=Math.max(-100,Math.min(100,xOffset))/100*tw,ay=Math.max(-100,Math.min(100,yOffset))/100*th;
+    const shiftX=phaseX/100*tw,shiftY=phaseY/100*th;
+    const shiftRows=Array.from({length:rows+6},(_,i)=>ax*wave(i-3,rows));
+    const shiftCols=Array.from({length:columns+6},(_,i)=>ay*wave(i-3,columns));
     for(let row=-3;row<=rows+2;row++)for(let col=-3;col<=columns+2;col++){
       const offset=(Math.abs(row%2)*stagger/100)*tw;
-      const x=col*tw+shiftX+offset+(tw-iw)/2,y=row*th+shiftY+(th-ih)/2;
-      if(x+iw>=0&&x<=width&&y+ih>=0&&y<=height)out.push({x,y,iw,ih});
+      const x=col*tw+shiftX+offset+shiftRows[row+3]+(tw-iw)/2;
+      const y=row*th+shiftY+shiftCols[col+3]+(th-ih)/2;
+      if(x+iw>=0&&x<=width&&y+ih>=0&&y<=height)out.push({x,y,iw,ih,row,col});
     }
     return out;
   }
-  return Object.freeze({preparePixels,geometry,tiles});
+  return Object.freeze({preparePixels,geometry,wave,tiles});
 });
+

@@ -14,13 +14,14 @@
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <script defer src="../../main.js?v=type75"></script>
-  <link rel="stylesheet" href="/products/apparel.css?v=7">
+  <link rel="stylesheet" href="/products/apparel.css?v=8">
   <script defer src="/products/pricing.js?v=6"></script>
-  <script defer src="/products/mosaic.js?v=1"></script>
+  <script defer src="/products/mosaic.js?v=2"></script>
   <script defer src="/products/placement.js?v=1"></script>
   <script defer src="/products/gmail-invoice.js?v=2"></script>
   <script defer src="/products/portrait.js?v=3"></script>
-  <script defer src="/products/apparel.js?v=15"></script>
+  <script defer src="/products/text-art.js?v=1"></script>
+  <script defer src="/products/apparel.js?v=16"></script>
 </head>
 <body class="products-page product-detail-page">
   <div class="storm-sea" aria-hidden="true"></div>
@@ -76,24 +77,34 @@
             <span class="upload-symbol" aria-hidden="true">↑</span>
             <strong>Add images</strong>
             <span>or drop them here</span>
-            <small>PNG, JPG or WebP · 6 per side · 10 MB email limit</small>
+            <small>PNG, JPG or WebP · 6 artwork layers per side · 10 MB email limit</small>
           </div>
           <p class="apparel-note" id="attachment-footprint">Original uploads: 0.00 MB of 10 MB total (including both mockups).</p>
           <div class="apparel-file-row"><span id="artwork-status" role="status" aria-live="polite">No artwork selected</span><button type="button" class="apparel-text-button" id="clear-artwork" disabled>Remove selected</button></div>
           <div class="apparel-layer-row" id="artwork-layer-row" hidden>
-            <label for="artwork-layer">Edit artwork<select id="artwork-layer"></select></label><span id="layer-count" class="apparel-layer-count">0 / 6</span>
+            <label for="artwork-layer">Edit artwork layer<select id="artwork-layer"></select></label><span id="layer-count" class="apparel-layer-count">0 / 6</span>
             <div class="apparel-layer-actions"><button type="button" class="apparel-text-button" id="layer-backward">Move behind</button><button type="button" class="apparel-text-button" id="layer-forward">Move in front</button></div>
           </div>
           <button type="button" class="apparel-text-button" id="sample-artwork">Try a sample design</button>
           <button type="button" class="apparel-text-button" id="copy-artwork" disabled>Copy artwork to back</button>
         </div>
+        <section class="apparel-text-editor" aria-labelledby="add-text-heading">
+          <h3 id="add-text-heading">Add Text</h3>
+          <label for="custom-text">Your text</label>
+          <textarea id="custom-text" maxlength="120" rows="2" placeholder="Enter your text…"></textarea>
+          <label for="text-typeface">Typeface</label><select id="text-typeface"><option value="sans" selected>Bold sans</option><option value="serif">Classic serif</option><option value="mono">Typewriter</option><option value="script">Script</option></select>
+          <div class="apparel-color-label">Text color: <strong id="text-color-name">White</strong></div>
+          <div class="apparel-swatches apparel-text-swatches" role="group" aria-label="Text color"><button type="button" class="apparel-swatch" data-text-color="black" aria-label="Text color: Black" title="Black" aria-pressed="false" style="--swatch:#19191b"></button><button type="button" class="apparel-swatch" data-text-color="white" aria-label="Text color: White" title="White" aria-pressed="true" style="--swatch:#f2efea"></button><button type="button" class="apparel-swatch" data-text-color="heather" aria-label="Text color: Heather gray" title="Heather gray" aria-pressed="false" style="--swatch:#96999a"></button><button type="button" class="apparel-swatch" data-text-color="navy" aria-label="Text color: Navy" title="Navy" aria-pressed="false" style="--swatch:#182d4e"></button><button type="button" class="apparel-swatch" data-text-color="royal" aria-label="Text color: Royal blue" title="Royal blue" aria-pressed="false" style="--swatch:#245baa"></button><button type="button" class="apparel-swatch" data-text-color="red" aria-label="Text color: Red" title="Red" aria-pressed="false" style="--swatch:#ad2938"></button><button type="button" class="apparel-swatch" data-text-color="forest" aria-label="Text color: Forest green" title="Forest green" aria-pressed="false" style="--swatch:#235a40"></button><button type="button" class="apparel-swatch" data-text-color="burgundy" aria-label="Text color: Burgundy" title="Burgundy" aria-pressed="false" style="--swatch:#681f39"></button></div>
+          <button type="button" class="product-action apparel-inquire apparel-add-text" id="add-text" disabled>Add text to front</button>
+          <p class="apparel-note" id="text-status" role="status">Add text as an editable artwork layer on the front.</p>
+        </section>
         <div class="apparel-field">
           <label for="print-placement">Print placement</label>
           <select id="print-placement"></select>
         </div>
         <div class="apparel-field">
           <label for="artwork-pattern">Artwork layout</label>
-          <select id="artwork-pattern"><option value="single">Single image</option><option value="grid">All-over mosaic</option></select>
+          <select id="artwork-pattern"><option value="single">Single artwork</option><option value="grid">All-over mosaic</option></select>
           <div class="apparel-grid-options" id="grid-options" hidden>
             <p class="apparel-grid-help">Repeats across exterior fabric, leaving a small clear buffer around foreground artwork.</p>
             <label>Columns<select id="grid-columns"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
@@ -128,8 +139,9 @@
         <div class="apparel-adjust"><p class="apparel-drag-note">New images look for an open spot. Drag or use the sliders to adjust.</p>
           <label for="artwork-scale"><span id="size-caption">Artwork size</span> <output id="scale-output">100%</output></label>
           <input type="range" id="artwork-scale" min="15" max="100" value="100" disabled>
-          <label for="artwork-x" id="x-caption">Horizontal position</label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
-          <label for="artwork-y" id="y-caption">Vertical position</label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
+          <label for="artwork-x"><span id="x-caption">Horizontal position</span> <output id="x-output">0%</output></label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
+          <label for="artwork-y"><span id="y-caption">Vertical position</span> <output id="y-output">0%</output></label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
+          <div id="wave-help" class="apparel-wave-help" hidden><p class="apparel-note">Horizontal offset waves each row side-to-side. Vertical offset waves each column up-and-down. Drag the mosaic to shift its position without changing its wave.</p><button class="apparel-text-button" type="button" id="wave-reset">Reset wave &amp; shift</button></div>
         </div>
         <section class="apparel-quote" aria-labelledby="quote-heading">
           <h3 id="quote-heading">Your price</h3>
@@ -141,10 +153,10 @@
             <div><dt>Quantity</dt><dd id="price-quantity">× 1</dd></div>
           </dl>
           <div class="apparel-total"><span>Estimated subtotal</span><strong id="order-total">$15.00</strong></div>
-          <p class="apparel-note">Combined artwork charges are $4–$14 per printed side, based on layout, size and number of images. Shipping and applicable taxes are not included.</p>
+          <p class="apparel-note">Combined artwork charges are $4–$14 per printed side, based on layout, size and number of artwork layers. Shipping and applicable taxes are not included.</p>
         </section>
         <button type="button" id="invoice-open" class="product-action apparel-inquire">Request Invoice <span aria-hidden="true">→</span></button>
-        <p class="apparel-note">Images are edited independently on each side. Your artwork stays on your device until you submit an invoice request to Blackbeard through Google Mail.</p>
+        <p class="apparel-note">Images and text are edited independently on each side. Your artwork stays on your device until you submit an invoice request to Blackbeard through Google Mail.</p>
       </section>
     </div>
   </main>
@@ -160,8 +172,9 @@
         <div class="apparel-field"><label for="invoice-email">Email for invoice</label><input type="email" id="invoice-email" name="email" maxlength="254" autocomplete="email" required></div>
         <button type="submit" class="product-action apparel-inquire" id="invoice-submit">Send invoice request <span aria-hidden="true">→</span></button>
         <button type="button" class="apparel-text-button" id="invoice-download">Save quote preview</button>
-        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">Your original uploads and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.</p>
+        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">Your original uploads, text artwork and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.</p>
       </form>
     </dialog>
 </body>
 </html>
+

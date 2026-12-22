@@ -131,3 +131,23 @@
   .apparel-tile-config:has(#background-options:not([hidden])) { grid-template-columns:1fr; }
   .apparel-tile-config:has(#background-options:not([hidden])) .apparel-tile-preview { width:160px;max-width:100%;justify-self:center; }
 }
+
+
+/* Editable text artwork uses the same palette and artwork controls as uploads. */
+.apparel-text-editor { display:grid;gap:.6rem;padding:.88rem;border:1px solid #b5d3de55;border-radius:12px;background:#071b2570;min-width:0; }
+.apparel-text-editor h3 { color:var(--type-ivory,#f7e6ca);font-size:1.15rem;margin:0; }
+.apparel-text-editor textarea { width:100%;box-sizing:border-box;min-height:70px;resize:vertical;border:1px solid #b5d3de65;border-radius:9px;background:#0b222e;color:#eef5f7;padding:.6rem .7rem;font:inherit; }
+.apparel-text-editor select { margin-top:0; }
+.apparel-text-swatches { margin:0 0 .1rem; }
+.apparel-text-editor .apparel-add-text { min-height:42px; }
+.apparel-text-editor .apparel-add-text:disabled { opacity:.5;cursor:not-allowed; }
+.apparel-wave-help { display:grid;gap:.3rem; }
+.apparel-wave-help[hidden] { display:none; }
+.apparel-wave-help button { justify-self:start; }
+.apparel-adjust output { font-size:.82rem;color:#f0d7a7; }
+
+/* Local OFL-licensed faces: consistent previews and print artwork across devices. */
+@font-face{font-family:"BB Bold Sans";src:url("/products/fonts/bold-sans.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"BB Classic Serif";src:url("/products/fonts/classic-serif.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"BB Typewriter";src:url("/products/fonts/typewriter.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"BB Script";src:url("/products/fonts/script.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
