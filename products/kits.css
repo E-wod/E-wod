@@ -1,0 +1,47 @@
+/* Component configurator, scoped to the product storefront. */
+.kit-catalog-section { margin-top:clamp(2rem,5vw,4rem); }
+.kit-catalog-title { color:var(--type-ivory,#f7e6ca);font-size:clamp(1.65rem,3vw,2.5rem);text-align:center;margin:0 0 1.2rem; }
+.kit-sprite { background-color:#272727;background-size:300% 200%;background-repeat:no-repeat;background-position:var(--kit-x,0%) var(--kit-y,0%); }
+.kit-sprite[data-vehicle=corvette] { background-image:url('/img/products/kits/corvette.webp'); }
+.kit-sprite[data-vehicle=charger] { background-image:url('/img/products/kits/charger.webp'); }
+.kit-sprite[data-vehicle=viper] { background-image:url('/img/products/kits/viper.webp'); }
+.kit-sprite[data-style=aggressive] { --kit-x:50%; }
+.kit-sprite[data-style=race] { --kit-x:100%; }
+.kit-sprite[data-view=rear] { --kit-y:100%; }
+.kit-catalog-card .kit-catalog-image { display:block;aspect-ratio:1;min-height:0; }
+.kit-layout { display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.9fr);gap:clamp(1rem,2.4vw,2rem);align-items:start; }
+.kit-preview { width:100%;max-width:none; }
+.kit-preview-heading { padding:clamp(.85rem,2vw,1.25rem); }
+.kit-preview-heading h2,.kit-control-heading h2 { color:var(--type-ivory,#f7e6ca);margin:0;font-size:clamp(1.3rem,2.4vw,1.85rem);line-height:1.18; }
+.kit-preview-heading p { margin:.35rem 0 0;color:#f0d7a7;font-size:.93rem; }
+.kit-stage { aspect-ratio:1; }
+.kit-preview-footer { padding:.75rem 1rem;color:#c4d7df;font-size:.82rem;line-height:1.4; }
+.kit-preview-footer p { margin:0; }
+.kit-compare { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:0 .75rem .85rem; }
+.kit-style-button { display:flex;flex-direction:column;min-width:0;text-align:left;overflow:hidden;cursor:pointer;padding:0;border:1px solid #b5d3de55;border-radius:10px;color:#e1edf4;background:#0b202b;font:inherit; }
+.kit-style-button[aria-pressed=true] { border-color:#f0d7a7;box-shadow:0 0 0 1px #f0d7a7; }
+.kit-style-button .kit-sprite { display:block;width:100%;aspect-ratio:1; }
+.kit-style-button span:last-child { padding:.55rem .45rem;font-size:clamp(.68rem,1.5vw,.88rem);font-weight:600;line-height:1.2; }
+.kit-controls { gap:1rem; }
+.kit-parts { display:grid;gap:.6rem; }
+.kit-part { display:grid;grid-template-columns:minmax(65px,88px) minmax(0,1fr);align-items:center;gap:.7rem;border:1px solid #b5d3de44;border-radius:12px;padding:.5rem;background:#071b2580; }
+.kit-part.is-active { border-color:#f0d7a7aa; }
+.kit-part-focus { width:100%;aspect-ratio:1;display:block;cursor:pointer;border-radius:7px;border:1px solid #b5d3de44;padding:0;overflow:hidden; }
+.kit-part-title { display:block;border:0;padding:0;margin:0;background:none;font:inherit;color:#eee;text-align:left;font-weight:650;cursor:pointer; }
+.kit-part select { margin-top:.35rem!important;font-size:.86rem!important;min-height:42px!important; }
+.kit-summary { border:1px solid #b5d3de4f;border-radius:14px;padding:1rem;background:#071b25b0;display:grid;gap:.75rem; }
+.kit-summary h3 { margin:0;color:#edf5f7;font-size:1.18rem; }
+.kit-summary dl,.kit-dialog-details { margin:0;display:grid;gap:.4rem; }
+.kit-summary dl>div,.kit-dialog-details>div,.kit-quote-line { display:flex;justify-content:space-between;align-items:baseline;gap:.75rem; }
+.kit-summary dt,.kit-dialog-details dt { color:#c4d7df;font-size:.84rem; }
+.kit-summary dd,.kit-dialog-details dd { margin:0;text-align:right;color:#eef5f7;font-size:.86rem;font-weight:600; }
+.kit-quote-line { border-top:1px solid #b5d3de55;padding-top:.75rem;font-size:.9rem; }
+.kit-quote-line strong { color:#f0d7a7;white-space:nowrap; }
+.kit-copy { justify-self:center; }
+.kit-copy-fallback { color:#eef5f7;background:#0a1c26;width:100%;min-width:0;padding:.5rem;border:1px solid #b5d3de65;border-radius:6px;box-sizing:border-box; }
+.kit-dialog textarea { width:100%;min-height:90px;box-sizing:border-box;resize:vertical;margin-top:.4rem;padding:.6rem .7rem;background:#0a1c26;color:#eef5f7;border:1px solid #b5d3de65;border-radius:9px;font:inherit; }
+.kit-dialog .apparel-dialog-close { flex:none; }
+.kit-detail button:focus-visible,.kit-detail select:focus-visible,.kit-detail a:focus-visible { outline:2px solid #f0d7a7;outline-offset:3px; }
+@media(max-width:850px) { .kit-layout { grid-template-columns:minmax(0,1fr); } .kit-preview { max-width:610px;justify-self:center; } }
+@media(min-width:851px) { .kit-preview { position:static; } }
+@media(max-width:380px) { .kit-compare { gap:.3rem;padding-inline:.5rem; } .kit-part { grid-template-columns:60px minmax(0,1fr); } }

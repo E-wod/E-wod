@@ -22,7 +22,7 @@
   };
   const pricing=window.BlackbeardPricing, mosaic=window.BlackbeardMosaic, portrait=window.BlackbeardPortrait, placementEngine=window.BlackbeardPlacement, layouts=pricing.layouts;
   const options=side=>layouts[root.dataset.apparel][side];
-  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:34,crop:blankCrop(),portrait:null,tile:null});
+  const fresh=(side,index=0)=>({art:null,file:null,name:'',placement:options(side)[index%options(side).length][0],scale:75,x:0,y:0,pattern:'single',cols:6,rows:10,stagger:50,removeBackground:false,backgroundMode:'face',tolerance:24,feather:3,crop:blankCrop(),portrait:null,tile:null});
   const freshSide=side=>({layers:[],selected:0,draft:fresh(side),pending:0});
   const state={front:freshSide('front'),back:freshSide('back')};
   let current='front',color='black',drag=null;
@@ -69,7 +69,7 @@
   function prepareTile(a){
     if(!a.art)return null;
     const portraitState=portraitEnabled(a)&&a.portrait?.key===cropKey(a)?a.portrait:null;
-    const key=[a.removeBackground,a.backgroundMode,a.tolerance,cropKey(a),portraitState?.status].join('-');
+    const key=[a.removeBackground,a.backgroundMode,a.tolerance,a.feather,cropKey(a),portraitState?.status].join('-');
     if(a.tile&&a.tile.source===a.art&&a.tile.key===key)return a.tile;
     const source=cropSource(a),c=source.getContext('2d',{willReadFrequently:true});
     const input=c.getImageData(0,0,source.width,source.height);
@@ -85,7 +85,7 @@
     if(method&&result.empty){
       result=mosaic.preparePixels(input.data,source.width,source.height,{remove:false});method='portrait-no-face';
     }
-    input.data.set(result.data);c.putImageData(input,0,0);
+    input.data.set(portrait.featherCrop(result.data,source.width,source.height,a.crop,a.feather));c.putImageData(input,0,0);
     const [x,y,w,h]=result.bounds,tile=document.createElement('canvas');
     tile.width=w;tile.height=h;tile.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
     a.tile={source:a.art,key,canvas:tile,method:method||result.method,empty:result.empty};
@@ -105,7 +105,7 @@
     return state[side].layers.map(a=>{
       const tile=prepareTile(a);
       return {placement:a.placement,scale:a.scale,x:a.x,y:a.y,pattern:a.pattern,cols:a.cols,rows:a.rows,
-        stagger:a.stagger,removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,crop:{...a.crop},
+        stagger:a.stagger,removeBackground:a.removeBackground,backgroundMode:a.backgroundMode,backgroundRemovalMethod:tile.method,tolerance:a.tolerance,feather:a.feather,crop:{...a.crop},
         width:tile.canvas.width,height:tile.canvas.height};
     });
   }
@@ -274,6 +274,7 @@
     $('grid-remove-background').disabled=!a.art;
     cropEdges.forEach(edge=>{const otherEdge={left:'right',right:'left',top:'bottom',bottom:'top'}[edge],el=$('crop-'+edge);el.max=90-a.crop[otherEdge];el.value=a.crop[edge];el.disabled=!a.art;$('crop-'+edge+'-output').textContent=a.crop[edge]+'%';});
     $('crop-reset').disabled=!a.art;
+    $('crop-feather').disabled=!a.art;$('crop-feather').value=a.feather;$('crop-feather-output').textContent=a.feather+'%';
     $('artwork-edit').hidden=!a.art;
     const choices=$('artwork-layer');choices.replaceChildren(...side.layers.map((layer,i)=>new Option((i+1)+'. '+layer.name,i,i===side.selected,i===side.selected)));
     $('artwork-layer-row').hidden=!side.layers.length;
@@ -365,6 +366,8 @@
     el.addEventListener('input',()=>{$('crop-'+edge+'-output').textContent=el.value+'%';});
     el.addEventListener('change',()=>{const a=active();a.crop[edge]=Number(el.value);a.tile=null;startPortrait(a);sync();});
   });
+  $('crop-feather').addEventListener('input',()=>{$('crop-feather-output').textContent=$('crop-feather').value+'%';});
+  $('crop-feather').addEventListener('change',()=>{const a=active();a.feather=Number($('crop-feather').value);a.tile=null;draw();});
   $('crop-reset').addEventListener('click',()=>{const a=active();a.crop=blankCrop();a.tile=null;startPortrait(a);sync();});
   position.addEventListener('change',()=>{const a=active();a.placement=position.value;a.x=0;a.y=0;sync();});
   pattern.addEventListener('change',()=>{const a=active();a.pattern=pattern.value;a.x=0;a.y=0;const overlap=a.art&&a.pattern==='single'&&chooseDefaultPlacement(a,current);sync();if(overlap)status.textContent='No completely open region remained. Adjust artwork position or size to avoid overlap.';});
