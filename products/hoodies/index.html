@@ -16,12 +16,12 @@
   <script defer src="../../main.js?v=type75"></script>
   <link rel="stylesheet" href="/products/apparel.css?v=8">
   <script defer src="/products/pricing.js?v=6"></script>
-  <script defer src="/products/mosaic.js?v=2"></script>
+  <script defer src="/products/mosaic.js?v=4"></script>
   <script defer src="/products/placement.js?v=1"></script>
   <script defer src="/products/gmail-invoice.js?v=2"></script>
   <script defer src="/products/portrait.js?v=3"></script>
   <script defer src="/products/text-art.js?v=1"></script>
-  <script defer src="/products/apparel.js?v=16"></script>
+  <script defer src="/products/apparel.js?v=17"></script>
 </head>
 <body class="products-page product-detail-page">
   <div class="storm-sea" aria-hidden="true"></div>
@@ -109,7 +109,7 @@
             <p class="apparel-grid-help">Repeats across exterior fabric, leaving a small clear buffer around foreground artwork.</p>
             <label>Columns<select id="grid-columns"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
             <label>Rows<select id="grid-rows"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option></select></label>
-            <div class="apparel-stagger-field"><label for="grid-stagger">Alternate-row offset <output id="stagger-output">50%</output></label><input type="range" id="grid-stagger" min="0" max="100" value="50"></div>
+            <div class="apparel-stagger-field"><label for="grid-wave">Mosaic wave intensity <output id="wave-output">0%</output></label><input type="range" id="grid-wave" min="0" max="100" value="0"></div>
           </div>
         </div>
         <div class="apparel-image-edit" id="artwork-edit" hidden>
@@ -141,7 +141,7 @@
           <input type="range" id="artwork-scale" min="15" max="100" value="100" disabled>
           <label for="artwork-x"><span id="x-caption">Horizontal position</span> <output id="x-output">0%</output></label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
           <label for="artwork-y"><span id="y-caption">Vertical position</span> <output id="y-output">0%</output></label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
-          <div id="wave-help" class="apparel-wave-help" hidden><p class="apparel-note">Horizontal offset waves each row side-to-side. Vertical offset waves each column up-and-down. Drag the mosaic to shift its position without changing its wave.</p><button class="apparel-text-button" type="button" id="wave-reset">Reset wave &amp; shift</button></div>
+          <div id="wave-help" class="apparel-wave-help" hidden><p class="apparel-note">Wave intensity curves the whole mosaic. Horizontal zigzag alternates images up and down across each row. Vertical zigzag alternates images left and right down each column. Drag to shift the pattern.</p><button class="apparel-text-button" type="button" id="wave-reset">Reset mosaic distortion</button></div>
         </div>
         <section class="apparel-quote" aria-labelledby="quote-heading">
           <h3 id="quote-heading">Your price</h3>
