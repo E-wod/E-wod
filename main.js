@@ -354,7 +354,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash16`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash18`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
@@ -576,6 +576,10 @@
         note.style.setProperty("--scene-mask-start", maskStart * 100 + "%");
         note.style.setProperty("--scene-mask-end", maskEnd * 100 + "%");
         note.classList.toggle("is-visible", opacity > 0.01);
+        note.classList.toggle("is-entering", local < -0.05 && opacity > 0.01);
+        note.classList.toggle("is-settled", Math.abs(local) <= 0.05);
+        note.classList.toggle("is-leaving", local > 0.05 && opacity > 0.01);
+        note.style.setProperty("--scene-local", String(local));
       });
     }
     // Keep the existing clips available if the GPU or an image fails.
