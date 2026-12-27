@@ -370,14 +370,34 @@
     video.addEventListener("error", dismiss);
     video.addEventListener("ended", dismiss);
 
+    // Split the title into letters for the staggered end-title animation.
+    const title = splash.querySelector(".splash-title");
+    title.querySelectorAll(".splash-title-main, .splash-title-sub").forEach((line) => {
+      const text = line.textContent;
+      line.textContent = "";
+      [...text].forEach((char, index) => {
+        const letter = document.createElement("span");
+        letter.className = "splash-letter";
+        letter.style.setProperty("--i", index);
+        letter.textContent = char;
+        line.append(letter);
+      });
+    });
+
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      // Crossfade into the homepage over the held final ship frame.
+      // The animated "Blackbeard Graphics" title lands as the ship settles,
+      // then the splash crossfades into the homepage a little sooner,
+      // over the held final ship frame.
       const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
-      const fadeDelay = Math.max(600, durationMs - 900);
+      const titleDelay = Math.max(600, durationMs * 0.62);
+      const fadeDelay = Math.max(titleDelay + 1600, durationMs * 0.78);
+      setTimeout(() => {
+        if (splash.isConnected) title.classList.add("is-in");
+      }, titleDelay);
       const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: fadeDelay,
-        duration: 900,
+        duration: 1000,
         fill: "forwards",
       });
       fade.startTime = document.timeline.currentTime;
@@ -385,7 +405,7 @@
         if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
       }, fadeDelay);
       clearTimeout(timeout);
-      timeout = setTimeout(dismiss, fadeDelay + 1100);
+      timeout = setTimeout(dismiss, fadeDelay + 1200);
     }, { once: true });
 
     video.play().catch(dismiss);

@@ -502,6 +502,106 @@ body.index-page .header {
   }
 }
 
+/* Animated end title: pirate blackletter with a modern staggered reveal,
+   gold-foil shine, expanding tracking, and a cutlass-slash rule in the
+   logo's pink-to-cyan colors. Triggered by main.js (.is-in) as the ship
+   settles, then fades out with the splash into the homepage. */
+.splash-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+  perspective: 900px;
+}
+
+.splash-title-main {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-size: clamp(3.2rem, 12vw, 10rem);
+  line-height: 0.95;
+  color: #f4c95d;
+  background: linear-gradient(100deg, #8a5a12 0%, #f4c95d 28%, #fff3c4 50%, #f4c95d 72%, #8a5a12 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgb(0 0 0 / 65%));
+}
+
+.splash-title-sub {
+  font-family: "proxima-nova", Arial, sans-serif;
+  font-size: clamp(1rem, 3.4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.55em;
+  margin-right: -0.55em;
+  text-transform: uppercase;
+  color: #7fe7f2;
+  text-shadow: 0 4px 18px rgb(0 0 0 / 70%);
+}
+
+.splash-title-slash {
+  width: min(62vw, 560px);
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #ff2e9a 22%, #f4c95d 50%, #19c8e8 78%, transparent);
+  transform: scaleX(0) rotate(-2deg);
+  transform-origin: left center;
+  opacity: 0;
+}
+
+.splash-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.55em) rotateX(-82deg);
+  transform-origin: 50% 100%;
+  filter: blur(10px);
+}
+
+.splash-title.is-in .splash-letter {
+  animation: splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+.splash-title.is-in .splash-title-sub .splash-letter {
+  animation-delay: calc(520ms + var(--i) * 65ms);
+}
+
+.splash-title.is-in .splash-title-main {
+  animation: splash-title-shine 2.4s ease 0.55s both;
+}
+
+.splash-title.is-in .splash-title-slash {
+  animation: splash-slash-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+}
+
+@keyframes splash-letter-in {
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes splash-title-shine {
+  from {
+    background-position: 115% 0;
+  }
+  to {
+    background-position: -115% 0;
+  }
+}
+
+@keyframes splash-slash-in {
+  to {
+    opacity: 1;
+    transform: scaleX(1) rotate(-2deg);
+  }
+}
+
 /* Splash: fill the visible viewport at every aspect ratio, including rotation. */
 .splash-screen video {
   display: block;
