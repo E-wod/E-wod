@@ -518,6 +518,8 @@ body.index-page .header {
 
 .splash-title {
   z-index: 2;
+  opacity: 0;
+  visibility: hidden;
   position: absolute;
   inset: 0;
   display: grid;
@@ -567,6 +569,11 @@ body.index-page .header {
   transform: translateY(0.55em) rotateX(-82deg);
   transform-origin: 50% 100%;
   filter: blur(10px);
+}
+
+.splash-title.is-in {
+  opacity: 1;
+  visibility: visible;
 }
 
 .splash-title.is-in .splash-letter {
@@ -640,13 +647,13 @@ body.index-page .header {
 @media (max-width: 640px) {
   /* Wider mobile framing: show the full scene instead of a tight crop,
      with the poster still filling the rest of the screen. */
-  .splash-fill {
-    display: block;
-  }
   .splash-screen video {
-    object-fit: contain !important;
-    position: relative;
-    z-index: 1;
+    object-fit: cover !important;
+    width: 100%;
+    height: 100dvh;
+  }
+  .splash-screen.is-ending {
+    background-image: url("../img/splash-poster-mobile.jpg");
   }
 }
 
