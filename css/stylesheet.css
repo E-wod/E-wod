@@ -3658,3 +3658,15 @@ main button.voyage-cue,
   .index-scene-note h2 .hero-letter, .index-scene-note .index-scene-eyebrow,
   .index-outreach .index-outreach-eyebrow, .index-outreach-actions a { animation: none !important; }
 }
+
+/* Prominence pass: hero + captain match island/lighthouse scale. */
+.index-outreach h1.hero-anim { font-size: clamp(3.1rem, 10vw, 6.4rem); max-width: 14ch; }
+.index-page .index-scene-note h2.hero-anim { font-size: clamp(3.4rem, 11vw, 6.6rem); max-width: 15ch; }
+.index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.9rem, 12.5vw, 7.4rem); max-width: 12ch; }
+.index-page .index-scene-note[data-scene="1"] { bottom: clamp(6rem, 13vh, 9rem); }
+@media (max-width: 640px) {
+  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: 14.5vw; max-width: 11ch; line-height: 1.02; }
+  .index-page .index-scene-note[data-scene="3"] .index-scene-eyebrow { font-size: .95rem; }
+  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: 15vw; }
+  .index-outreach h1.hero-anim { font-size: 13.5vw; }
+}
