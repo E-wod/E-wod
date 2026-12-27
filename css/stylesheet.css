@@ -3758,3 +3758,6 @@ main button.voyage-cue,
 .splash-screen.splash-desktop.is-ending { background-image: url("../img/splash-poster-desktop.jpg"); }
 .splash-screen.splash-tablet.is-ending { background-image: url("../img/splash-poster-tablet.jpg"); }
 .splash-screen.splash-mobile.is-ending { background-image: url("../img/splash-poster-mobile.jpg"); }
+/* True full-screen splash: cover with aspect-matched cut (minimal crop). */
+.splash-screen video { object-fit: cover !important; width: 100vw; height: 100dvh; }
+.splash-screen.is-ending { background-size: cover; }
