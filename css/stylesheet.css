@@ -3491,3 +3491,42 @@ main h1 {
     animation: none;
   }
 }
+
+/* Captain scene heading: reset the legacy span treatment that shrank
+   the split letters to tiny letter-spaced text. */
+.index-page #captain-note-title {
+  font-family: "Pirata One", Georgia, serif;
+  font-weight: 400;
+  text-transform: none;
+  white-space: normal;
+  text-align: left;
+  color: #e3b959;
+}
+
+.index-page #captain-note-title span.hero-word,
+.index-page #captain-note-title span.hero-letter {
+  display: inline-block;
+  font-size: 1em;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: inherit;
+  margin: 0;
+  color: #e3b959;
+}
+
+.index-page #captain-note-title span.hero-word::before,
+.index-page #captain-note-title span.hero-word::after,
+.index-page #captain-note-title span.hero-letter::before,
+.index-page #captain-note-title span.hero-letter::after {
+  content: none;
+}
+
+/* Subpage headings: win over page-specific heading rules. */
+body main h1,
+body main h2 {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em !important;
+  color: #e3b959 !important;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
+}
