@@ -3442,3 +3442,52 @@ body.products-page {
     animation: none;
   }
 }
+
+/* Scene notes: fully visible, no mask slicing the type. */
+.index-page .index-scene-note {
+  -webkit-mask-image: none;
+  mask-image: none;
+  bottom: clamp(7.5rem, 17vh, 11rem);
+}
+
+.index-page .index-scene-note h2.hero-anim {
+  font-size: clamp(3rem, 11vw, 5.2rem);
+}
+
+/* Site-wide text treatment matching the homepage/splash type. */
+body h1,
+body h2 {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #e3b959;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
+}
+
+body h3 {
+  color: #e8dcc0;
+  letter-spacing: 0.06em;
+}
+
+@keyframes page-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) rotate(-1deg);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+main h1 {
+  animation: page-title-in 0.9s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main h1 {
+    animation: none;
+  }
+}
