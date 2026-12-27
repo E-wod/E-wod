@@ -13,16 +13,29 @@
   <link rel="canonical" href="https://www.blackbeardgraphics.com/">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/">
   <title>Graphic Design, Animation &amp; 3D Visualization | Blackbeard Graphics</title>
-  <link rel="stylesheet" href="css/stylesheet.css?v=portfolio97">
+  <link rel="stylesheet" href="css/stylesheet.css?v=splash12">
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap">
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="preload" href="img/blackbeard-still.webp" as="image">
-  <script defer src="main.js?v=type75"></script>
+  <link rel="preload" href="img/splash-first-mobile.jpg" as="image" media="(max-width: 640px)">
+  <link rel="preload" href="img/splash-first-tablet.jpg" as="image" media="(min-width: 641px) and (max-width: 1100px)">
+  <link rel="preload" href="img/splash-first-desktop.jpg" as="image" media="(min-width: 1101px)">
+  <script defer src="main.js?v=splash12"></script>
 </head>
 <body class="index-page">
   <!-- SPLASH SCREEN -->
   <div class="splash-screen" aria-hidden="true">
-    <video muted playsinline disablepictureinpicture></video>
+    <video muted playsinline disablepictureinpicture preload="auto"></video>
+    <div class="splash-title" aria-hidden="true">
+      <span class="splash-title-main">Blackbeard</span>
+      <span class="splash-title-slash"></span>
+      <span class="splash-title-sub">Graphics</span>
+    </div>
+    <img class="splash-fill" src="img/splash-poster-tablet.jpg" alt="" aria-hidden="true">
+    <button type="button" class="splash-skip">Skip</button>
   </div>
   <!-- WALLPAPER -->
   <div class="storm-sea" aria-hidden="true"></div>

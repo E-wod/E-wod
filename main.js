@@ -323,65 +323,170 @@
     const splash = document.querySelector(".splash-screen");
     const video = splash.querySelector("video");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) {
+
+    // Play once per session (add ?splash=1 to preview it again), and never
+    // for visitors who prefer reduced motion.
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("bbg-splash-seen") === "1";
+      sessionStorage.setItem("bbg-splash-seen", "1");
+    } catch (error) {
+      seen = false;
+    }
+    let forced = false;
+    try {
+      forced = sessionStorage.getItem("bbg-splash-force") === "1";
+      sessionStorage.removeItem("bbg-splash-force");
+    } catch (error) {}
+    if (reduced.matches || (seen && !forced && !new URLSearchParams(location.search).has("splash"))) {
       splash.remove();
+      document.dispatchEvent(new Event("splashcomplete"));
       return;
     }
 
-    // Select one clip per visit. Keep its playback position on rotation.
-    const portrait = matchMedia("(orientation: portrait)");
-    const phone = portrait.matches;
-    function fitClip() {
-      splash.classList.toggle("rotated", portrait.matches !== phone);
-    }
+    // Responsive cut: portrait phones, tablets, then desktop. Each variant
+    // is framed for its screen and ends on the pirate-ship homepage
+    // background, with a matching poster still behind it, so the splash
+    // crossfades seamlessly into the page.
+    const variant = matchMedia("(max-width: 640px)").matches
+      ? "mobile"
+      : matchMedia("(max-width: 1100px)").matches
+        ? "tablet"
+        : "desktop";
+    video.poster = assetURL(`img/splash-first-${variant}.jpg`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash12`);
 
-    let timeout = setTimeout(dismiss, 2000);
+    let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      portrait.removeEventListener("change", fitClip);
       reduced.removeEventListener("change", dismiss);
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
-    portrait.addEventListener("change", fitClip);
+    // Touching the screen does not cancel the splash; only the Skip
+    // button (or Escape) dismisses it early.
     reduced.addEventListener("change", dismiss);
+    splash.querySelector(".splash-skip").addEventListener("click", (event) => {
+      event.stopPropagation();
+      dismiss();
+    });
+    addEventListener("keydown", (event) => {
+      if (event.key === "Escape") dismiss();
+    });
     video.addEventListener("error", dismiss);
-    // Run both fades on the document timeline. Leave 200 ms of moving
-    // footage after the midpoint so playback never has to hold on black.
+    video.addEventListener("ended", dismiss);
+
+    // Split the title into letters for the staggered end-title animation.
+    const title = splash.querySelector(".splash-title");
+    title.querySelectorAll(".splash-title-main, .splash-title-sub").forEach((line) => {
+      const text = line.textContent;
+      line.textContent = "";
+      [...text].forEach((char, index) => {
+        const letter = document.createElement("span");
+        letter.className = "splash-letter";
+        letter.style.setProperty("--i", index);
+        letter.textContent = char;
+        line.append(letter);
+      });
+    });
+
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      clearTimeout(timeout);
-      const duration = 400;
-      const delay = 4000;
-      const fade = [{ opacity: 1 }, { opacity: 0 }];
-      const out = video.animate(fade, { delay, duration, fill: "forwards" });
-      const reveal = splash.animate(fade, {
-        delay: delay + duration,
-        duration,
+      // The animated "Blackbeard Graphics" title lands as the ship settles,
+      // then the splash crossfades into the homepage a little sooner,
+      // over the held final ship frame.
+      const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
+      const titleDelay = Math.max(600, durationMs * 0.58);
+      const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
+      setTimeout(() => {
+        if (splash.isConnected) { title.classList.add("is-in"); splash.classList.add("is-ending"); }
+      }, titleDelay);
+      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+        delay: fadeDelay,
+        duration: 1200,
         fill: "forwards",
       });
-      out.startTime = reveal.startTime = document.timeline.currentTime;
-      // If buffering persists, fade the current frame instead of freezing it.
-      video.addEventListener("waiting", () => {
-        setTimeout(() => {
-          if (!splash.isConnected || video.readyState >= 3 || out.currentTime >= delay) return;
-          out.currentTime = reveal.currentTime = delay;
-        }, 250);
-      });
-      out.finished.then(() => {
-        if (!splash.isConnected) return;
-        video.pause();
-        document.dispatchEvent(new Event("splashreveal"));
-      }, dismiss);
-      reveal.finished.then(dismiss, dismiss);
-      timeout = setTimeout(dismiss, delay + 2 * duration + 250);
+      fade.startTime = document.timeline.currentTime;
+      setTimeout(() => {
+        if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
+      }, fadeDelay);
+      clearTimeout(timeout);
+      timeout = setTimeout(dismiss, fadeDelay + 1400);
     }, { once: true });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
+
     video.play().catch(dismiss);
   }
+
+  // Clicking the homepage button/logo always replays the splash, which
+  // covers the page while it loads and hides any loading glitch.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a.portfolio-logo, a[href="/"]');
+    if (!link) return;
+    try {
+      sessionStorage.setItem("bbg-splash-force", "1");
+    } catch (error) {}
+    if (location.pathname === "/" || location.pathname.endsWith("/index.html")) {
+      event.preventDefault();
+      location.href = "/";
+    }
+  });
+
+  // Homepage headline styled and animated identically to the splash title:
+  // Pirata One, muted gold, staggered letter flip-in with alternating tilt.
+  (function initHeroTitle() {
+    const heading = document.getElementById("outreach-title");
+    if (!heading) return;
+    // Same treatment for the three scene-note headings (scenes 2-4).
+    document.querySelectorAll(".index-scene-note h2").forEach((noteHeading) => {
+      const words = noteHeading.textContent.trim().split(/\s+/);
+      noteHeading.setAttribute("aria-label", words.join(" "));
+      noteHeading.textContent = "";
+      noteHeading.classList.add("hero-anim", "scene-anim");
+      let i = 0;
+      words.forEach((word, wordIndex) => {
+        const wordSpan = document.createElement("span");
+        wordSpan.className = "hero-word";
+        wordSpan.setAttribute("aria-hidden", "true");
+        [...word].forEach((char) => {
+          const letter = document.createElement("span");
+          letter.className = "hero-letter";
+          letter.style.setProperty("--i", i++);
+          letter.textContent = char;
+          wordSpan.append(letter);
+        });
+        noteHeading.append(wordSpan);
+        if (wordIndex < words.length - 1) noteHeading.append(document.createTextNode(" "));
+      });
+    });
+    const words = heading.textContent.trim().split(/\s+/);
+    heading.textContent = "";
+    heading.classList.add("hero-anim");
+    let index = 0;
+    words.forEach((word, wordIndex) => {
+      const wordSpan = document.createElement("span");
+      wordSpan.className = "hero-word";
+      [...word].forEach((char) => {
+        const letter = document.createElement("span");
+        letter.className = "hero-letter";
+        letter.style.setProperty("--i", index++);
+        letter.textContent = char;
+        wordSpan.append(letter);
+      });
+      heading.append(wordSpan);
+      if (wordIndex < words.length - 1) heading.append(document.createTextNode(" "));
+    });
+    const reveal = () => heading.classList.add("is-in");
+    if (document.querySelector(".splash-screen")) {
+      document.addEventListener("splashreveal", reveal, { once: true });
+      document.addEventListener("splashcomplete", reveal, { once: true });
+      setTimeout(reveal, 14000);
+    } else {
+      requestAnimationFrame(reveal);
+    }
+  })();
 
   function initGalleryPreview() {
     const gallery = document.querySelector(".wheels-section");

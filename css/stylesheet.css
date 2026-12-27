@@ -452,7 +452,10 @@ body.index-page .header {
   opacity: 1;
 }
 
-/* Homepage intro */
+/* Homepage intro: responsive splash animation. The poster still behind
+   the video is the animation's final frame (pirate ship in rough seas),
+   matched per screen size, so the splash lands seamlessly on the
+   homepage background at every aspect ratio. */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -460,8 +463,198 @@ body.index-page .header {
   display: grid;
   place-items: center;
   height: 100dvh;
-  background: #000;
+  background: #04080c;
+  cursor: pointer;
+}
+
+.splash-screen.is-ending {
+  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
+}
+
+@media (max-width: 1100px) {
+  .splash-screen.is-ending {
+    background-image: url("../img/splash-poster-tablet.jpg");
+  }
+}
+
+.splash-skip {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  background: rgb(1 7 17 / 55%);
+  color: #fff;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: splash-skip-in 0.6s ease 1.5s forwards;
+  cursor: pointer;
+  z-index: 3;
+}
+
+@keyframes splash-skip-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Animated end title: pirate blackletter with a modern staggered reveal,
+   gold-foil shine, expanding tracking, and a cutlass-slash rule in the
+   logo's pink-to-cyan colors. Triggered by main.js (.is-in) as the ship
+   settles, then fades out with the splash into the homepage. */
+.splash-fill {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+  transform: scale(1.15);
+}
+
+.splash-title {
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  text-align: center;
   pointer-events: none;
+  perspective: 900px;
+}
+
+.splash-title-main {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-size: clamp(3.6rem, 13.5vw, 11.5rem);
+  line-height: 0.95;
+  color: #c9a24b;
+  letter-spacing: 0.02em;
+  transform: scaleY(1.18);
+  text-shadow: 0 3px 0 #2a1d05, 0 6px 0 rgb(0 0 0 / 45%), 0 14px 34px rgb(0 0 0 / 75%);
+}
+
+.splash-title-sub {
+  font-family: "proxima-nova", Arial, sans-serif;
+  font-size: clamp(1rem, 3.4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.55em;
+  margin-right: -0.55em;
+  text-transform: uppercase;
+  color: #d8cfb8;
+  text-shadow: 0 4px 18px rgb(0 0 0 / 70%);
+}
+
+.splash-title-slash {
+  width: min(62vw, 560px);
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #8a6d2f 25%, #c9a24b 50%, #8a6d2f 75%, transparent);
+  transform: scaleX(0) rotate(-2deg);
+  transform-origin: left center;
+  opacity: 0;
+}
+
+.splash-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.55em) rotateX(-82deg);
+  transform-origin: 50% 100%;
+  filter: blur(10px);
+}
+
+.splash-title.is-in {
+  opacity: 1;
+  visibility: visible;
+}
+
+.splash-title.is-in .splash-letter {
+  animation: splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+.splash-title.is-in .splash-title-sub .splash-letter {
+  animation-delay: calc(520ms + var(--i) * 65ms);
+}
+
+.splash-title-main .splash-letter {
+  background: linear-gradient(100deg, #8a6d2f 0%, #c9a24b 30%, #e6cf8f 50%, #c9a24b 70%, #8a6d2f 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .splash-title-main .splash-letter {
+    -webkit-text-fill-color: #c9a24b;
+  }
+}
+
+.splash-title.is-in .splash-title-main .splash-letter {
+  animation:
+    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
+    splash-title-shine 2.4s ease 0.55s both;
+  animation-delay: calc(var(--i) * 55ms), 0.55s;
+}
+
+.splash-title.is-in .splash-title-slash {
+  animation: splash-slash-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+}
+
+@keyframes splash-letter-in {
+  to {
+    opacity: 1;
+    transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+.splash-title-main .splash-letter:nth-child(odd) {
+  --tilt: -3deg;
+  --lift: -0.03em;
+}
+
+.splash-title-main .splash-letter:nth-child(even) {
+  --tilt: 2.5deg;
+  --lift: 0.02em;
+}
+
+@keyframes splash-title-shine {
+  from {
+    background-position: 115% 0;
+  }
+  to {
+    background-position: -115% 0;
+  }
+}
+
+@keyframes splash-slash-in {
+  to {
+    opacity: 1;
+    transform: scaleX(1) rotate(-2deg);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Wider mobile framing: show the full scene instead of a tight crop,
+     with the poster still filling the rest of the screen. */
+  .splash-screen video {
+    object-fit: cover !important;
+    width: 100%;
+    height: 100dvh;
+  }
+  .splash-screen.is-ending {
+    background-image: url("../img/splash-poster-mobile.jpg");
+  }
 }
 
 /* Splash: fill the visible viewport at every aspect ratio, including rotation. */
@@ -3022,4 +3215,324 @@ body.products-page {
 @media (max-width: 600px) {
   .products-catalog .products-hero { margin-bottom: 1.25rem; }
   .product-card-image { aspect-ratio: 5 / 4; }
+}
+
+/* Homepage headline: identical styling/animation to the splash title. */
+.index-outreach h1.hero-anim {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #c9a24b;
+  text-shadow: 0 3px 0 #2a1d05, 0 6px 0 rgb(0 0 0 / 45%), 0 14px 34px rgb(0 0 0 / 75%);
+  perspective: 900px;
+}
+
+.hero-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.hero-letter {
+  display: inline-block;
+  background: linear-gradient(100deg, #8a6d2f 0%, #c9a24b 30%, #e6cf8f 50%, #c9a24b 70%, #8a6d2f 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-anim .hero-letter {
+  opacity: 0;
+  transform: translateY(0.55em) rotateX(-82deg);
+  transform-origin: 50% 100%;
+  filter: blur(10px);
+}
+
+.hero-anim.is-in .hero-letter {
+  animation:
+    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
+    splash-title-shine 2.4s ease 0.55s both;
+  animation-delay: calc(var(--i) * 55ms), 0.55s;
+}
+
+.hero-letter:nth-child(odd) {
+  --tilt: -3deg;
+  --lift: -0.03em;
+}
+
+.hero-letter:nth-child(even) {
+  --tilt: 2.5deg;
+  --lift: 0.02em;
+}
+
+.index-outreach-eyebrow {
+  color: #d8cfb8 !important;
+  letter-spacing: 0.32em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim .hero-letter {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}
+
+/* Four homepage scenes: cutting-edge gold type treatment.
+   Brighter, higher-contrast gold so it reads over storm footage. */
+.index-outreach h1.hero-anim,
+.index-scene-note h2.hero-anim {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #f0d27a;
+  text-shadow: 0 3px 0 #2a1d05, 0 7px 0 rgb(0 0 0 / 50%), 0 16px 38px rgb(0 0 0 / 85%);
+}
+
+.hero-letter {
+  background: linear-gradient(100deg, #a67c2e 0%, #e9c766 28%, #fff0b8 50%, #e9c766 72%, #a67c2e 100%);
+  -webkit-text-stroke: 1px rgb(42 29 5 / 45%);
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
+}
+
+/* Scene-note letters ride the existing scroll reveal (--scene-opacity),
+   rising and untilting as each scene arrives. */
+.index-scene-note h2.scene-anim .hero-letter {
+  opacity: var(--scene-opacity, 1);
+  transform:
+    translateY(calc((1 - var(--scene-opacity, 1)) * 0.45em))
+    rotate(calc(var(--tilt, 0deg) * var(--scene-opacity, 1)));
+  filter: blur(calc((1 - var(--scene-opacity, 1)) * 8px)) drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
+  animation: splash-title-shine 2.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+/* Dark cinematic backplate so gold type pops over bright surf/sky. */
+.index-outreach-card,
+.index-scene-note {
+  background: radial-gradient(120% 140% at 20% 50%, rgb(2 8 14 / 62%) 0%, rgb(2 8 14 / 34%) 55%, transparent 78%);
+  border-radius: 24px;
+}
+
+.index-scene-note .index-scene-eyebrow,
+.index-outreach-eyebrow {
+  color: #e8dcc0 !important;
+  letter-spacing: 0.34em;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 80%);
+}
+
+.index-scene-note p,
+.index-outreach-card > p {
+  color: #f3ead2;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 85%);
+}
+
+/* Gold-rule accent under scene eyebrows. */
+.index-scene-eyebrow::after,
+.index-outreach-eyebrow::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 3px;
+  margin-top: 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a67c2e, #f0d27a, transparent);
+}
+
+/* Buttons: muted-gold outline, fills on hover. */
+.index-outreach-actions a {
+  border: 1px solid rgb(233 199 102 / 75%) !important;
+  color: #f0d27a !important;
+  background: rgb(2 8 14 / 45%) !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.index-outreach-actions a:hover {
+  background: linear-gradient(100deg, #a67c2e, #e9c766) !important;
+  color: #1c1204 !important;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index-scene-note h2.scene-anim .hero-letter {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}
+
+/* Clean gold type fix: solid gold (gradient-clipped letters render as
+   gold blocks on Android Chrome), no stroke, no backplate, gentle
+   continuous letter motion so the animation is always visible. */
+.splash-title-main .splash-letter,
+.hero-letter {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: #e3b959;
+  color: #e3b959;
+  -webkit-text-stroke: 0;
+  filter: none;
+}
+
+.splash-title-main {
+  transform: none;
+  color: #e3b959;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
+}
+
+.index-outreach-card,
+.index-scene-note {
+  background: none;
+}
+
+.index-outreach h1.hero-anim {
+  font-size: clamp(2.4rem, 8.5vw, 4.6rem);
+  line-height: 1.05;
+  color: #e3b959;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 85%);
+}
+
+.index-page .index-scene-note h2.hero-anim {
+  font-size: clamp(2.6rem, 9vw, 4.8rem);
+  line-height: 1.05;
+  max-width: 16ch;
+  color: #e3b959;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 85%);
+}
+
+@keyframes hero-bob {
+  from {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  to {
+    transform: translateY(-0.055em) rotate(calc(var(--tilt, 0deg) * -0.6));
+  }
+}
+
+.hero-anim.is-in .hero-letter,
+.index-scene-note h2.scene-anim .hero-letter {
+  opacity: 1;
+  filter: none;
+  animation:
+    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
+    hero-bob 2.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 55ms), calc(900ms + var(--i) * 90ms);
+}
+
+.hero-letter:nth-child(odd),
+.splash-title-main .splash-letter:nth-child(odd) {
+  --tilt: -1.6deg;
+  --lift: -0.015em;
+}
+
+.hero-letter:nth-child(even),
+.splash-title-main .splash-letter:nth-child(even) {
+  --tilt: 1.4deg;
+  --lift: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim.is-in .hero-letter,
+  .index-scene-note h2.scene-anim .hero-letter {
+    animation: none;
+  }
+}
+
+/* Scene notes: fully visible, no mask slicing the type. */
+.index-page .index-scene-note {
+  -webkit-mask-image: none;
+  mask-image: none;
+  bottom: clamp(7.5rem, 17vh, 11rem);
+}
+
+.index-page .index-scene-note h2.hero-anim {
+  font-size: clamp(3rem, 11vw, 5.2rem);
+}
+
+/* Site-wide text treatment matching the homepage/splash type. */
+body h1,
+body h2 {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #e3b959;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
+}
+
+body h3 {
+  color: #e8dcc0;
+  letter-spacing: 0.06em;
+}
+
+@keyframes page-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) rotate(-1deg);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+main h1 {
+  animation: page-title-in 0.9s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main h1 {
+    animation: none;
+  }
+}
+
+/* Captain scene heading: reset the legacy span treatment that shrank
+   the split letters to tiny letter-spaced text. */
+.index-page #captain-note-title {
+  font-family: "Pirata One", Georgia, serif;
+  font-weight: 400;
+  text-transform: none;
+  white-space: normal;
+  text-align: left;
+  color: #e3b959;
+}
+
+.index-page #captain-note-title span.hero-word,
+.index-page #captain-note-title span.hero-letter {
+  display: inline-block;
+  font-size: 1em;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: inherit;
+  margin: 0;
+  color: #e3b959;
+}
+
+.index-page #captain-note-title span.hero-word::before,
+.index-page #captain-note-title span.hero-word::after,
+.index-page #captain-note-title span.hero-letter::before,
+.index-page #captain-note-title span.hero-letter::after {
+  content: none;
+}
+
+/* Subpage headings: win over page-specific heading rules. */
+body main h1,
+body main h2 {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em !important;
+  color: #e3b959 !important;
+  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
+}
+
+body main h1 *,
+body main h2 * {
+  color: inherit !important;
+  font-family: inherit !important;
 }
