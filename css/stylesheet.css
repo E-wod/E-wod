@@ -3755,3 +3755,6 @@ main button.voyage-cue,
 }
 .splash-screen video { object-fit: contain !important; }
 .splash-screen.is-ending { background-size: contain; background-repeat: no-repeat; background-color: #04101a; }
+.splash-screen.splash-desktop.is-ending { background-image: url("../img/splash-poster-desktop.jpg"); }
+.splash-screen.splash-tablet.is-ending { background-image: url("../img/splash-poster-tablet.jpg"); }
+.splash-screen.splash-mobile.is-ending { background-image: url("../img/splash-poster-mobile.jpg"); }

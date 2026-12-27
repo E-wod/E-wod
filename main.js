@@ -348,13 +348,11 @@
     // is framed for its screen and ends on the pirate-ship homepage
     // background, with a matching poster still behind it, so the splash
     // crossfades seamlessly into the page.
-    const variant = matchMedia("(max-width: 640px)").matches
-      ? "mobile"
-      : matchMedia("(max-width: 1100px)").matches
-        ? "tablet"
-        : "desktop";
+    const ratio = innerWidth / Math.max(1, innerHeight);
+    const variant = ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
+    splash.classList.add("splash-" + variant);
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash23`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash24`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
