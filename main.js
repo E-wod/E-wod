@@ -328,58 +328,50 @@
       return;
     }
 
-    // Select one clip per visit. Keep its playback position on rotation.
-    const portrait = matchMedia("(orientation: portrait)");
-    const phone = portrait.matches;
+    // Preserve the playhead on rotation and keep the full wordmark in view.
+    const portrait = matchMedia("(orientation: portrait)").matches;
     function fitClip() {
-      splash.classList.toggle("rotated", portrait.matches !== phone);
+      const aspect = innerWidth / innerHeight;
+      const tooNarrow = aspect < (portrait ? 0.43 : 1.12);
+      video.style.objectFit = tooNarrow || aspect > (portrait ? 1 : 2.5)
+        ? "contain" : "cover";
     }
 
-    let timeout = setTimeout(dismiss, 2000);
+    let timeout = setTimeout(dismiss, 4000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      portrait.removeEventListener("change", fitClip);
+      removeEventListener("resize", fitClip);
       reduced.removeEventListener("change", dismiss);
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
-    portrait.addEventListener("change", fitClip);
+    fitClip();
+    addEventListener("resize", fitClip);
     reduced.addEventListener("change", dismiss);
     video.addEventListener("error", dismiss);
-    // Run both fades on the document timeline. Leave 200 ms of moving
-    // footage after the midpoint so playback never has to hold on black.
+    // Follow media time so buffering cannot cut the title short.
     video.addEventListener("playing", () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(dismiss, 16000);
+    });
+    video.addEventListener("waiting", () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(dismiss, 4000);
+    });
+    video.addEventListener("ended", () => {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      const duration = 400;
-      const delay = 4000;
-      const fade = [{ opacity: 1 }, { opacity: 0 }];
-      const out = video.animate(fade, { delay, duration, fill: "forwards" });
-      const reveal = splash.animate(fade, {
-        delay: delay + duration,
-        duration,
+      document.dispatchEvent(new Event("splashreveal"));
+      // Dissolve the final ship frame directly into the moving homepage.
+      splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 360,
         fill: "forwards",
-      });
-      out.startTime = reveal.startTime = document.timeline.currentTime;
-      // If buffering persists, fade the current frame instead of freezing it.
-      video.addEventListener("waiting", () => {
-        setTimeout(() => {
-          if (!splash.isConnected || video.readyState >= 3 || out.currentTime >= delay) return;
-          out.currentTime = reveal.currentTime = delay;
-        }, 250);
-      });
-      out.finished.then(() => {
-        if (!splash.isConnected) return;
-        video.pause();
-        document.dispatchEvent(new Event("splashreveal"));
-      }, dismiss);
-      reveal.finished.then(dismiss, dismiss);
-      timeout = setTimeout(dismiss, delay + 2 * duration + 250);
+      }).finished.then(dismiss, dismiss);
     }, { once: true });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
+    video.src = assetURL(portrait ? "video/helm-phone.mp4" : "video/helm.mp4");
     video.play().catch(dismiss);
   }
 
@@ -593,7 +585,7 @@
     }
 
     function play(shot) {
-      if (shot.paused)
+      if (!introPlaying && shot.paused)
         shot.play().catch(() => {
           // A touch or key press can unlock inline playback on mobile.
         });
