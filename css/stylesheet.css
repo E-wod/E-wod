@@ -3734,3 +3734,24 @@ main button.voyage-cue,
   .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem); }
   .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem); }
 }
+
+/* Fix: legacy .playing caps were overriding landscape headline sizes. */
+@media (orientation: landscape) {
+  .index-page .playing .index-outreach h1.hero-anim { font-size: clamp(3rem, 14.5vh, 6.2rem) !important; max-width: 17ch; }
+  .index-page .playing .index-scene-note h2.hero-anim { font-size: clamp(2.8rem, 13.5vh, 5.8rem) !important; max-width: 17ch; }
+  .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.2rem, 15.5vh, 6.6rem) !important; }
+  .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.5rem, 11.5vh, 5rem) !important; max-width: 19ch; }
+  .index-page .playing .index-outreach, .index-page .playing .index-scene-note { max-width: min(72vw, 980px); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .index-page .playing .index-outreach h1.hero-anim { font-size: clamp(2.6rem, 13vh, 4.6rem) !important; }
+  .index-page .playing .index-scene-note h2.hero-anim { font-size: clamp(2.4rem, 12vh, 4.2rem) !important; }
+  .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem) !important; }
+  .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem) !important; }
+}
+/* Splash: show the full frame, no aggressive crop, storm fill around it. */
+.splash-screen {
+  background: radial-gradient(120% 90% at 50% 42%, #0a2233 0%, #04101a 55%, #02070c 100%);
+}
+.splash-screen video { object-fit: contain !important; }
+.splash-screen.is-ending { background-size: contain; background-repeat: no-repeat; background-color: #04101a; }
