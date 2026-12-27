@@ -3216,3 +3216,65 @@ body.products-page {
   .products-catalog .products-hero { margin-bottom: 1.25rem; }
   .product-card-image { aspect-ratio: 5 / 4; }
 }
+
+/* Homepage headline: identical styling/animation to the splash title. */
+.index-outreach h1.hero-anim {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #c9a24b;
+  text-shadow: 0 3px 0 #2a1d05, 0 6px 0 rgb(0 0 0 / 45%), 0 14px 34px rgb(0 0 0 / 75%);
+  perspective: 900px;
+}
+
+.hero-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.hero-letter {
+  display: inline-block;
+  background: linear-gradient(100deg, #8a6d2f 0%, #c9a24b 30%, #e6cf8f 50%, #c9a24b 70%, #8a6d2f 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-anim .hero-letter {
+  opacity: 0;
+  transform: translateY(0.55em) rotateX(-82deg);
+  transform-origin: 50% 100%;
+  filter: blur(10px);
+}
+
+.hero-anim.is-in .hero-letter {
+  animation:
+    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
+    splash-title-shine 2.4s ease 0.55s both;
+  animation-delay: calc(var(--i) * 55ms), 0.55s;
+}
+
+.hero-letter:nth-child(odd) {
+  --tilt: -3deg;
+  --lift: -0.03em;
+}
+
+.hero-letter:nth-child(even) {
+  --tilt: 2.5deg;
+  --lift: 0.02em;
+}
+
+.index-outreach-eyebrow {
+  color: #d8cfb8 !important;
+  letter-spacing: 0.32em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim .hero-letter {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}

@@ -333,7 +333,12 @@
     } catch (error) {
       seen = false;
     }
-    if (reduced.matches || (seen && !new URLSearchParams(location.search).has("splash"))) {
+    let forced = false;
+    try {
+      forced = sessionStorage.getItem("bbg-splash-force") === "1";
+      sessionStorage.removeItem("bbg-splash-force");
+    } catch (error) {}
+    if (reduced.matches || (seen && !forced && !new URLSearchParams(location.search).has("splash"))) {
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
       return;
@@ -349,7 +354,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash6`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash7`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
@@ -414,6 +419,52 @@
 
     video.play().catch(dismiss);
   }
+
+  // Clicking the homepage button/logo always replays the splash, which
+  // covers the page while it loads and hides any loading glitch.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a.portfolio-logo, a[href="/"]');
+    if (!link) return;
+    try {
+      sessionStorage.setItem("bbg-splash-force", "1");
+    } catch (error) {}
+    if (location.pathname === "/" || location.pathname.endsWith("/index.html")) {
+      event.preventDefault();
+      location.href = "/";
+    }
+  });
+
+  // Homepage headline styled and animated identically to the splash title:
+  // Pirata One, muted gold, staggered letter flip-in with alternating tilt.
+  (function initHeroTitle() {
+    const heading = document.getElementById("outreach-title");
+    if (!heading) return;
+    const words = heading.textContent.trim().split(/\s+/);
+    heading.textContent = "";
+    heading.classList.add("hero-anim");
+    let index = 0;
+    words.forEach((word, wordIndex) => {
+      const wordSpan = document.createElement("span");
+      wordSpan.className = "hero-word";
+      [...word].forEach((char) => {
+        const letter = document.createElement("span");
+        letter.className = "hero-letter";
+        letter.style.setProperty("--i", index++);
+        letter.textContent = char;
+        wordSpan.append(letter);
+      });
+      heading.append(wordSpan);
+      if (wordIndex < words.length - 1) heading.append(document.createTextNode(" "));
+    });
+    const reveal = () => heading.classList.add("is-in");
+    if (document.querySelector(".splash-screen")) {
+      document.addEventListener("splashreveal", reveal, { once: true });
+      document.addEventListener("splashcomplete", reveal, { once: true });
+      setTimeout(reveal, 14000);
+    } else {
+      requestAnimationFrame(reveal);
+    }
+  })();
 
   function initGalleryPreview() {
     const gallery = document.querySelector(".wheels-section");
