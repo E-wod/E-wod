@@ -521,10 +521,12 @@ body.index-page .header {
 
 .splash-title-main {
   font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
-  font-size: clamp(3.2rem, 12vw, 10rem);
+  font-size: clamp(3.6rem, 13.5vw, 11.5rem);
   line-height: 0.95;
-  color: #f4c95d;
-  text-shadow: 0 6px 22px rgb(0 0 0 / 65%);
+  color: #c9a24b;
+  letter-spacing: 0.02em;
+  transform: scaleY(1.18);
+  text-shadow: 0 3px 0 #2a1d05, 0 6px 0 rgb(0 0 0 / 45%), 0 14px 34px rgb(0 0 0 / 75%);
 }
 
 .splash-title-sub {
@@ -534,7 +536,7 @@ body.index-page .header {
   letter-spacing: 0.55em;
   margin-right: -0.55em;
   text-transform: uppercase;
-  color: #7fe7f2;
+  color: #d8cfb8;
   text-shadow: 0 4px 18px rgb(0 0 0 / 70%);
 }
 
@@ -542,7 +544,7 @@ body.index-page .header {
   width: min(62vw, 560px);
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #ff2e9a 22%, #f4c95d 50%, #19c8e8 78%, transparent);
+  background: linear-gradient(90deg, transparent, #8a6d2f 25%, #c9a24b 50%, #8a6d2f 75%, transparent);
   transform: scaleX(0) rotate(-2deg);
   transform-origin: left center;
   opacity: 0;
@@ -566,7 +568,7 @@ body.index-page .header {
 }
 
 .splash-title-main .splash-letter {
-  background: linear-gradient(100deg, #b57e1e 0%, #f4c95d 30%, #fff3c4 50%, #f4c95d 70%, #b57e1e 100%);
+  background: linear-gradient(100deg, #8a6d2f 0%, #c9a24b 30%, #e6cf8f 50%, #c9a24b 70%, #8a6d2f 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -575,7 +577,7 @@ body.index-page .header {
 
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
   .splash-title-main .splash-letter {
-    -webkit-text-fill-color: #f4c95d;
+    -webkit-text-fill-color: #c9a24b;
   }
 }
 
@@ -593,9 +595,19 @@ body.index-page .header {
 @keyframes splash-letter-in {
   to {
     opacity: 1;
-    transform: translateY(0) rotateX(0deg);
+    transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) rotateX(0deg);
     filter: blur(0);
   }
+}
+
+.splash-title-main .splash-letter:nth-child(odd) {
+  --tilt: -3deg;
+  --lift: -0.03em;
+}
+
+.splash-title-main .splash-letter:nth-child(even) {
+  --tilt: 2.5deg;
+  --lift: 0.02em;
 }
 
 @keyframes splash-title-shine {
@@ -611,6 +623,17 @@ body.index-page .header {
   to {
     opacity: 1;
     transform: scaleX(1) rotate(-2deg);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Wider mobile framing: show the full scene instead of a tight crop,
+     with the poster still filling the rest of the screen. */
+  .splash-screen {
+    background-image: url("../img/splash-poster-tablet.jpg");
+  }
+  .splash-screen video {
+    object-fit: contain !important;
   }
 }
 
@@ -675,17 +698,6 @@ body.index-page .header {
 /* The same fixed ocean sits behind Contact and Portfolio. */
 .storm-sea,
 .storm-sea canvas,
-/* Remastered realistic open-water loop behind page content. */
-.storm-sea-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  pointer-events: none;
-}
-
 .storm-sea::after {
   position: fixed;
   inset: 0;
@@ -695,7 +707,7 @@ body.index-page .header {
 }
 
 .storm-sea {
-  background: #08151e url("../img/open-water-poster.jpg") center / cover;
+  background: #08151e url("../img/voyage/open-sea.webp?v=surf55") center / cover;
 }
 
 .storm-sea::after {
