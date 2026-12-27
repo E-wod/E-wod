@@ -354,7 +354,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash12`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash13`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
