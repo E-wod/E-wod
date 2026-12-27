@@ -34,6 +34,17 @@
     setupPortfolio();
     observeVideoPreviews();
     function startPageMotion() {
+      const logo = document.querySelector(
+        ".portfolio-logo img[data-animation]",
+      );
+      if (logo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const animation = new Image();
+        animation.onload = () => {
+          if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+            logo.src = animation.src;
+        };
+        animation.src = logo.dataset.animation;
+      }
       startImageWheels();
     }
 
