@@ -3565,3 +3565,9 @@ main button.voyage-cue,
   box-shadow: none !important;
   outline: none;
 }
+
+/* New logo lockup needs a touch more width for the GRAPHICS sub-line. */
+.header .portfolio-logo { width: min(100%, 300px, 43svh); }
+@media (max-width: 639px) {
+  .header .portfolio-logo { width: min(76vw, 245px, 40svh); }
+}
