@@ -524,12 +524,7 @@ body.index-page .header {
   font-size: clamp(3.2rem, 12vw, 10rem);
   line-height: 0.95;
   color: #f4c95d;
-  background: linear-gradient(100deg, #8a5a12 0%, #f4c95d 28%, #fff3c4 50%, #f4c95d 72%, #8a5a12 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 6px 22px rgb(0 0 0 / 65%));
+  text-shadow: 0 6px 22px rgb(0 0 0 / 65%);
 }
 
 .splash-title-sub {
@@ -570,8 +565,25 @@ body.index-page .header {
   animation-delay: calc(520ms + var(--i) * 65ms);
 }
 
-.splash-title.is-in .splash-title-main {
-  animation: splash-title-shine 2.4s ease 0.55s both;
+.splash-title-main .splash-letter {
+  background: linear-gradient(100deg, #b57e1e 0%, #f4c95d 30%, #fff3c4 50%, #f4c95d 70%, #b57e1e 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .splash-title-main .splash-letter {
+    -webkit-text-fill-color: #f4c95d;
+  }
+}
+
+.splash-title.is-in .splash-title-main .splash-letter {
+  animation:
+    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
+    splash-title-shine 2.4s ease 0.55s both;
+  animation-delay: calc(var(--i) * 55ms), 0.55s;
 }
 
 .splash-title.is-in .splash-title-slash {
@@ -663,6 +675,17 @@ body.index-page .header {
 /* The same fixed ocean sits behind Contact and Portfolio. */
 .storm-sea,
 .storm-sea canvas,
+/* Remastered realistic open-water loop behind page content. */
+.storm-sea-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+
 .storm-sea::after {
   position: fixed;
   inset: 0;
@@ -672,7 +695,7 @@ body.index-page .header {
 }
 
 .storm-sea {
-  background: #08151e url("../img/voyage/open-sea.webp?v=surf55") center / cover;
+  background: #08151e url("../img/open-water-poster.jpg") center / cover;
 }
 
 .storm-sea::after {

@@ -9,7 +9,7 @@
   if (document.getElementById("voyage"))
     initVoyage(createRenderer().createVoyage);
   if (document.querySelector(".storm-sea"))
-    initStorm(createRenderer().createStorm);
+    initStorm();
 
   document.addEventListener("DOMContentLoaded", () => {
     // Keep the original file available when a resized image cannot be served.
@@ -878,58 +878,41 @@
     updateMode();
   }
 
-  function initStorm(createStorm) {
+  function initStorm() {
     const stage = document.querySelector(".storm-sea");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let paint,
-      frame,
-      previous,
-      loading = false;
-    let seconds = 0;
+    if (reduced.matches) return; // CSS poster still stays visible.
 
-    function draw(now) {
-      if (previous !== undefined)
-        seconds += Math.min(now - previous, 50) / 1000;
-      previous = now;
-      paint(seconds);
-      frame = requestAnimationFrame(draw);
-    }
-
-    async function update() {
-      cancelAnimationFrame(frame);
-      previous = undefined;
-      if (reduced.matches || document.hidden) {
-        stage.replaceChildren();
-        return;
-      }
-      if (loading) return;
-      if (!paint) {
-        loading = true;
-        try {
-          paint = await createStorm(canvas);
-        } catch {
-          // The CSS poster stays visible on unsupported hardware or failed loads.
-          return;
-        } finally {
-          loading = false;
-        }
-        if (reduced.matches || document.hidden) return;
-      }
-      stage.append(canvas);
-      frame = requestAnimationFrame(draw);
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.addEventListener("webglcontextlost", (event) => {
-      event.preventDefault();
-      cancelAnimationFrame(frame);
-      canvas.remove();
-      paint = null;
+    // Hyper-realistic looping open-water background (remastered).
+    const video = document.createElement("video");
+    video.className = "storm-sea-video";
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.setAttribute("aria-hidden", "true");
+    video.poster = assetURL("img/open-water-poster.jpg");
+    video.src = assetURL(
+      matchMedia("(max-width: 640px)").matches
+        ? "video/open-water-mobile.mp4?v=remaster1"
+        : "video/open-water.mp4?v=remaster1",
+    );
+    video.addEventListener("error", () => video.remove());
+    stage.prepend(video);
+    const play = () => {
+      if (!document.hidden && !reduced.matches) video.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) video.pause();
+      else play();
     });
-    canvas.addEventListener("webglcontextrestored", update);
-    document.addEventListener("visibilitychange", update);
-    reduced.addEventListener("change", update);
-    update();
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) {
+        video.pause();
+        video.remove();
+      }
+    });
+    play();
   }
 
   function createRenderer() {
