@@ -348,25 +348,29 @@
       : matchMedia("(max-width: 1100px)").matches
         ? "tablet"
         : "desktop";
-    video.poster = assetURL(`img/splash-poster-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash1`);
+    video.poster = assetURL(`img/splash-first-${variant}.jpg`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash5`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
       reduced.removeEventListener("change", dismiss);
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", dismiss);
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
-    // The splash never traps the visitor: any tap, click, or key skips it.
+    // Touching the screen does not cancel the splash; only the Skip
+    // button (or Escape) dismisses it early.
     reduced.addEventListener("change", dismiss);
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", dismiss);
+    splash.querySelector(".splash-skip").addEventListener("click", (event) => {
+      event.stopPropagation();
+      dismiss();
+    });
+    addEventListener("keydown", (event) => {
+      if (event.key === "Escape") dismiss();
+    });
     video.addEventListener("error", dismiss);
     video.addEventListener("ended", dismiss);
 
@@ -391,9 +395,9 @@
       // over the held final ship frame.
       const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
       const titleDelay = Math.max(600, durationMs * 0.58);
-      const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.86);
+      const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
       setTimeout(() => {
-        if (splash.isConnected) title.classList.add("is-in");
+        if (splash.isConnected) { title.classList.add("is-in"); splash.classList.add("is-ending"); }
       }, titleDelay);
       const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: fadeDelay,

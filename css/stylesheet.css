@@ -463,19 +463,17 @@ body.index-page .header {
   display: grid;
   place-items: center;
   height: 100dvh;
-  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
+  background: #04080c;
   cursor: pointer;
 }
 
-@media (max-width: 1100px) {
-  .splash-screen {
-    background-image: url("../img/splash-poster-tablet.jpg");
-  }
+.splash-screen.is-ending {
+  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
 }
 
-@media (max-width: 640px) {
-  .splash-screen {
-    background-image: url("../img/splash-poster-mobile.jpg");
+@media (max-width: 1100px) {
+  .splash-screen.is-ending {
+    background-image: url("../img/splash-poster-tablet.jpg");
   }
 }
 
@@ -493,7 +491,8 @@ body.index-page .header {
   text-transform: uppercase;
   opacity: 0;
   animation: splash-skip-in 0.6s ease 1.5s forwards;
-  pointer-events: none;
+  cursor: pointer;
+  z-index: 3;
 }
 
 @keyframes splash-skip-in {
@@ -506,7 +505,19 @@ body.index-page .header {
    gold-foil shine, expanding tracking, and a cutlass-slash rule in the
    logo's pink-to-cyan colors. Triggered by main.js (.is-in) as the ship
    settles, then fades out with the splash into the homepage. */
+.splash-fill {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+  transform: scale(1.15);
+}
+
 .splash-title {
+  z-index: 2;
   position: absolute;
   inset: 0;
   display: grid;
@@ -629,11 +640,13 @@ body.index-page .header {
 @media (max-width: 640px) {
   /* Wider mobile framing: show the full scene instead of a tight crop,
      with the poster still filling the rest of the screen. */
-  .splash-screen {
-    background-image: url("../img/splash-poster-tablet.jpg");
+  .splash-fill {
+    display: block;
   }
   .splash-screen video {
     object-fit: contain !important;
+    position: relative;
+    z-index: 1;
   }
 }
 
