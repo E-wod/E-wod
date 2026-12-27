@@ -34,17 +34,6 @@
     setupPortfolio();
     observeVideoPreviews();
     function startPageMotion() {
-      const logo = document.querySelector(
-        ".portfolio-logo img[data-animation]",
-      );
-      if (logo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const animation = new Image();
-        animation.onload = () => {
-          if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-            logo.src = animation.src;
-        };
-        animation.src = logo.dataset.animation;
-      }
       startImageWheels();
     }
 
@@ -354,7 +343,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash14`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash15`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
