@@ -354,7 +354,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash7`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash8`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
@@ -439,6 +439,28 @@
   (function initHeroTitle() {
     const heading = document.getElementById("outreach-title");
     if (!heading) return;
+    // Same treatment for the three scene-note headings (scenes 2-4).
+    document.querySelectorAll(".index-scene-note h2").forEach((noteHeading) => {
+      const words = noteHeading.textContent.trim().split(/\s+/);
+      noteHeading.setAttribute("aria-label", words.join(" "));
+      noteHeading.textContent = "";
+      noteHeading.classList.add("hero-anim", "scene-anim");
+      let i = 0;
+      words.forEach((word, wordIndex) => {
+        const wordSpan = document.createElement("span");
+        wordSpan.className = "hero-word";
+        wordSpan.setAttribute("aria-hidden", "true");
+        [...word].forEach((char) => {
+          const letter = document.createElement("span");
+          letter.className = "hero-letter";
+          letter.style.setProperty("--i", i++);
+          letter.textContent = char;
+          wordSpan.append(letter);
+        });
+        noteHeading.append(wordSpan);
+        if (wordIndex < words.length - 1) noteHeading.append(document.createTextNode(" "));
+      });
+    });
     const words = heading.textContent.trim().split(/\s+/);
     heading.textContent = "";
     heading.classList.add("hero-anim");

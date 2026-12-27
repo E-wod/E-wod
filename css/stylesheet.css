@@ -3278,3 +3278,89 @@ body.products-page {
     animation: none;
   }
 }
+
+/* Four homepage scenes: cutting-edge gold type treatment.
+   Brighter, higher-contrast gold so it reads over storm footage. */
+.index-outreach h1.hero-anim,
+.index-scene-note h2.hero-anim {
+  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #f0d27a;
+  text-shadow: 0 3px 0 #2a1d05, 0 7px 0 rgb(0 0 0 / 50%), 0 16px 38px rgb(0 0 0 / 85%);
+}
+
+.hero-letter {
+  background: linear-gradient(100deg, #a67c2e 0%, #e9c766 28%, #fff0b8 50%, #e9c766 72%, #a67c2e 100%);
+  -webkit-text-stroke: 1px rgb(42 29 5 / 45%);
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
+}
+
+/* Scene-note letters ride the existing scroll reveal (--scene-opacity),
+   rising and untilting as each scene arrives. */
+.index-scene-note h2.scene-anim .hero-letter {
+  opacity: var(--scene-opacity, 1);
+  transform:
+    translateY(calc((1 - var(--scene-opacity, 1)) * 0.45em))
+    rotate(calc(var(--tilt, 0deg) * var(--scene-opacity, 1)));
+  filter: blur(calc((1 - var(--scene-opacity, 1)) * 8px)) drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
+  animation: splash-title-shine 2.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+/* Dark cinematic backplate so gold type pops over bright surf/sky. */
+.index-outreach-card,
+.index-scene-note {
+  background: radial-gradient(120% 140% at 20% 50%, rgb(2 8 14 / 62%) 0%, rgb(2 8 14 / 34%) 55%, transparent 78%);
+  border-radius: 24px;
+}
+
+.index-scene-note .index-scene-eyebrow,
+.index-outreach-eyebrow {
+  color: #e8dcc0 !important;
+  letter-spacing: 0.34em;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 80%);
+}
+
+.index-scene-note p,
+.index-outreach-card > p {
+  color: #f3ead2;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 85%);
+}
+
+/* Gold-rule accent under scene eyebrows. */
+.index-scene-eyebrow::after,
+.index-outreach-eyebrow::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 3px;
+  margin-top: 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a67c2e, #f0d27a, transparent);
+}
+
+/* Buttons: muted-gold outline, fills on hover. */
+.index-outreach-actions a {
+  border: 1px solid rgb(233 199 102 / 75%) !important;
+  color: #f0d27a !important;
+  background: rgb(2 8 14 / 45%) !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.index-outreach-actions a:hover {
+  background: linear-gradient(100deg, #a67c2e, #e9c766) !important;
+  color: #1c1204 !important;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index-scene-note h2.scene-anim .hero-letter {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}
