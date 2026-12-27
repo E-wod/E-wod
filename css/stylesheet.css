@@ -3556,3 +3556,12 @@ main input[type="submit"]:hover {
   background: linear-gradient(100deg, #2e6f78, #7fc4c9) !important;
   color: #04161a !important;
 }
+
+/* No box around the scene arrow. */
+main button.voyage-cue,
+.voyage-cue {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none;
+}
