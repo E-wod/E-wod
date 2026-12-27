@@ -3530,3 +3530,9 @@ body main h2 {
   color: #e3b959 !important;
   text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
 }
+
+body main h1 *,
+body main h2 * {
+  color: inherit !important;
+  font-family: inherit !important;
+}
