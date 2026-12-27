@@ -323,63 +323,71 @@
     const splash = document.querySelector(".splash-screen");
     const video = splash.querySelector("video");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) {
+
+    // Play once per session (add ?splash=1 to preview it again), and never
+    // for visitors who prefer reduced motion.
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("bbg-splash-seen") === "1";
+      sessionStorage.setItem("bbg-splash-seen", "1");
+    } catch (error) {
+      seen = false;
+    }
+    if (reduced.matches || (seen && !new URLSearchParams(location.search).has("splash"))) {
       splash.remove();
+      document.dispatchEvent(new Event("splashcomplete"));
       return;
     }
 
-    // Select one clip per visit. Keep its playback position on rotation.
-    const portrait = matchMedia("(orientation: portrait)");
-    const phone = portrait.matches;
-    function fitClip() {
-      splash.classList.toggle("rotated", portrait.matches !== phone);
-    }
+    // Responsive cut: portrait phones, tablets, then desktop. Each variant
+    // is framed for its screen and ends on the pirate-ship homepage
+    // background, with a matching poster still behind it, so the splash
+    // crossfades seamlessly into the page.
+    const variant = matchMedia("(max-width: 640px)").matches
+      ? "mobile"
+      : matchMedia("(max-width: 1100px)").matches
+        ? "tablet"
+        : "desktop";
+    video.poster = assetURL(`img/splash-poster-${variant}.jpg`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash1`);
 
-    let timeout = setTimeout(dismiss, 2000);
+    let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      portrait.removeEventListener("change", fitClip);
       reduced.removeEventListener("change", dismiss);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss);
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
-    portrait.addEventListener("change", fitClip);
+    // The splash never traps the visitor: any tap, click, or key skips it.
     reduced.addEventListener("change", dismiss);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss);
     video.addEventListener("error", dismiss);
-    // Run both fades on the document timeline. Leave 200 ms of moving
-    // footage after the midpoint so playback never has to hold on black.
+    video.addEventListener("ended", dismiss);
+
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      clearTimeout(timeout);
-      const duration = 400;
-      const delay = 4000;
-      const fade = [{ opacity: 1 }, { opacity: 0 }];
-      const out = video.animate(fade, { delay, duration, fill: "forwards" });
-      const reveal = splash.animate(fade, {
-        delay: delay + duration,
-        duration,
+      // Crossfade into the homepage over the held final ship frame.
+      const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
+      const fadeDelay = Math.max(600, durationMs - 900);
+      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+        delay: fadeDelay,
+        duration: 900,
         fill: "forwards",
       });
-      out.startTime = reveal.startTime = document.timeline.currentTime;
-      // If buffering persists, fade the current frame instead of freezing it.
-      video.addEventListener("waiting", () => {
-        setTimeout(() => {
-          if (!splash.isConnected || video.readyState >= 3 || out.currentTime >= delay) return;
-          out.currentTime = reveal.currentTime = delay;
-        }, 250);
-      });
-      out.finished.then(() => {
-        if (!splash.isConnected) return;
-        video.pause();
-        document.dispatchEvent(new Event("splashreveal"));
-      }, dismiss);
-      reveal.finished.then(dismiss, dismiss);
-      timeout = setTimeout(dismiss, delay + 2 * duration + 250);
+      fade.startTime = document.timeline.currentTime;
+      setTimeout(() => {
+        if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
+      }, fadeDelay);
+      clearTimeout(timeout);
+      timeout = setTimeout(dismiss, fadeDelay + 1100);
     }, { once: true });
-    video.src = assetURL(phone ? "video/gold-phone.mp4?v=moon70" : "video/gold.mp4?v=moon70");
+
     video.play().catch(dismiss);
   }
 
