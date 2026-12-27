@@ -3536,3 +3536,32 @@ body main h2 * {
   color: inherit !important;
   font-family: inherit !important;
 }
+
+/* Buttons sitewide: muted teal, complementary to the gold type. */
+.index-outreach-actions a,
+main button,
+main .btn,
+main a[class*="button"],
+main input[type="submit"] {
+  border: 1px solid rgb(127 196 201 / 80%) !important;
+  color: #9fd8dc !important;
+  background: rgb(3 18 24 / 55%) !important;
+}
+
+.index-outreach-actions a:hover,
+main button:hover,
+main .btn:hover,
+main a[class*="button"]:hover,
+main input[type="submit"]:hover {
+  background: linear-gradient(100deg, #2e6f78, #7fc4c9) !important;
+  color: #04161a !important;
+}
+
+/* No box around the scene arrow. */
+main button.voyage-cue,
+.voyage-cue {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none;
+}

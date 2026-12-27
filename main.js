@@ -354,7 +354,7 @@
         ? "tablet"
         : "desktop";
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash12`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash14`);
 
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
@@ -366,13 +366,9 @@
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
-    // Touching the screen does not cancel the splash; only the Skip
-    // button (or Escape) dismisses it early.
+    // Touching the screen does not cancel the splash; only Escape
+    // dismisses it early.
     reduced.addEventListener("change", dismiss);
-    splash.querySelector(".splash-skip").addEventListener("click", (event) => {
-      event.stopPropagation();
-      dismiss();
-    });
     addEventListener("keydown", (event) => {
       if (event.key === "Escape") dismiss();
     });
