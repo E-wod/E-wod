@@ -3720,3 +3720,17 @@ main button.voyage-cue,
   .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(1.8rem, 8.8vh, 3.1rem); }
   .index-outreach h1.hero-anim { font-size: clamp(2.1rem, 10.5vh, 3.7rem); }
 }
+
+/* Landscape headlines fill the frame. */
+@media (orientation: landscape) {
+  .index-outreach h1.hero-anim { font-size: clamp(3rem, 14.5vh, 6.2rem); max-width: 17ch; }
+  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2.8rem, 13.5vh, 5.8rem); max-width: 17ch; }
+  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.2rem, 15.5vh, 6.6rem); max-width: 15ch; }
+  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.5rem, 11.5vh, 5rem); max-width: 19ch; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .index-outreach h1.hero-anim { font-size: clamp(2.6rem, 13vh, 4.6rem); }
+  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2.4rem, 12vh, 4.2rem); }
+  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem); }
+  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem); }
+}
