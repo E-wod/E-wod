@@ -547,6 +547,7 @@ body.index-page .header {
 }
 
 .about-page .header,
+.gallery-page .header,
 .portfolio-page .header {
   border: 0;
   background: linear-gradient(#02060ae6, #02060a77 70%, transparent);
