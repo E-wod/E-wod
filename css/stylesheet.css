@@ -1455,27 +1455,13 @@ body.index-page {
   transform: var(--zoom, none);
 }
 
-.playing .voyage-crest,
-.playing .voyage-view,
-.playing .voyage-stage canvas.is-incoming {
-  clip-path: var(--wave-mask, none);
-}
-
-.playing .voyage-stage canvas {
-  opacity: 0;
-}
-
-.playing .voyage-view.is-visible,
-.playing .voyage-stage canvas.is-current,
-.playing .voyage-stage canvas.is-incoming {
+.playing .voyage-view.is-visible {
   opacity: 1;
 }
 
-.playing .voyage-stage canvas.is-current {
-  z-index: 0;
-}
-
-.playing .voyage-stage canvas.is-incoming {
+/* The incoming scene crossfades over the current one during a transition. */
+.playing .voyage-view.is-incoming {
+  opacity: var(--reveal, 0);
   z-index: 1;
 }
 
@@ -2228,31 +2214,8 @@ html:has(.index-page #voyage.playing),
   transform: rotate(225deg);
 }
 
-.playing .voyage-crest:not([hidden]) {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, #85e5f78c, #e1ffffec, #84cdddab);
-}
-
-/* The two live surfaces alternate as the wave reveals the next scene. */
-.voyage-stage canvas {
-  display: none;
-  pointer-events: none;
-}
-.playing .voyage-stage canvas {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.playing .voyage-stage[data-live-voyage] .voyage-cue {
+.playing .voyage-stage .voyage-cue {
   z-index: 3;
-}
-.playing .voyage-stage:has(canvas) .voyage-crest {
-  opacity: .18;
-  z-index: 2;
 }
 @media (max-height: 540px) {
   .index-page .playing .index-outreach,

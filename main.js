@@ -6,8 +6,7 @@
 
   if (document.querySelector(".splash-screen")) startSplash();
   if (document.querySelector(".hold-photo-preview")) initGalleryPreview();
-  if (document.getElementById("voyage"))
-    initVoyage(createRenderer().createVoyage);
+  if (document.getElementById("voyage")) initVoyage();
   if (document.querySelector(".storm-sea"))
     initStorm(createRenderer().createStorm);
 
@@ -497,7 +496,7 @@
     window.addEventListener("blur", closeGalleryPreview);
   }
 
-  function initVoyage(createVoyage) {
+  function initVoyage() {
     const voyage = document.getElementById("voyage");
     const shots = Array.from(voyage.querySelectorAll("video"));
     const cue = voyage.querySelector(".voyage-cue");
@@ -505,8 +504,6 @@
     const outreach = voyage.querySelector(".index-outreach");
     const sceneNotes = Array.from(voyage.querySelectorAll(".index-scene-note"));
     const isIndex = document.body.classList.contains("index-page");
-    const phone = matchMedia("(orientation: portrait)");
-    const crest = voyage.querySelector(".voyage-crest");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const last = shots.length - 1;
     const duration = 1050;
@@ -550,34 +547,8 @@
         note.style.setProperty("--scene-local", String(local));
       });
     }
-    // Keep the existing clips available if the GPU or an image fails.
-    let live = null;
-    let loading = false;
-    let useLive = isIndex && stage.hasAttribute("data-live-voyage");
-
-    function fallback() {
-      live?.dispose();
-      live = null;
-      useLive = false;
-      loading = false;
-      crest.hidden = true;
-      schedule();
-    }
-
-    function startLive() {
-      loading = true;
-      createVoyage(stage, fallback)
-        .then((renderer) => {
-          live = renderer;
-          loading = false;
-          schedule();
-        })
-        .catch(fallback);
-    }
-
     let target = 0;
     let position = 0;
-    let previous = 0;
     let introPlaying = Boolean(document.querySelector(".splash-screen"));
     function resumeVoyage() {
       introPlaying = false;
@@ -611,7 +582,7 @@
       const shot = shots[index];
       const camera = cameras[index];
       const zoom = camera.start + (camera.end - camera.start) * amount;
-      const focusY = index === 1 && phone.matches ? 0.36 : camera.y;
+      const focusY = index === 1 && cut === "phone" ? 0.36 : camera.y;
       shot.style.setProperty(
         "--focus",
         camera.x * 100 + "% " + focusY * 100 + "%",
@@ -619,44 +590,18 @@
       shot.style.setProperty("--zoom", "scale(" + zoom + ")");
     }
 
-    // The new shot rises from the bottom. Use the same edge for the reveal and rim.
-    function waveMask(index, progress, now) {
-      const camera = live ? { x: 0.5, y: 0.5, start: 1 } : cameras[index];
-      const phase = now / 850;
-      const amplitude = Math.min(0.065, (0.09 * innerWidth) / innerHeight);
-      const rim = 160 / innerHeight;
-      const edge = [];
-      const upper = [];
-      const lower = [];
-      for (let point = 0; point <= 96; point++) {
-        const x = point / 96;
-        const wave =
-          Math.sin(x * 8 + phase) * 0.66 +
-          Math.sin(x * 15 - phase * 1.4) * 0.25 +
-          Math.sin(x * 29 + phase * 2) * 0.09;
-        const y =
-          1 - progress + amplitude * wave * Math.sin(Math.PI * progress);
-        // Undo the incoming camera zoom so the rim stays on the cut.
-        const localY = camera.y + (y - camera.y) / camera.start;
-        const localX = camera.x + (x - camera.x) / camera.start;
-        edge.push(localX * 100 + "% " + localY * 100 + "%");
-        upper.push(x * 100 + "% " + (y * 100 - rim) + "%");
-        lower.push(x * 100 + "% " + y * 100 + "%");
-      }
-      crest.style.setProperty(
-        "--wave-mask",
-        "polygon(" + upper.concat(lower.reverse()).join(",") + ")",
-      );
-      return "polygon(0% 100%," + edge.join(",") + ",100% 100%)";
+    // Three cuts per scene, selected by aspect ratio like the splash:
+    // wide 16:9 at 1.25 and up, phone 9:16 at 0.78 and down, tablet 4:3 between.
+    let cut = cutName();
+    function cutName() {
+      const aspect = innerWidth / innerHeight;
+      return aspect >= 1.25 ? "wide" : aspect <= 0.78 ? "phone" : "tablet";
     }
 
     function load(index) {
       const shot = shots[index];
       if (!shot) return;
-      const src =
-        phone.matches && shot.dataset.phoneSrc
-          ? shot.dataset.phoneSrc
-          : shot.dataset.src;
+      const src = shot.dataset["src" + cut[0].toUpperCase() + cut.slice(1)];
       if (shot.getAttribute("src") !== src) {
         const time = shot.currentTime;
         shot.preload = "auto";
@@ -672,7 +617,7 @@
         });
     }
 
-    function drawClips(index, local, reveal, now) {
+    function drawClips(index, local, reveal) {
       load(index);
       if (local > 0) load(index + 1);
       if (index && local < 0.3) load(index - 1);
@@ -680,19 +625,17 @@
       // Keep the previous moving image visible while a new clip buffers.
       if (shots[index].readyState >= 2) {
         const transitioning = reveal > 0 && shots[index + 1]?.readyState >= 2;
-        crest.hidden = !transitioning;
         shots.forEach((shot, i) => {
           const incoming = i === index + 1 && transitioning;
           if (i === index || incoming) {
             play(shot);
             frameShot(i, incoming ? 0 : ease(local));
-            shot.style.setProperty(
-              "--wave-mask",
-              incoming ? waveMask(i, reveal, now) : "none",
-            );
+            // The incoming shot crossfades over the current one.
+            shot.style.setProperty("--reveal", incoming ? String(reveal) : "");
+            shot.classList.toggle("is-incoming", incoming);
             shot.classList.add("is-visible");
           } else {
-            shot.classList.remove("is-visible");
+            shot.classList.remove("is-visible", "is-incoming");
             if (!shot.paused) shot.pause();
           }
         });
@@ -702,8 +645,6 @@
     function draw(now) {
       pending = false;
       if (document.hidden || reduced.matches || failed || restarting) return;
-      const elapsed = Math.max(0, Math.min(50, now - previous));
-      previous = now;
       if (transition) {
         const progress = clamp((now - transition.start) / duration);
         position = transition.from + (target - transition.from) * progress;
@@ -718,22 +659,7 @@
       const index = Math.min(shots.length - 1, Math.floor(position));
       const local = position - index;
       const reveal = ease(local);
-      if (live) {
-        const edge = index < shots.length - 1 ? reveal : 0;
-        crest.hidden = !edge;
-        try {
-          live.paint(
-            index,
-            edge,
-            elapsed,
-            edge ? waveMask(index + 1, edge, now) : "",
-          );
-        } catch {
-          fallback();
-        }
-      } else if (!loading) {
-        drawClips(index, local, reveal, now);
-      }
+      drawClips(index, local, reveal);
 
       const end = position === last && !transition;
       cue.hidden = Boolean(transition);
@@ -741,10 +667,7 @@
         cue.classList.toggle("restart", end);
         cue.setAttribute("aria-label", end ? "Back to top" : "Next scene");
       }
-      // Prime the ship behind the opaque intro, then animate it from
-      // the first frame of the homepage fade, including on slower GPUs.
-      if (live && introPlaying) return;
-      if (live || transition) schedule();
+      if (transition) schedule();
     }
 
     // A gesture selects a destination. Neither distance nor wheel momentum
@@ -756,10 +679,10 @@
     }
 
     function advance(direction) {
-      if (!active() || transition || restarting || loading) return;
+      if (!active() || transition || restarting) return;
       const next = position + direction;
       if (next < 0 || next > last) return;
-      if (!live) load(next);
+      load(next);
       target = next;
       transition = { from: position, start: performance.now() };
       schedule();
@@ -850,7 +773,6 @@
         shots.forEach((shot) => shot.pause());
         return;
       }
-      if (useLive && !loading && !live) startLive();
       schedule();
     }
 
@@ -867,23 +789,19 @@
         fadeOut.cancel();
         position = 0;
         target = 0;
-        previous = performance.now();
-        if (!useLive)
-          shots.forEach((shot, index) => {
-            shot.style.setProperty("--wave-mask", "none");
-            shot.classList.toggle("is-visible", index === 0);
-            if (index === 0) frameShot(0, 0);
-            else if (!shot.paused) shot.pause();
-          });
-        crest.hidden = true;
+        shots.forEach((shot, index) => {
+          shot.classList.toggle("is-visible", index === 0);
+          shot.classList.remove("is-incoming");
+          if (index === 0) frameShot(0, 0);
+          else if (!shot.paused) shot.pause();
+        });
         cue.hidden = true;
         cue.classList.remove("restart");
         cue.setAttribute("aria-label", "Next scene");
         updateOutreach();
         updateSceneNotes();
 
-        if (live) live.paint(0, 0, 0, "");
-        else if (!useLive) play(shots[0]);
+        play(shots[0]);
 
         const fadeIn = stage.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: reduced.matches ? 0 : 550,
@@ -908,16 +826,26 @@
       else advance(1);
     });
     function resume() {
-      if (failed || reduced.matches || useLive) return;
+      if (failed || reduced.matches) return;
       shots.forEach((shot) => {
         if (shot.classList.contains("is-visible")) play(shot);
       });
     }
     addEventListener("pointerdown", resume, { passive: true });
     addEventListener("keydown", resume);
-    addEventListener("resize", schedule);
+    // On rotation or resize across a cut boundary, swap every loaded shot
+    // to the new cut at its current timestamp.
+    addEventListener("resize", () => {
+      const next = cutName();
+      if (next !== cut) {
+        cut = next;
+        shots.forEach((shot, index) => {
+          if (shot.getAttribute("src")) load(index);
+        });
+      }
+      schedule();
+    });
     document.addEventListener("visibilitychange", updateMode);
-    phone.addEventListener("change", schedule);
     reduced.addEventListener("change", updateMode);
     updateOutreach();
     updateMode();
@@ -1755,80 +1683,6 @@ void main(){
       return canvas;
     }
 
-    // Red selects the helm, hands and cuffs. Green selects the head and hair.
-    function captainJoints() {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1536;
-      canvas.height = 1024;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "black";
-      ctx.fillRect(0, 0, 1536, 1024);
-      ctx.fillStyle = "red";
-      ctx.fill(new Path2D(
-        "M380 543L433 494L444 467Q424 394 484 401Q510 406 515 453Q563 462 545 485L549 585L534 609L577 673L517 707L472 615L445 683L408 721Z " +
-        "M1035 679L1058 614Q1028 604 1046 560L1046 488L1074 464Q1093 383 1148 425L1139 482L1175 534L1202 565L1205 652L1182 697L1149 635L1114 612L1081 691Z"
-      ));
-      ctx.strokeStyle = "red";
-      ctx.lineWidth = 82;
-      ctx.beginPath();
-      ctx.arc(792, 1184, 540, Math.PI, 2 * Math.PI);
-      ctx.stroke();
-      for (const path of [
-        "M352 855L174 785 M1224 861L1400 783",
-        "M479 775L715 1030 M792 671L782 1024 M1094 780L863 1030",
-      ]) ctx.stroke(new Path2D(path));
-      ctx.beginPath();
-      ctx.arc(784, 1059, 169, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = "lime";
-      ctx.fill(new Path2D(
-        "M500 0H1080V224L939 239L953 344L907 375L858 410L790 410L736 374L675 375L620 363L532 384L483 374L401 393L302 418L301 197L527 191Z"
-      ));
-      return canvas;
-    }
-
-    // One eight-second take. Columns are frame at 60 Hz, wheel angle
-    // and head angle in radians. The captain braces before each pull.
-    const takes = [
-      [0, -.009, .004], [21, -.005, -.013], [48, .026, -.022],
-      [67, .031, -.006], [92, .013, .014], [125, -.023, .026],
-      [144, -.031, .013], [172, -.011, -.007], [204, .008, -.011],
-      [221, .005, .003], [249, -.016, .018], [271, -.009, -.009],
-      [309, .034, -.028], [330, .029, -.013], [354, .016, -.002],
-      [389, -.002, .016], [413, -.031, .022], [437, -.022, .005],
-      [461, -.012, .009],
-    ];
-    // Fast downstroke, brief closure, slower recovery. Sample every
-    // frame of the blink instead of running a symmetric opacity pulse.
-    const lids = [0, .08, .36, .75, .97, 1, 1, .92, .76, .53, .33, .17, .07, .02, 0];
-    function captainPose(seconds) {
-      const frame = (seconds % 8) * 60;
-      const next = takes.findIndex(([tick]) => tick > frame);
-      const i = next < 0 ? takes.length - 1 : next - 1;
-      const a = takes[(i + takes.length - 1) % takes.length];
-      const b = takes[i],
-        c = takes[(i + 1) % takes.length];
-      const d = takes[(i + 2) % takes.length];
-      const span = (c[0] - b[0] + 480) % 480;
-      const t = (frame - b[0]) / span;
-      function sample(k) {
-        const m = ((c[k] - a[k]) * span) / ((c[0] - a[0] + 480) % 480);
-        const n = ((d[k] - b[k]) * span) / ((d[0] - b[0] + 480) % 480);
-        return (
-          b[k] +
-          (c[k] - b[k]) * t * t * (3 - 2 * t) +
-          t * (1 - t) * ((1 - t) * m - t * n)
-        );
-      }
-      function blink(start) {
-        const tick = frame - start;
-        if (tick < 0 || tick >= lids.length - 1) return 0;
-        const n = Math.floor(tick);
-        return lids[n] + (lids[n + 1] - lids[n]) * (tick - n);
-      }
-      return [sample(1)*1.18, sample(2)*1.45, blink(77) + blink(296)];
-    }
-
     function makeRenderer(surface, images, parity) {
       const openSea = parity === "openSea";
       const gl = surface.getContext("webgl2", {
@@ -2125,100 +1979,7 @@ void main(){
       return (seconds) => render(5, seconds);
     }
 
-    // Extract coverage before filtering so the sky outside the silhouette
-    // cannot bleed into the black fabric at smaller display sizes.
-    function shipCutout(ship, matte) {
-      const surface = document.createElement("canvas");
-      surface.width = ship.naturalWidth;
-      surface.height = ship.naturalHeight;
-      const ctx = surface.getContext("2d", { willReadFrequently: true });
-      ctx.drawImage(matte, 0, 0);
-      const coverage = ctx.getImageData(0, 0, surface.width, surface.height).data;
-      ctx.drawImage(ship, 0, 0);
-      const pixels = ctx.getImageData(0, 0, surface.width, surface.height);
-      const rgba = pixels.data;
-      for (let i = 0; i < rgba.length; i += 4) rgba[i + 3] = coverage[i];
-
-      // The emblem is opaque even where its ink is as light as the sky.
-      // Work in native ship coordinates, before the cloth moves.
-      for (let y = 98; y < 190; y++) {
-        for (let x = 631; x < 756; x++) {
-          const i = (y * surface.width + x) * 4;
-          const emblem = x >= 677 && x <= 738 && y >= (x < 697 ? 127 : 120) && y <= 166;
-          if (emblem) {
-            rgba[i + 3] = 255;
-          } else {
-            const green = rgba[i + 1];
-            rgba[i + 3] = 255 * Math.min(1, Math.max(0, (106 - green) / 74));
-            if (green > 32) {
-              rgba[i] = 10;
-              rgba[i + 1] = 22;
-              rgba[i + 2] = 28;
-            }
-          }
-        }
-      }
-      ctx.putImageData(pixels, 0, 0);
-      return surface;
-    }
-
-    async function createVoyage(stage, onLoss) {
-      const canvas = [
-        document.createElement("canvas"),
-        document.createElement("canvas"),
-      ];
-      if (
-        !canvas[0].getContext("webgl2", {
-          alpha: false,
-          antialias: false,
-          depth: true,
-          powerPreference: "high-performance",
-        })
-      )
-        throw Error("WebGL 2 unavailable");
-      const images = await Promise.all([
-        ...textures.map(loadTexture),
-        captainJoints(),
-        loadTexture("quarterdeck"),
-        loadTexture("mattes"),
-      ]);
-      const shipMask = images.pop();
-      images[0] = shipCutout(images[0], shipMask);
-      const renderers = canvas.map((surface, i) =>
-        makeRenderer(surface, images, i),
-      );
-      for (const surface of canvas) {
-        surface.setAttribute("aria-hidden", "true");
-        surface.addEventListener("webglcontextlost", onLoss, { once: true });
-        stage.append(surface);
-      }
-      let clock = 0;
-      return {
-        paint(index, edge, elapsed, mask) {
-          clock += elapsed / 1000;
-          const base = index % 2,
-            next = 1 - base;
-          // Only switch surface roles when entering or leaving a transition.
-          if (canvas[base].className !== "is-current")
-            canvas[base].className = "is-current";
-          renderers[base](index, clock);
-          if (edge) {
-            renderers[next](index + 1, clock);
-            if (canvas[next].className !== "is-incoming")
-              canvas[next].className = "is-incoming";
-            canvas[next].style.setProperty("--wave-mask", mask);
-          } else if (canvas[next].className) canvas[next].className = "";
-        },
-        dispose() {
-          for (const surface of canvas) {
-            surface.removeEventListener("webglcontextlost", onLoss);
-            surface.remove();
-          }
-        },
-      };
-    }
-
-    return { createVoyage, createStorm };
+    return { createStorm };
   }
 })();
 
