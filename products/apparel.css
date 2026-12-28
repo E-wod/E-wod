@@ -2,7 +2,6 @@
 .apparel-catalog .products-hero { margin-bottom: clamp(1.25rem,3vw,2rem); }
 .apparel-card .product-card-image { aspect-ratio: 1; background: #252627; }
 .apparel-card .product-card-image img { object-fit: contain; object-position: center; }
-.apparel-catalog-note { text-align:center; margin:clamp(1rem,3vw,2rem) auto; color:#d8e6ed; line-height:1.5; }
 .apparel-heading { margin-bottom: 1.25rem; }
 .apparel-layout { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr); gap:clamp(1rem,2.4vw,2rem); align-items:start; }
 .apparel-preview,.apparel-controls { min-width:0; overflow:hidden; border:1px solid rgba(220,246,255,.32); border-radius:20px; background:linear-gradient(150deg,rgba(31,58,69,.94),rgba(5,19,27,.94)); box-shadow:0 12px 28px #0005,inset 0 1px 0 #ffffff19; }

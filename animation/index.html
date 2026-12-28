@@ -3,11 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="New Bedford artist Eric Souza: 2D animation, 3D animation, and videography.">
-  <meta name="robots" content="index, follow">
-  <meta property="og:title" content="Animation &amp; Video | Blackbeard Graphics">
-  <meta property="og:description" content="New Bedford artist Eric Souza: 2D animation, 3D animation, and videography.">
-{{include social-image}}
+{{include gallery/animation/metadata}}
   <link rel="canonical" href="https://www.blackbeardgraphics.com/animation/">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/animation/">
   <title>3D Animation Services in New Bedford, MA | Blackbeard Graphics</title>
@@ -18,7 +14,7 @@
   {{include header}}
 
   <main class="landingContent">
-    <nav class="portfolio-category-switcher home-width" aria-label="Explore other categories"><span>Explore other categories</span><div class="portfolio-category-switcher-links"><a href="/graphics/">Graphics</a><a href="/photography/">Photography</a><a href="/3dmodeling/">3D Modeling</a></div></nav>
+{{include gallery/animation/categories}}
     <div class="scroller">
       <h1 class="animate-text">Animation &amp; Video</h1>
     </div>
@@ -31,8 +27,8 @@
 {{include gallery/animation/motion-graphics}}
 {{include gallery/animation/3d-animation}}
     </section>
-    <div class="portfolio-next"><a href="/portfolio/">Explore portfolio</a><a href="/contact/">Discuss a project</a></div>
-  <div class="home-actions back-to-top"><button type="button" onclick="window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top ↑</button></div>
+{{include portfolio-next}}
+{{include back-to-top}}
   </main>
 </body>
 </html>
