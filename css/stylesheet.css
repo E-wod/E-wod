@@ -546,6 +546,7 @@ body.index-page .header {
   font-family: system-ui, sans-serif;
 }
 
+.about-page .header,
 .portfolio-page .header {
   border: 0;
   background: linear-gradient(#02060ae6, #02060a77 70%, transparent);
