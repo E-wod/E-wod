@@ -325,7 +325,7 @@
     const variant = splashVariant();
     splash.classList.add("splash-" + variant);
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash25`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash26`);
     let currentVariant = variant;
     addEventListener("resize", () => {
       if (!splash.isConnected) return;
@@ -334,7 +334,7 @@
       currentVariant = next;
       splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
       const t = video.currentTime;
-      video.src = assetURL(`video/splash-${next}.mp4?v=splash25`);
+      video.src = assetURL(`video/splash-${next}.mp4?v=splash26`);
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
     });
 
@@ -570,25 +570,8 @@
       requestAnimationFrame(draw);
     }
 
-    // Each shot has its own horizon and framing. Hold the island wide throughout.
-    const cameras = [
-      { x: 0.5, y: 0.46, start: 1, end: 1.018 },
-      { x: 0.5, y: 0.17, start: 1, end: 1 },
-      { x: 0.5, y: 0.51, start: 1, end: 1 },
-      { x: 0.5, y: 0.5, start: 1, end: 1 },
-    ];
-
-    function frameShot(index, amount) {
-      const shot = shots[index];
-      const camera = cameras[index];
-      const zoom = camera.start + (camera.end - camera.start) * amount;
-      const focusY = index === 1 && cut === "phone" ? 0.36 : camera.y;
-      shot.style.setProperty(
-        "--focus",
-        camera.x * 100 + "% " + focusY * 100 + "%",
-      );
-      shot.style.setProperty("--zoom", "scale(" + zoom + ")");
-    }
+    // Framing lives in the encoded cuts themselves (subject-aware crops
+    // per aspect); the player applies no zoom or focus shifting on top.
 
     // Three cuts per scene, selected by aspect ratio like the splash:
     // wide 16:9 at 1.25 and up, phone 9:16 at 0.78 and down, tablet 4:3 between.
@@ -629,7 +612,6 @@
           const incoming = i === index + 1 && transitioning;
           if (i === index || incoming) {
             play(shot);
-            frameShot(i, incoming ? 0 : ease(local));
             // The incoming shot crossfades over the current one.
             shot.style.setProperty("--reveal", incoming ? String(reveal) : "");
             shot.classList.toggle("is-incoming", incoming);
@@ -792,8 +774,7 @@
         shots.forEach((shot, index) => {
           shot.classList.toggle("is-visible", index === 0);
           shot.classList.remove("is-incoming");
-          if (index === 0) frameShot(0, 0);
-          else if (!shot.paused) shot.pause();
+          if (index !== 0 && !shot.paused) shot.pause();
         });
         cue.hidden = true;
         cue.classList.remove("restart");

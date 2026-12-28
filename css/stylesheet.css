@@ -1449,12 +1449,6 @@ body.index-page {
   transform: translate3d(var(--wheel-x, 0px), 0, 0);
 }
 
-.playing .voyage-view {
-  object-position: var(--focus, center);
-  transform-origin: var(--focus, center);
-  transform: var(--zoom, none);
-}
-
 .playing .voyage-view.is-visible {
   opacity: 1;
 }
