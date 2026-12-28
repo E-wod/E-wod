@@ -108,7 +108,7 @@
   /* IMAGE READY / FADE-IN HANDLING */
   function applyImageReady(scope = document) {
     scope.querySelectorAll("img").forEach((img) => {
-      if (img.closest(".wallPaper, .navLogo, .beNook, .wheel-card, .portfolio-logo, .gallery-page, .about-page")) {
+      if (img.closest(".beNook, .wheel-card, .portfolio-logo, .gallery-page, .about-page")) {
         img.classList.remove("fade-img");
         img.classList.add("loaded");
         return;
@@ -348,16 +348,18 @@
     // is framed for its screen and ends on the pirate-ship homepage
     // background, with a matching poster still behind it, so the splash
     // crossfades seamlessly into the page.
-    const ratio = innerWidth / Math.max(1, innerHeight);
-    const variant = ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
+    function splashVariant() {
+      const ratio = innerWidth / Math.max(1, innerHeight);
+      return ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
+    }
+    const variant = splashVariant();
     splash.classList.add("splash-" + variant);
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
     video.src = assetURL(`video/splash-${variant}.mp4?v=splash25`);
     let currentVariant = variant;
     addEventListener("resize", () => {
       if (!splash.isConnected) return;
-      const r = innerWidth / Math.max(1, innerHeight);
-      const next = r >= 1.25 ? "desktop" : r <= 0.78 ? "mobile" : "tablet";
+      const next = splashVariant();
       if (next === currentVariant) return;
       currentVariant = next;
       splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
@@ -445,45 +447,30 @@
   (function initHeroTitle() {
     const heading = document.getElementById("outreach-title");
     if (!heading) return;
-    // Same treatment for the three scene-note headings (scenes 2-4).
-    document.querySelectorAll(".index-scene-note h2").forEach((noteHeading) => {
-      const words = noteHeading.textContent.trim().split(/\s+/);
-      noteHeading.setAttribute("aria-label", words.join(" "));
-      noteHeading.textContent = "";
-      noteHeading.classList.add("hero-anim", "scene-anim");
-      let i = 0;
+    function animateWords(element, scene) {
+      const words = element.textContent.trim().split(/\s+/);
+      if (scene) element.setAttribute("aria-label", words.join(" "));
+      element.textContent = "";
+      element.classList.add("hero-anim");
+      if (scene) element.classList.add("scene-anim");
+      let index = 0;
       words.forEach((word, wordIndex) => {
         const wordSpan = document.createElement("span");
         wordSpan.className = "hero-word";
-        wordSpan.setAttribute("aria-hidden", "true");
+        if (scene) wordSpan.setAttribute("aria-hidden", "true");
         [...word].forEach((char) => {
           const letter = document.createElement("span");
           letter.className = "hero-letter";
-          letter.style.setProperty("--i", i++);
+          letter.style.setProperty("--i", index++);
           letter.textContent = char;
           wordSpan.append(letter);
         });
-        noteHeading.append(wordSpan);
-        if (wordIndex < words.length - 1) noteHeading.append(document.createTextNode(" "));
+        element.append(wordSpan);
+        if (wordIndex < words.length - 1) element.append(document.createTextNode(" "));
       });
-    });
-    const words = heading.textContent.trim().split(/\s+/);
-    heading.textContent = "";
-    heading.classList.add("hero-anim");
-    let index = 0;
-    words.forEach((word, wordIndex) => {
-      const wordSpan = document.createElement("span");
-      wordSpan.className = "hero-word";
-      [...word].forEach((char) => {
-        const letter = document.createElement("span");
-        letter.className = "hero-letter";
-        letter.style.setProperty("--i", index++);
-        letter.textContent = char;
-        wordSpan.append(letter);
-      });
-      heading.append(wordSpan);
-      if (wordIndex < words.length - 1) heading.append(document.createTextNode(" "));
-    });
+    }
+    document.querySelectorAll(".index-scene-note h2").forEach((note) => animateWords(note, true));
+    animateWords(heading, false);
     const reveal = () => heading.classList.add("is-in");
     if (document.querySelector(".splash-screen")) {
       document.addEventListener("splashreveal", reveal, { once: true });

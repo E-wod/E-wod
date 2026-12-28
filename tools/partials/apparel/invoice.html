@@ -1,0 +1,15 @@
+    <dialog class="apparel-invoice-dialog" id="invoice-dialog" aria-labelledby="invoice-title">
+      <form id="invoice-form">
+        <div hidden aria-hidden="true"><label>Leave empty<input id="invoice-website" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+        <div class="apparel-invoice-heading"><div><h2 id="invoice-title">Invoice request</h2><p>Review your design and enter your contact information.</p></div><button type="button" class="apparel-dialog-close" id="invoice-close" aria-label="Close invoice request">×</button></div>
+        <div class="apparel-invoice-preview" id="invoice-preview" aria-label="Design previews"></div>
+        <dl class="apparel-invoice-details" id="invoice-details"></dl>
+        <div class="apparel-invoice-total"><span>Estimated subtotal</span><strong id="invoice-total"></strong></div>
+        <p class="apparel-note">Shipping and applicable taxes are not included. Final invoice will be confirmed before payment.</p>
+        <div class="apparel-field"><label for="invoice-name">Name</label><input type="text" id="invoice-name" name="name" maxlength="100" autocomplete="name" required></div>
+        <div class="apparel-field"><label for="invoice-email">Email for invoice</label><input type="email" id="invoice-email" name="email" maxlength="254" autocomplete="email" required></div>
+        <button type="submit" class="product-action apparel-inquire" id="invoice-submit">Send invoice request <span aria-hidden="true">→</span></button>
+        <button type="button" class="apparel-text-button" id="invoice-download">Save quote preview</button>
+        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">Your original uploads, text artwork and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.</p>
+      </form>
+    </dialog>

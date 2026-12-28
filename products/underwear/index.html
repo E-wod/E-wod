@@ -8,50 +8,18 @@
   <meta name="description" content="Personalize a boxer briefs with your own image and preview your custom design.">
   <meta property="og:title" content="Custom Underwear | Blackbeard Graphics">
   <meta property="og:description" content="Personalize a boxer briefs with your own image and preview your custom design.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="https://www.blackbeardgraphics.com/img/blackbeard-logo.webp">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://www.blackbeardgraphics.com/img/blackbeard-logo.webp">
+{{include social-image}}
   <title>Custom Underwear | Blackbeard Graphics</title>
-  <link rel="stylesheet" href="../../css/stylesheet.css?v=splash25">
+  <link rel="stylesheet" href="../../css/stylesheet.css?v={{version}}">
   <link rel="stylesheet" href="https://use.typekit.net/xgx6jqb.css">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="/img/blackbeard-icon.png?v=logo5">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo5">
-  <script defer src="../../main.js?v=splash25"></script>
-  <link rel="stylesheet" href="/products/apparel.css?v=8">
-  <script defer src="/products/pricing.js?v=6"></script>
-  <script defer src="/products/mosaic.js?v=4"></script>
-  <script defer src="/products/placement.js?v=1"></script>
-  <script defer src="/products/gmail-invoice.js?v=2"></script>
-  <script defer src="/products/portrait.js?v=3"></script>
-  <script defer src="/products/text-art.js?v=1"></script>
-  <script defer src="/products/apparel.js?v=17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap">
+{{include icons}}
+  <script defer src="../../main.js?v={{version}}"></script>
+{{include apparel/scripts}}
+{{include fonts}}
 </head>
 <body class="products-page product-detail-page">
   <div class="storm-sea" aria-hidden="true"></div>
-  <header class="header">
-    <div class="brandCluster">
-      <a class="portfolio-logo" href="/" aria-label="Blackbeard Graphics home">
-        <img src="/img/blackbeard-logo.webp?v=logo5" data-animation="/img/blackbeard-logo-animated.webp?v=logo5" width="600" height="323" alt="Blackbeard Graphics">
-      </a>
-    </div>
-    <div class="beNook navBannerFrame">
-      <nav class="navBar" aria-label="Primary navigation">
-        <ul class="nav-menu">
-          <li class="nav-item"><a href="/about/">About</a></li>
-          <li class="nav-item"><a href="/portfolio/">Portfolio</a></li>
-          <li class="nav-item"><a href="/products/" aria-current="location">Products</a></li>
-          <li class="nav-item"><a href="/contact/">Contact</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  {{include header}}
   <main class="products-main product-detail apparel-detail" aria-labelledby="products-heading">
     <a href="/products/" class="product-back"><span aria-hidden="true">←</span> All Products</a>
     <section class="product-detail-hero apparel-heading">
@@ -80,79 +48,7 @@
           <label>Size<select id="garment-size"><option>S</option><option>M</option><option selected>L</option><option>XL</option><option>2XL</option></select></label>
           <label>Quantity<input id="garment-quantity" type="number" min="1" max="100" value="1"></label>
         </div>
-        <div class="apparel-field">
-          <label for="artwork-input">Upload artwork <span id="upload-side">· Front</span></label>
-          <div class="apparel-upload" id="upload-zone">
-            <input type="file" id="artwork-input" multiple accept="image/png,image/jpeg,image/webp">
-            <span class="upload-symbol" aria-hidden="true">↑</span>
-            <strong>Add images</strong>
-            <span>or drop them here</span>
-            <small>PNG, JPG or WebP · 6 artwork layers per side · 10 MB email limit</small>
-          </div>
-          <p class="apparel-note" id="attachment-footprint">Original uploads: 0.00 MB of 10 MB total (including both mockups).</p>
-          <div class="apparel-file-row"><span id="artwork-status" role="status" aria-live="polite">No artwork selected</span><button type="button" class="apparel-text-button" id="clear-artwork" disabled>Remove selected</button></div>
-          <div class="apparel-layer-row" id="artwork-layer-row" hidden>
-            <label for="artwork-layer">Edit artwork layer<select id="artwork-layer"></select></label><span id="layer-count" class="apparel-layer-count">0 / 6</span>
-            <div class="apparel-layer-actions"><button type="button" class="apparel-text-button" id="layer-backward">Move behind</button><button type="button" class="apparel-text-button" id="layer-forward">Move in front</button></div>
-          </div>
-          <button type="button" class="apparel-text-button" id="sample-artwork">Try a sample design</button>
-          <button type="button" class="apparel-text-button" id="copy-artwork" disabled>Copy artwork to back</button>
-        </div>
-        <section class="apparel-text-editor" aria-labelledby="add-text-heading">
-          <h3 id="add-text-heading">Add Text</h3>
-          <label for="custom-text">Your text</label>
-          <textarea id="custom-text" maxlength="120" rows="2" placeholder="Enter your text…"></textarea>
-          <label for="text-typeface">Typeface</label><select id="text-typeface"><option value="sans" selected>Bold sans</option><option value="serif">Classic serif</option><option value="mono">Typewriter</option><option value="script">Script</option></select>
-          <div class="apparel-color-label">Text color: <strong id="text-color-name">White</strong></div>
-          <div class="apparel-swatches apparel-text-swatches" role="group" aria-label="Text color"><button type="button" class="apparel-swatch" data-text-color="black" aria-label="Text color: Black" title="Black" aria-pressed="false" style="--swatch:#19191b"></button><button type="button" class="apparel-swatch" data-text-color="white" aria-label="Text color: White" title="White" aria-pressed="true" style="--swatch:#f2efea"></button><button type="button" class="apparel-swatch" data-text-color="heather" aria-label="Text color: Heather gray" title="Heather gray" aria-pressed="false" style="--swatch:#96999a"></button><button type="button" class="apparel-swatch" data-text-color="navy" aria-label="Text color: Navy" title="Navy" aria-pressed="false" style="--swatch:#182d4e"></button><button type="button" class="apparel-swatch" data-text-color="royal" aria-label="Text color: Royal blue" title="Royal blue" aria-pressed="false" style="--swatch:#245baa"></button><button type="button" class="apparel-swatch" data-text-color="red" aria-label="Text color: Red" title="Red" aria-pressed="false" style="--swatch:#ad2938"></button><button type="button" class="apparel-swatch" data-text-color="forest" aria-label="Text color: Forest green" title="Forest green" aria-pressed="false" style="--swatch:#235a40"></button><button type="button" class="apparel-swatch" data-text-color="burgundy" aria-label="Text color: Burgundy" title="Burgundy" aria-pressed="false" style="--swatch:#681f39"></button></div>
-          <button type="button" class="product-action apparel-inquire apparel-add-text" id="add-text" disabled>Add text to front</button>
-          <p class="apparel-note" id="text-status" role="status">Add text as an editable artwork layer on the front.</p>
-        </section>
-        <div class="apparel-field">
-          <label for="print-placement">Print placement</label>
-          <select id="print-placement"></select>
-        </div>
-        <div class="apparel-field">
-          <label for="artwork-pattern">Artwork layout</label>
-          <select id="artwork-pattern"><option value="single">Single artwork</option><option value="grid">All-over mosaic</option></select>
-          <div class="apparel-grid-options" id="grid-options" hidden>
-            <p class="apparel-grid-help">Repeats across exterior fabric, leaving a small clear buffer around foreground artwork.</p>
-            <label>Columns<select id="grid-columns"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
-            <label>Rows<select id="grid-rows"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option></select></label>
-            <div class="apparel-stagger-field"><label for="grid-wave">Mosaic wave intensity <output id="wave-output">0%</output></label><input type="range" id="grid-wave" min="0" max="100" value="0"></div>
-          </div>
-        </div>
-        <div class="apparel-image-edit" id="artwork-edit" hidden>
-          <div class="apparel-crop-header"><strong>Crop &amp; background</strong><button type="button" class="apparel-text-button" id="crop-reset">Reset crop</button></div>
-            <div class="apparel-tile-config">
-              <div class="apparel-tile-preview"><canvas id="mosaic-tile" width="160" height="120" role="img" aria-label="Cropped artwork preview"></canvas></div>
-              <div class="apparel-tile-controls">
-                <label class="apparel-toggle"><input type="checkbox" id="grid-remove-background"> Remove background</label>
-                <div id="background-options" hidden>
-                  <label for="background-mode">Keep</label>
-                  <select id="background-mode"><option value="face" selected>Face &amp; hair</option><option value="person">Full person</option><option value="solid">Solid-color background</option></select>
-                  <label for="grid-tolerance"><span id="removal-strength-label">Edge cleanup</span> <output id="tolerance-output">24</output></label><input type="range" id="grid-tolerance" min="8" max="100" value="24">
-                  <p class="apparel-note">Portrait processing runs on your device. Model files download on first use.</p>
-                </div>
-                <p class="apparel-note" id="mosaic-message" role="status">Upload artwork to preview the crop.</p>
-              </div>
-            </div>
-
-          <div class="apparel-crop-grid">
-            <div class="apparel-grid-help"><label for="crop-feather">Crop edge feather <output id="crop-feather-output">3%</output></label><input type="range" id="crop-feather" min="0" max="8" step="1" value="3"></div>
-            <div><label for="crop-left">Crop left <output id="crop-left-output">0%</output></label><input type="range" id="crop-left" min="0" max="90" value="0"></div>
-            <div><label for="crop-right">Crop right <output id="crop-right-output">0%</output></label><input type="range" id="crop-right" min="0" max="90" value="0"></div>
-            <div><label for="crop-top">Crop top <output id="crop-top-output">0%</output></label><input type="range" id="crop-top" min="0" max="90" value="0"></div>
-            <div><label for="crop-bottom">Crop bottom <output id="crop-bottom-output">0%</output></label><input type="range" id="crop-bottom" min="0" max="90" value="0"></div>
-          </div>
-        </div>
-        <div class="apparel-adjust"><p class="apparel-drag-note">New images look for an open spot. Drag or use the sliders to adjust.</p>
-          <label for="artwork-scale"><span id="size-caption">Artwork size</span> <output id="scale-output">100%</output></label>
-          <input type="range" id="artwork-scale" min="15" max="100" value="100" disabled>
-          <label for="artwork-x"><span id="x-caption">Horizontal position</span> <output id="x-output">0%</output></label><input type="range" id="artwork-x" min="-100" max="100" value="0" disabled>
-          <label for="artwork-y"><span id="y-caption">Vertical position</span> <output id="y-output">0%</output></label><input type="range" id="artwork-y" min="-100" max="100" value="0" disabled>
-          <div id="wave-help" class="apparel-wave-help" hidden><p class="apparel-note">Wave intensity curves the whole mosaic. Horizontal zigzag alternates images up and down across each row. Vertical zigzag alternates images left and right down each column. Drag to shift the pattern.</p><button class="apparel-text-button" type="button" id="wave-reset">Reset mosaic distortion</button></div>
-        </div>
+{{include apparel/editor}}
         <section class="apparel-quote" aria-labelledby="quote-heading">
           <h3 id="quote-heading">Your price</h3>
           <dl class="apparel-price-lines">
@@ -170,21 +66,7 @@
       </section>
     </div>
   </main>
-    <dialog class="apparel-invoice-dialog" id="invoice-dialog" aria-labelledby="invoice-title">
-      <form id="invoice-form">
-        <div hidden aria-hidden="true"><label>Leave empty<input id="invoice-website" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
-        <div class="apparel-invoice-heading"><div><h2 id="invoice-title">Invoice request</h2><p>Review your design and enter your contact information.</p></div><button type="button" class="apparel-dialog-close" id="invoice-close" aria-label="Close invoice request">×</button></div>
-        <div class="apparel-invoice-preview" id="invoice-preview" aria-label="Design previews"></div>
-        <dl class="apparel-invoice-details" id="invoice-details"></dl>
-        <div class="apparel-invoice-total"><span>Estimated subtotal</span><strong id="invoice-total"></strong></div>
-        <p class="apparel-note">Shipping and applicable taxes are not included. Final invoice will be confirmed before payment.</p>
-        <div class="apparel-field"><label for="invoice-name">Name</label><input type="text" id="invoice-name" name="name" maxlength="100" autocomplete="name" required></div>
-        <div class="apparel-field"><label for="invoice-email">Email for invoice</label><input type="email" id="invoice-email" name="email" maxlength="254" autocomplete="email" required></div>
-        <button type="submit" class="product-action apparel-inquire" id="invoice-submit">Send invoice request <span aria-hidden="true">→</span></button>
-        <button type="button" class="apparel-text-button" id="invoice-download">Save quote preview</button>
-        <p class="apparel-note" id="invoice-status" role="status" aria-live="polite">Your original uploads, text artwork and both garment mockups will be sent to Blackbeard. The combined attachment limit is 10 MB. No payment will be taken.</p>
-      </form>
-    </dialog>
+{{include apparel/invoice}}
 </body>
 </html>
 
