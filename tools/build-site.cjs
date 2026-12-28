@@ -21,6 +21,7 @@ const publicPaths = [
   "AlienPlanet.html",
   "CNAME",
   "favicon.ico",
+  "apple-touch-icon.png",
   "index.html",
   "main.js",
   "robots.txt",
@@ -43,4 +44,17 @@ for (const relative of publicPaths) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.cpSync(source, destination, { recursive: true, force: false, errorOnExist: true });
 }
-console.log('Staged public site in dist; repository maintenance files are excluded.');
+
+// Render only published routes. The partials themselves stay outside dist.
+const { renderPage } = require('./render-page.cjs');
+function renderDirectory(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) renderDirectory(file);
+    else if (entry.name === 'index.html') {
+      const route = path.relative(output, file).split(path.sep).join('/');
+      fs.writeFileSync(file, renderPage(route));
+    }
+  }
+}
+renderDirectory(output);

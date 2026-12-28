@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
+const {renderPage}=require('../tools/render-page.cjs');
 const mosaic=require('../products/mosaic.js');
 const textArt=require('../products/text-art.js');
 const pricing=require('../products/pricing.js');
@@ -82,7 +82,7 @@ test('text uses the existing print coverage quote and side price cap',()=>{
 });
 test('all three garment editors expose eight swatches, four fonts, and load text module before editor',()=>{
  for(const garment of ['t-shirts','hoodies','underwear']){
-  const html=fs.readFileSync(require.resolve('../products/'+garment+'/index.html'),'utf8');
+  const html=renderPage('products/'+garment+'/index.html');
   assert.equal((html.match(/data-text-color="/g)||[]).length,8);
   for(const font of Object.keys(textArt.FONTS))assert.ok(html.includes('value="'+font+'"'));
   assert.ok(html.includes('id="custom-text"')&&html.includes('id="wave-reset"'));
