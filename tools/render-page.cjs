@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const version = 'splash25';
+const version = 'shared26';
 
 // Expand shared markup at build time so all routes work without client-side includes.
 function renderPage(relative) {

@@ -32,7 +32,6 @@
     });
     applyImageReady();
     setupPortfolio();
-    observeVideoPreviews();
     function startPageMotion() {
       const logo = document.querySelector(
         ".portfolio-logo img[data-animation]",
@@ -127,34 +126,6 @@
         });
       }
     });
-  }
-
-  function observeVideoPreviews() {
-    const videos = document.querySelectorAll("video[data-loop-preview]");
-    if (!videos.length) return;
-
-    if (
-      !("IntersectionObserver" in window) ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      videos.forEach((video) => {
-        video.controls = true;
-      });
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target: video, isIntersecting } of entries) {
-        if (!isIntersecting) {
-          video.pause();
-        } else {
-          video.play().catch((error) => {
-            if (error.name !== "AbortError") video.controls = true;
-          });
-        }
-      }
-    });
-    videos.forEach((video) => observer.observe(video));
   }
 
   /* HOMEPAGE IMAGE WHEEL */
@@ -2253,21 +2224,20 @@ void main(){
 
 /* Only offer the return control when the document actually scrolls. */
 (function () {
-  function updateBackToTop() {
-    var scrollable = document.documentElement.scrollHeight - window.innerHeight >= window.innerHeight * 1.5;
-    document.querySelectorAll('.back-to-top').forEach(function (control) {
-      control.hidden = !scrollable;
+  const controls = document.querySelectorAll(".back-to-top");
+  if (!controls.length) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const button of document.querySelectorAll(".back-to-top button")) {
+    button.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: reduced.matches ? "auto" : "smooth" });
     });
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', updateBackToTop);
-  } else {
-    updateBackToTop();
+  function updateBackToTop() {
+    const scrollable = document.documentElement.scrollHeight - innerHeight >= innerHeight * 1.5;
+    for (const control of controls) control.hidden = !scrollable;
   }
-  window.addEventListener('load', updateBackToTop);
-  window.addEventListener('resize', updateBackToTop);
-  if ('ResizeObserver' in window) {
-    var observer = new ResizeObserver(updateBackToTop);
-    observer.observe(document.body);
-  }
+  updateBackToTop();
+  window.addEventListener("load", updateBackToTop);
+  window.addEventListener("resize", updateBackToTop);
+  if ("ResizeObserver" in window) new ResizeObserver(updateBackToTop).observe(document.body);
 })();

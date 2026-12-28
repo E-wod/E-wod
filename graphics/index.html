@@ -3,11 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Graphic artist near New Bedford: banners, web design, posters, stickers, logos, menus, billboards, and murals.">
-  <meta name="robots" content="index, follow">
-  <meta property="og:title" content="Graphic &amp; Digital Art | Blackbeard Graphics">
-  <meta property="og:description" content="Graphic artist near New Bedford: banners, web design, posters, stickers, logos, menus, billboards, and murals.">
-{{include social-image}}
+{{include gallery/graphics/metadata}}
   <link rel="canonical" href="https://www.blackbeardgraphics.com/graphics/">
   <meta property="og:url" content="https://www.blackbeardgraphics.com/graphics/">
   <title>Graphic Design Services in New Bedford, MA | Blackbeard Graphics</title>
@@ -18,7 +14,7 @@
   {{include header}}
 
   <main class="landingContent">
-    <nav class="portfolio-category-switcher home-width" aria-label="Explore other categories"><span>Explore other categories</span><div class="portfolio-category-switcher-links"><a href="/animation/">Animation</a><a href="/photography/">Photography</a><a href="/3dmodeling/">3D Modeling</a></div></nav>
+{{include gallery/graphics/categories}}
     <div class="scroller">
       <h1 class="animate-text">Graphic &amp; Digital Art</h1>
     </div>
@@ -31,8 +27,8 @@
 {{include gallery/graphics/branding}}
 {{include gallery/graphics/illustration}}
     </section>
-    <div class="portfolio-next"><a href="/portfolio/">Explore portfolio</a><a href="/contact/">Discuss a project</a></div>
-  <div class="home-actions back-to-top"><button type="button" onclick="window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top ↑</button></div>
+{{include portfolio-next}}
+{{include back-to-top}}
   </main>
 </body>
 </html>
