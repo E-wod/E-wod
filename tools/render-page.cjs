@@ -1,8 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const root = path.resolve(__dirname, '..');
-const version = 'shared28';
+const version = 'cinema29';
 
 // Expand shared markup at build time so all routes work without client-side includes.
 function renderPage(relative) {
@@ -23,7 +22,7 @@ function renderPage(relative) {
       return expand(content, [...stack, name]);
     });
   }
-  const html = expand(fs.readFileSync(path.join(root, relative), 'utf8'))
+  const html = expand(fs.readFileSync(path.join(__dirname, 'pages', relative), 'utf8'))
     .replaceAll('{{root}}', prefix).replaceAll('{{version}}', version);
   if (html.includes('{{')) throw new Error('Unresolved template in ' + relative);
   return html;

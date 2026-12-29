@@ -288,6 +288,11 @@
     }
   }
 
+  function cutIndex() {
+    const aspect = innerWidth / Math.max(innerHeight, 1);
+    return aspect >= 1.5 ? 0 : aspect <= .86 ? 2 : 1;
+  }
+
   function startSplash() {
     const splash = document.querySelector(".splash-screen");
     const video = splash.querySelector("video");
@@ -313,88 +318,52 @@
       return;
     }
 
-    // Responsive cut: portrait phones, tablets, then desktop. Each variant
-    // is framed for its screen and ends on the pirate-ship homepage
-    // background, with a matching poster still behind it, so the splash
-    // crossfades seamlessly into the page.
-    function splashVariant() {
-      const ratio = innerWidth / Math.max(1, innerHeight);
-      return ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
-    }
-    const variant = splashVariant();
-    splash.classList.add("splash-" + variant);
-    video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash27`);
-    let currentVariant = variant;
-    addEventListener("resize", () => {
-      if (!splash.isConnected) return;
-      const next = splashVariant();
-      if (next === currentVariant) return;
-      currentVariant = next;
-      splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
-      const t = video.currentTime;
-      video.src = assetURL(`video/splash-${next}.mp4?v=splash27`);
-      video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
-    });
-
-    let timeout = setTimeout(dismiss, 25000);
+    const title = splash.querySelector(".splash-title");
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    let cut, frame, revealing = false;
+    const timeout = setTimeout(dismiss, 25000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      reduced.removeEventListener("change", dismiss);
+      cancelAnimationFrame(frame);
+      listeners.abort();
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
     }
-
-    // Touching the screen does not cancel the splash; only Escape
-    // dismisses it early.
-    reduced.addEventListener("change", dismiss);
-    addEventListener("keydown", (event) => {
-      if (event.key === "Escape") dismiss();
-    });
+    function sync() {
+      const remaining = video.duration - video.currentTime;
+      title.classList.toggle("is-in", remaining < 4.1);
+      if (!revealing && remaining <= 1) {
+        revealing = true;
+        // The final second is the opening ship shot from 0.75s onward.
+        document.dispatchEvent(new CustomEvent("splashreveal", { detail: 1.75 - remaining }));
+      }
+      if (revealing) splash.style.opacity = clamp(remaining);
+      frame = requestAnimationFrame(sync);
+    }
+    function selectFilm() {
+      if (cut === cutIndex() || revealing) return;
+      cut = cutIndex();
+      const variant = ["desktop", "tablet", "mobile"][cut];
+      const time = video.currentTime;
+      video.poster = assetURL(`img/splash-first-${variant}.jpg`);
+      video.src = assetURL(`video/splash-${variant}.mp4?v=cinema29`);
+      if (time) video.currentTime = time;
+      video.play().catch(error => { if (error.name !== "AbortError") dismiss(); });
+    }
+    reduced.addEventListener("change", dismiss, options);
+    addEventListener("resize", selectFilm, options);
+    addEventListener("keydown", e => { if (e.key === "Escape") dismiss(); }, options);
     video.addEventListener("error", dismiss);
     video.addEventListener("ended", dismiss);
+    selectFilm();
+    frame = requestAnimationFrame(sync);
+  }
 
-    // Split the title into letters for the staggered end-title animation.
-    const title = splash.querySelector(".splash-title");
-    title.querySelectorAll(".splash-title-main, .splash-title-sub").forEach((line) => {
-      const text = line.textContent;
-      line.textContent = "";
-      [...text].forEach((char, index) => {
-        const letter = document.createElement("span");
-        letter.className = "splash-letter";
-        letter.style.setProperty("--i", index);
-        letter.textContent = char;
-        line.append(letter);
-      });
-    });
-
-    video.addEventListener("playing", () => {
-      if (!splash.isConnected) return;
-      // The animated "Blackbeard Graphics" title lands as the ship settles,
-      // then the splash crossfades into the homepage a little sooner,
-      // over the held final ship frame.
-      const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
-      const titleDelay = Math.max(600, durationMs * 0.58);
-      const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
-      setTimeout(() => {
-        if (splash.isConnected) { title.classList.add("is-in"); splash.classList.add("is-ending"); }
-      }, titleDelay);
-      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        delay: fadeDelay,
-        duration: 1200,
-        fill: "forwards",
-      });
-      fade.startTime = document.timeline.currentTime;
-      setTimeout(() => {
-        if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
-      }, fadeDelay);
-      clearTimeout(timeout);
-      timeout = setTimeout(dismiss, fadeDelay + 1400);
-    }, { once: true });
-
-    video.play().catch(dismiss);
+  function clamp(value) {
+    return Math.max(0, Math.min(1, value));
   }
 
   // Clicking the homepage button/logo always replays the splash, which
@@ -410,45 +379,6 @@
       location.href = "/";
     }
   });
-
-  // Homepage headline styled and animated identically to the splash title:
-  // Pirata One, muted gold, staggered letter flip-in with alternating tilt.
-  (function initHeroTitle() {
-    const heading = document.getElementById("outreach-title");
-    if (!heading) return;
-    function animateWords(element, scene) {
-      const words = element.textContent.trim().split(/\s+/);
-      if (scene) element.setAttribute("aria-label", words.join(" "));
-      element.textContent = "";
-      element.classList.add("hero-anim");
-      if (scene) element.classList.add("scene-anim");
-      let index = 0;
-      words.forEach((word, wordIndex) => {
-        const wordSpan = document.createElement("span");
-        wordSpan.className = "hero-word";
-        if (scene) wordSpan.setAttribute("aria-hidden", "true");
-        [...word].forEach((char) => {
-          const letter = document.createElement("span");
-          letter.className = "hero-letter";
-          letter.style.setProperty("--i", index++);
-          letter.textContent = char;
-          wordSpan.append(letter);
-        });
-        element.append(wordSpan);
-        if (wordIndex < words.length - 1) element.append(document.createTextNode(" "));
-      });
-    }
-    document.querySelectorAll(".index-scene-note h2").forEach((note) => animateWords(note, true));
-    animateWords(heading, false);
-    const reveal = () => heading.classList.add("is-in");
-    if (document.querySelector(".splash-screen")) {
-      document.addEventListener("splashreveal", reveal, { once: true });
-      document.addEventListener("splashcomplete", reveal, { once: true });
-      setTimeout(reveal, 14000);
-    } else {
-      requestAnimationFrame(reveal);
-    }
-  })();
 
   function initGalleryPreview() {
     const gallery = document.querySelector(".wheels-section");
@@ -499,174 +429,95 @@
     const voyage = document.getElementById("voyage");
     const shots = Array.from(voyage.querySelectorAll("video"));
     const cue = voyage.querySelector(".voyage-cue");
-    const stage = voyage.querySelector(".voyage-stage");
-    const outreach = voyage.querySelector(".index-outreach");
-    const sceneNotes = Array.from(voyage.querySelectorAll(".index-scene-note"));
-    const isIndex = document.body.classList.contains("index-page");
+    const captions = [voyage.querySelector(".index-outreach"), ...voyage.querySelectorAll(".index-scene-note")];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const last = shots.length - 1;
-    const duration = 1050;
-
-    const clamp = (value) => Math.max(0, Math.min(1, value));
-    const ease = (value) => value * value * (3 - 2 * value);
-    function updateOutreach() {
-      if (!outreach) return;
-      const opacity = 1 - ease(clamp(position / 0.48));
-      outreach.style.setProperty("--index-copy-opacity", opacity);
-      outreach.style.setProperty(
-        "--index-copy-offset",
-        (opacity - 1) * 18 + "px",
-      );
-      outreach.classList.toggle("is-visible", opacity > 0.01);
-    }
-    function updateSceneNotes() {
-      if (!isIndex) return;
-      sceneNotes.forEach((note) => {
-        const local = position - Number(note.dataset.scene);
-        const reveal = ease(clamp(1 + local / 0.48));
-        const fade = ease(clamp(1 - local / 0.48));
-        const opacity = reveal * fade;
-        const maskEnd = clamp(opacity * 1.15);
-        const maskStart = clamp(maskEnd - 0.15);
-        note.style.setProperty("--scene-opacity", String(opacity));
-        note.style.setProperty(
-          "--scene-offset",
-          20 * (1 - reveal) + 16 * (1 - fade) + "px",
-        );
-        note.style.setProperty(
-          "--scene-blur",
-          (1 - reveal) * 14 + (1 - fade) * 8 + "px",
-        );
-        note.style.setProperty("--scene-mask-start", maskStart * 100 + "%");
-        note.style.setProperty("--scene-mask-end", maskEnd * 100 + "%");
-        note.classList.toggle("is-visible", opacity > 0.01);
-        note.classList.toggle("is-entering", local < -0.05 && opacity > 0.01);
-        note.classList.toggle("is-settled", Math.abs(local) <= 0.05);
-        note.classList.toggle("is-leaving", local > 0.05 && opacity > 0.01);
-        note.style.setProperty("--scene-local", String(local));
-      });
-    }
-    let target = 0;
     let position = 0;
-    let introPlaying = Boolean(document.querySelector(".splash-screen"));
-    function resumeVoyage() {
-      introPlaying = false;
-      schedule();
-    }
-    if (introPlaying) {
-      document.addEventListener("splashreveal", resumeVoyage, { once: true });
-      document.addEventListener("splashcomplete", resumeVoyage, { once: true });
-    }
-    let pending = false;
-    let failed = false;
-    let restarting = false;
     let transition = null;
+    let loadTimeout;
+    let failed = false;
+    let intro = Boolean(document.querySelector(".splash-screen"));
+    let frame;
+    let cut = cutIndex();
 
-    function schedule() {
-      if (pending || document.hidden || reduced.matches || failed || restarting)
-        return;
-      pending = true;
-      requestAnimationFrame(draw);
-    }
-
-    // Framing lives in the encoded cuts themselves (subject-aware crops
-    // per aspect); the player applies no zoom or focus shifting on top.
-
-    // Three cuts per scene, selected by aspect ratio like the splash:
-    // wide 16:9 at 1.25 and up, phone 9:16 at 0.78 and down, tablet 4:3 between.
-    let cut = cutName();
-    function cutName() {
-      const aspect = innerWidth / innerHeight;
-      return aspect >= 1.25 ? "wide" : aspect <= 0.78 ? "phone" : "tablet";
-    }
-
-    function load(index) {
-      const shot = shots[index];
-      if (!shot) return;
-      const src = shot.dataset["src" + cut[0].toUpperCase() + cut.slice(1)];
-      if (shot.getAttribute("src") !== src) {
-        const time = shot.currentTime;
-        shot.preload = "auto";
-        shot.src = src;
-        if (time > 0) shot.currentTime = time;
+    function load(i) {
+      const video = shots[i];
+      const src = video.dataset[["srcWide", "srcTablet", "srcPhone"][cut]];
+      if (video.error || video.getAttribute("src") !== src) {
+        const time = video.currentTime;
+        video.preload = "auto";
+        video.src = src;
+        if (time) video.currentTime = time;
       }
+      return video;
     }
 
-    function play(shot) {
-      if (shot.paused)
-        shot.play().catch(() => {
-          // A touch or key press can unlock inline playback on mobile.
-        });
+    function play(video) {
+      if (!intro && !document.hidden && video.paused) video.play().catch(() => {});
     }
-
-    function drawClips(index, local, reveal) {
-      load(index);
-      if (local > 0) load(index + 1);
-      if (index && local < 0.3) load(index - 1);
-
-      // Keep the previous moving image visible while a new clip buffers.
-      if (shots[index].readyState >= 2) {
-        const transitioning = reveal > 0 && shots[index + 1]?.readyState >= 2;
-        shots.forEach((shot, i) => {
-          const incoming = i === index + 1 && transitioning;
-          if (i === index || incoming) {
-            play(shot);
-            // The incoming shot crossfades over the current one.
-            shot.style.setProperty("--reveal", incoming ? String(reveal) : "");
-            shot.classList.toggle("is-incoming", incoming);
-            shot.classList.add("is-visible");
-          } else {
-            shot.classList.remove("is-visible", "is-incoming");
-            if (!shot.paused) shot.pause();
-          }
-        });
-      }
+    function caption(i, opacity) {
+      const element = captions[i];
+      element.style.setProperty("--opacity", opacity);
+      element.style.setProperty("--offset", 12 * (1 - opacity) + "px");
+      element.classList.toggle("is-visible", opacity > 0);
+      element.inert = opacity < .5;
+    }
+    function settle() {
+      shots.forEach((video, i) => {
+        video.classList.toggle("is-visible", i === position);
+        video.classList.remove("is-incoming");
+        if (i !== position) video.pause();
+        caption(i, Number(i === position));
+      });
+      cue.hidden = false;
+      cue.classList.toggle("restart", position === last);
+      cue.setAttribute("aria-label", position === last ? "Back to top" : "Next scene");
+      if (!active() || document.hidden) return;
+      play(load(position));
+      if (shots[position].readyState >= 2 && !navigator.connection?.saveData)
+        load((position + 1) % shots.length);
     }
 
     function draw(now) {
-      pending = false;
-      if (document.hidden || reduced.matches || failed || restarting) return;
-      if (transition) {
-        const progress = clamp((now - transition.start) / duration);
-        position = transition.from + (target - transition.from) * progress;
-        if (progress === 1) {
-          position = target;
-          transition = null;
-        }
+      if (!transition || document.hidden) return;
+      const incoming = shots[transition.to];
+      if (incoming.readyState < 2 || incoming.seeking) {
+        transition.start = null;
+        return;
       }
-      updateOutreach();
-      updateSceneNotes();
-
-      const index = Math.min(shots.length - 1, Math.floor(position));
-      const local = position - index;
-      const reveal = ease(local);
-      drawClips(index, local, reveal);
-
-      const end = position === last && !transition;
-      cue.hidden = Boolean(transition);
-      if (cue.classList.contains("restart") !== end) {
-        cue.classList.toggle("restart", end);
-        cue.setAttribute("aria-label", end ? "Back to top" : "Next scene");
+      play(incoming);
+      transition.start ??= now;
+      const progress = clamp((now - transition.start) / 1050);
+      const mix = progress * progress * (3 - 2 * progress);
+      incoming.style.setProperty("--reveal", mix);
+      incoming.classList.add("is-visible", "is-incoming");
+      caption(position, clamp(1 - mix * 2.2));
+      caption(transition.to, clamp(1 - (1 - mix) * 2.2));
+      if (progress < 1) frame = requestAnimationFrame(draw);
+      else {
+        clearTimeout(loadTimeout);
+        position = transition.to;
+        transition = null;
+        settle();
       }
-      if (transition) schedule();
     }
 
     // A gesture selects a destination. Neither distance nor wheel momentum
     // controls how far the reveal progresses.
     function active() {
-      return (
-        !failed && !reduced.matches && !document.querySelector(".splash-screen")
-      );
+      return !failed && !reduced.matches && !intro;
     }
-
     function advance(direction) {
-      if (!active() || transition || restarting) return;
-      const next = position + direction;
-      if (next < 0 || next > last) return;
-      load(next);
-      target = next;
-      transition = { from: position, start: performance.now() };
-      schedule();
+      const to = position + direction;
+      if (!active() || transition || !shots[to]) return;
+      transition = { to, start: null };
+      loadTimeout = setTimeout(() => {
+        if (transition && transition.start === null) updateMode();
+      }, 12000);
+      cue.hidden = true;
+      const incoming = load(to);
+      play(incoming);
+      frame = requestAnimationFrame(draw);
     }
 
     let wheelTime = -Infinity;
@@ -743,91 +594,56 @@
     });
 
     function updateMode() {
+      clearTimeout(loadTimeout);
+      cancelAnimationFrame(frame);
+      transition = null;
       voyage.classList.toggle("playing", !failed && !reduced.matches);
-      if (failed || reduced.matches) {
-        transition = null;
-        position = target = 0;
-        updateOutreach();
-        updateSceneNotes();
-      }
-      if (failed || reduced.matches || document.hidden) {
-        shots.forEach((shot) => shot.pause());
-        return;
-      }
-      schedule();
+      if (failed || reduced.matches) position = 0;
+      shots.forEach(video => video.pause());
+      settle();
     }
 
-    function restartIndex() {
-      if (restarting) return;
-      restarting = true;
-      const duration = reduced.matches ? 0 : 450;
-      const fadeOut = stage.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration,
-        easing: "ease-in",
-        fill: "forwards",
-      });
-      fadeOut.onfinish = () => {
-        fadeOut.cancel();
-        position = 0;
-        target = 0;
-        shots.forEach((shot, index) => {
-          shot.classList.toggle("is-visible", index === 0);
-          shot.classList.remove("is-incoming");
-          if (index !== 0 && !shot.paused) shot.pause();
-        });
-        cue.hidden = true;
-        cue.classList.remove("restart");
-        cue.setAttribute("aria-label", "Next scene");
-        updateOutreach();
-        updateSceneNotes();
-
-        play(shots[0]);
-
-        const fadeIn = stage.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: reduced.matches ? 0 : 550,
-          easing: "ease-out",
-        });
-        fadeIn.onfinish = () => {
-          restarting = false;
-          schedule();
-        };
-      };
-    }
-
-    shots.forEach((shot) => {
-      shot.addEventListener("loadeddata", schedule);
-      shot.addEventListener("error", () => {
+    shots.forEach((video, i) => {
+      function ready() {
+        if (transition?.to === i) {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(draw);
+        } else if (!transition && position === i) settle();
+      }
+      video.addEventListener("loadeddata", ready);
+      video.addEventListener("seeked", ready);
+      video.addEventListener("error", () => {
+        if (i !== position && i !== transition?.to) return;
         failed = true;
         updateMode();
       });
     });
-    cue.addEventListener("click", () => {
-      if (position === last && !transition) restartIndex();
-      else advance(1);
-    });
+    cue.addEventListener("click", () => advance(position === last ? -last : 1));
     function resume() {
-      if (failed || reduced.matches) return;
-      shots.forEach((shot) => {
-        if (shot.classList.contains("is-visible")) play(shot);
-      });
+      if (active()) play(shots[position]);
     }
     addEventListener("pointerdown", resume, { passive: true });
     addEventListener("keydown", resume);
-    // On rotation or resize across a cut boundary, swap every loaded shot
-    // to the new cut at its current timestamp.
     addEventListener("resize", () => {
-      const next = cutName();
-      if (next !== cut) {
-        cut = next;
-        shots.forEach((shot, index) => {
-          if (shot.getAttribute("src")) load(index);
-        });
-      }
-      schedule();
+      if (cut === cutIndex()) return;
+      cut = cutIndex();
+      if (!failed && !reduced.matches) load(position);
+      updateMode();
     });
     document.addEventListener("visibilitychange", updateMode);
     reduced.addEventListener("change", updateMode);
-    updateOutreach();
+    if (intro) {
+      load(0);
+      document.addEventListener("splashreveal", event => {
+        shots[0].currentTime = event.detail;
+        intro = false;
+        settle();
+      }, { once: true });
+      document.addEventListener("splashcomplete", () => {
+        intro = false;
+        settle();
+      }, { once: true });
+    }
     updateMode();
   }
 
