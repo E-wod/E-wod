@@ -324,7 +324,7 @@
     const variant = splashVariant();
     splash.classList.add("splash-" + variant);
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash29`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash27`);
     let currentVariant = variant;
     addEventListener("resize", () => {
       if (!splash.isConnected) return;
@@ -333,7 +333,7 @@
       currentVariant = next;
       splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
       const t = video.currentTime;
-      video.src = assetURL(`video/splash-${next}.mp4?v=splash29`);
+      video.src = assetURL(`video/splash-${next}.mp4?v=splash27`);
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
     });
 
@@ -372,21 +372,6 @@
 
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      // Preload the hero (first voyage) clip in the same cut the voyage
-      // will pick, so it sits buffered on its first frame — the exact
-      // frame this splash ends on — before the fade begins. The splash
-      // is an extension of the homepage: no still can appear between.
-      const hero = document.querySelector("#voyage .voyage-view");
-      if (hero && !hero.getAttribute("src")) {
-        const heroRatio = innerWidth / Math.max(1, innerHeight);
-        const heroCut = heroRatio >= 1.25 ? "Wide" : heroRatio <= 0.78 ? "Phone" : "Tablet";
-        const heroSrc = hero.dataset["src" + heroCut];
-        if (heroSrc) {
-          hero.preload = "auto";
-          hero.src = heroSrc;
-          hero.load();
-        }
-      }
       // The animated "Blackbeard Graphics" title lands as the ship settles,
       // then the splash crossfades into the homepage a little sooner,
       // over the held final ship frame.
@@ -573,11 +558,13 @@
       document.addEventListener("splashcomplete", resumeVoyage, { once: true });
     }
     let pending = false;
+    let failed = false;
     let restarting = false;
     let transition = null;
 
     function schedule() {
-      if (pending || document.hidden || restarting) return;
+      if (pending || document.hidden || reduced.matches || failed || restarting)
+        return;
       pending = true;
       requestAnimationFrame(draw);
     }
@@ -638,7 +625,7 @@
 
     function draw(now) {
       pending = false;
-      if (document.hidden || restarting) return;
+      if (document.hidden || reduced.matches || failed || restarting) return;
       if (transition) {
         const progress = clamp((now - transition.start) / duration);
         position = transition.from + (target - transition.from) * progress;
@@ -667,7 +654,9 @@
     // A gesture selects a destination. Neither distance nor wheel momentum
     // controls how far the reveal progresses.
     function active() {
-      return !document.querySelector(".splash-screen");
+      return (
+        !failed && !reduced.matches && !document.querySelector(".splash-screen")
+      );
     }
 
     function advance(direction) {
@@ -753,12 +742,15 @@
       if (!event.repeat) advance(forward ? 1 : -1);
     });
 
-    // The homepage scenes always play their videos: there is no still-image
-    // fallback mode. Reduced-motion and load errors never drop the voyage
-    // back to a fallback layout.
     function updateMode() {
-      voyage.classList.toggle("playing", true);
-      if (document.hidden) {
+      voyage.classList.toggle("playing", !failed && !reduced.matches);
+      if (failed || reduced.matches) {
+        transition = null;
+        position = target = 0;
+        updateOutreach();
+        updateSceneNotes();
+      }
+      if (failed || reduced.matches || document.hidden) {
         shots.forEach((shot) => shot.pause());
         return;
       }
@@ -802,16 +794,11 @@
       };
     }
 
-    shots.forEach((shot, index) => {
+    shots.forEach((shot) => {
       shot.addEventListener("loadeddata", schedule);
-      // A failed clip reloads itself; the scene never falls back to a still.
       shot.addEventListener("error", () => {
-        setTimeout(() => {
-          shot.removeAttribute("src");
-          shot.load();
-          load(index);
-          schedule();
-        }, 1000);
+        failed = true;
+        updateMode();
       });
     });
     cue.addEventListener("click", () => {
@@ -819,6 +806,7 @@
       else advance(1);
     });
     function resume() {
+      if (failed || reduced.matches) return;
       shots.forEach((shot) => {
         if (shot.classList.contains("is-visible")) play(shot);
       });
@@ -851,8 +839,8 @@
     video.loop = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.poster = assetURL("img/beacon-poster.webp?v=hyper7");
-    video.src = assetURL("video/beacon-bg.mp4?v=hyper7");
+    video.poster = assetURL("img/beacon-poster.webp?v=hyper3");
+    video.src = assetURL("video/beacon-bg.mp4?v=hyper3");
 
     function update() {
       if (reduced.matches) {
