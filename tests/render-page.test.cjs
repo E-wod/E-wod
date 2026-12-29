@@ -39,3 +39,17 @@ test('splash has one video and no extra fill image', () => {
   assert.match(source, /class="splash-title-main">Blackbeard</);
   assert.match(source, /class="splash-title-sub">Graphics</);
 });
+
+test('directly hosted routes match the build and contain the shared navigation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.resolve(__dirname, '..');
+  const pages = path.join(root, 'tools', 'pages');
+  const routes = fs.readdirSync(pages, { recursive: true }).filter(file => file.endsWith('index.html'));
+  assert.ok(routes.includes('index.html'));
+  for (const file of routes) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.equal(html, renderPage(file.split(path.sep).join('/')), file + ' needs a --sync build');
+    assert.equal((html.match(/<header class="header">/g) || []).length, 1, file);
+  }
+});

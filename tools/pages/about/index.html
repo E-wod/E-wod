@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="New Bedford Massachusetts artist Eric Souza: 3D printing, rapid prototyping, 3D modeling, graphic design, photography, videography, custom fabrication, information technology, and robotics.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="About | Blackbeard Graphics">
+  <meta property="og:description" content="New Bedford Massachusetts artist Eric Souza: 3D printing, rapid prototyping, 3D modeling, graphic design, photography, videography, custom fabrication, information technology, and robotics.">
+{{include social-image}}
+  <link rel="canonical" href="https://www.blackbeardgraphics.com/about/">
+  <meta property="og:url" content="https://www.blackbeardgraphics.com/about/">
+  <title>About | Blackbeard Graphics</title>
+{{include assets}}
+</head>
+<body class="about-page">
+  <div class="storm-sea" aria-hidden="true"></div>
+  {{include header}}
+
+  <main class="landingContent">
+    <div class="scroller">
+      <h1 class="animate-text">About</h1>
+    </div>
+
+    <section class="bkg" aria-label="Resume and testimonials">
+      <div class="artist-intro">
+        <img src="../img/Eric-Souza-Bio-Pic.jpg" alt="Eric Souza" decoding="async" fetchpriority="high">
+        <div><h2>Eric Souza</h2><p>Independent 3D artist and designer behind Blackbeard Graphics. I create character models, automotive concepts, visual identities, animation and photography for games, video and digital campaigns.</p><a href="/contact/">Discuss a project</a></div>
+      </div>
+
+
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Résumé</h2></figcaption>
+            <div class="resume-pages" id="resume-pages" aria-label="Résumé pages"><p class="resume-loading">Loading résumé…</p></div>
+        </figure>
+        <p class="resume-download"><a href="/docs/2026-Eric-Souza-Resume.pdf" target="_blank" rel="noopener">View / Download Résumé</a></p>
+      </div>
+
+      <div class="testimonial-grid" aria-label="Client testimonials">
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial1.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial2.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial3.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial4.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial5.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial6.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial7.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial8.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial9.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+
+      <div class="obJects">
+        <figure class="picFrame">
+          <figcaption><h2>Testimonial</h2></figcaption>
+          <img src="../img/Testimonial10.jpg" alt="Testimonial" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      </div>
+    </section>
+{{include back-to-top}}
+  </main>
+<script type="module">
+(async () => {
+  const holder = document.getElementById('resume-pages');
+  const pdfUrl = '/docs/2026-Eric-Souza-Resume.pdf';
+  try {
+    const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    const pdf = await pdfjs.getDocument(pdfUrl).promise;
+    const pages = await Promise.all(Array.from({ length: pdf.numPages }, (_, i) => pdf.getPage(i + 1)));
+    let renderVersion = 0;
+    async function renderPages() {
+      const version = ++renderVersion;
+      const availableWidth = Math.max(1, holder.clientWidth - 16);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < pages.length; i++) {
+        const page = pages[i];
+        const natural = page.getViewport({ scale: 1 });
+        const displayScale = Math.min(1.4, availableWidth / natural.width);
+        const viewport = page.getViewport({ scale: displayScale * pixelRatio });
+        const canvas = document.createElement('canvas');
+        canvas.className = 'resume-page-canvas';
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = Math.min(availableWidth, natural.width * displayScale) + 'px';
+        canvas.style.height = 'auto';
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', 'Résumé page ' + (i + 1) + ' of ' + pages.length);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        if (version !== renderVersion) return;
+        fragment.appendChild(canvas);
+      }
+      if (version === renderVersion) holder.replaceChildren(fragment);
+    }
+    await renderPages();
+    let lastWidth = holder.clientWidth;
+    const resizeObserver = new ResizeObserver(() => {
+      const nextWidth = holder.clientWidth;
+      if (Math.abs(nextWidth - lastWidth) < 2) return;
+      lastWidth = nextWidth;
+      renderPages().catch(() => {});
+    });
+    resizeObserver.observe(holder);
+  } catch (error) {
+    holder.textContent = 'The inline résumé preview is unavailable. Use the PDF link below to view the document.';
+  }
+})();
+</script>
+</body>
+</html>

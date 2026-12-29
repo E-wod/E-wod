@@ -30,11 +30,7 @@ body {
   width: 100%;
   min-height: 100%;
   background: #000;
-  overflow-x: hidden;
-}
-
-body.index-page {
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -130,16 +126,10 @@ li {
   width: 100%;
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 1100;
   display: grid;
   align-items: center;
   overflow: visible;
-}
-
-body.index-page .header {
-  position: fixed;
-  left: 0;
-  right: 0;
 }
 
 .brandCluster {
@@ -324,178 +314,6 @@ body.index-page .header {
   opacity: 1;
 }
 
-/* Homepage intro: responsive splash animation. The poster still behind
-   the video is the animation's final frame (pirate ship in rough seas),
-   matched per screen size, so the splash lands seamlessly on the
-   homepage background at every aspect ratio. */
-.splash-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  height: 100dvh;
-  background: radial-gradient(120% 90% at 50% 42%, #0a2233 0%, #04101a 55%, #02070c 100%);
-  cursor: pointer;
-}
-
-.splash-screen.is-ending {
-  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
-}
-
-@media (max-width: 1100px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-tablet.jpg");
-  }
-}
-
-/* Animated end title: pirate blackletter with a modern staggered reveal,
-   gold-foil shine, expanding tracking, and a cutlass-slash rule in the
-   logo's pink-to-cyan colors. Triggered by main.js (.is-in) as the ship
-   settles, then fades out with the splash into the homepage. */
-.splash-title {
-  z-index: 2;
-  opacity: 0;
-  visibility: hidden;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 0.35rem;
-  padding: 1rem;
-  text-align: center;
-  pointer-events: none;
-  perspective: 900px;
-}
-
-.splash-title-main {
-  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
-  font-size: clamp(3.6rem, 13.5vw, 11.5rem);
-  line-height: 0.95;
-  letter-spacing: 0.02em;
-}
-
-.splash-title-sub {
-  font-family: "proxima-nova", Arial, sans-serif;
-  font-size: clamp(1rem, 3.4vw, 2.2rem);
-  font-weight: 800;
-  letter-spacing: 0.55em;
-  margin-right: -0.55em;
-  text-transform: uppercase;
-  color: #d8cfb8;
-  text-shadow: 0 4px 18px rgb(0 0 0 / 70%);
-}
-
-.splash-title-slash {
-  width: min(62vw, 560px);
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #8a6d2f 25%, #c9a24b 50%, #8a6d2f 75%, transparent);
-  transform: scaleX(0) rotate(-2deg);
-  transform-origin: left center;
-  opacity: 0;
-}
-
-.splash-letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.55em) rotateX(-82deg);
-  transform-origin: 50% 100%;
-  filter: blur(10px);
-}
-
-.splash-title.is-in {
-  opacity: 1;
-  visibility: visible;
-}
-
-.splash-title.is-in .splash-letter {
-  animation: splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards;
-  animation-delay: calc(var(--i) * 55ms);
-}
-
-.splash-title.is-in .splash-title-sub .splash-letter {
-  animation-delay: calc(520ms + var(--i) * 65ms);
-}
-
-.splash-title-main .splash-letter {
-  background: linear-gradient(100deg, #8a6d2f 0%, #c9a24b 30%, #e6cf8f 50%, #c9a24b 70%, #8a6d2f 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
-  .splash-title-main .splash-letter {
-    -webkit-text-fill-color: #c9a24b;
-  }
-}
-
-.splash-title.is-in .splash-title-main .splash-letter {
-  animation:
-    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
-    splash-title-shine 2.4s ease 0.55s both;
-  animation-delay: calc(var(--i) * 55ms), 0.55s;
-}
-
-.splash-title.is-in .splash-title-slash {
-  animation: splash-slash-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
-}
-
-@keyframes splash-letter-in {
-  to {
-    opacity: 1;
-    transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) rotateX(0deg);
-    filter: blur(0);
-  }
-}
-
-.splash-title-main .splash-letter:nth-child(odd) {
-  --tilt: -3deg;
-  --lift: -0.03em;
-}
-
-.splash-title-main .splash-letter:nth-child(even) {
-  --tilt: 2.5deg;
-  --lift: 0.02em;
-}
-
-@keyframes splash-title-shine {
-  from {
-    background-position: 115% 0;
-  }
-  to {
-    background-position: -115% 0;
-  }
-}
-
-@keyframes splash-slash-in {
-  to {
-    opacity: 1;
-    transform: scaleX(1) rotate(-2deg);
-  }
-}
-
-@media (max-width: 640px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-mobile.jpg");
-  }
-}
-
-/* Splash: fill the visible viewport at every aspect ratio, including rotation. */
-.splash-screen video {
-  display: block;
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  object-fit: cover !important;
-  object-position: center center;
-  min-width: 0;
-  min-height: 0;
-}
 
 .animate-text {
   width: 100%;
@@ -962,7 +780,7 @@ p {
   body.index-page {
     height: auto;
     min-height: 100svh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
   }
 
@@ -982,7 +800,6 @@ p {
     background: rgba(0,0,0,0.82);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-bottom: 1px solid rgba(255,255,255,0.12);
   }
 
   .brandCluster {
@@ -1420,7 +1237,7 @@ p {
 /* Homepage */
 body.index-page {
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   color: #f4f7fb;
   font-family: system-ui, sans-serif;
 }
@@ -1442,11 +1259,7 @@ body.index-page {
 .header .nav-menu .nav-item:nth-child(6) a {
   --i: 6;
 }
-@media (prefers-reduced-motion: reduce) {
-  .splash-screen {
-    display: none;
-  }
-}
+
 
 /* Frame values are supplied by the active animation in main.js. */
 .is-animating .wheel-track {
@@ -1486,66 +1299,6 @@ html.alien-planet body {
   height: 100%;
 }
 
-/* Keep the two-line wordmark below the helm and above the scroll cue. */
-.index-page .playing .index-scene-note[data-scene="1"] {
-  left: 50%;
-  translate: -50% 0;
-  bottom: max(4.25rem, 8svh);
-  width: max-content;
-  max-width: none;
-  filter: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-.index-page #captain-note-title {
-  margin: 0;
-  max-width: none;
-  font: 900 min(11vw, 9svh, 5.5rem)/1 system-ui, sans-serif;
-  letter-spacing: -.055em;
-  text-shadow: 0 2px 3px #020912, 0 4px 16px #000;
-}
-
-.index-page #captain-note-title span {
-  display: flex;
-  align-items: center;
-  gap: .85em;
-  margin: .4em .18em 0;
-  color: #90edff;
-  font-size: .33em;
-  font-weight: 700;
-  letter-spacing: .55em;
-  line-height: 1.2;
-}
-
-.index-page #captain-note-title span::before,
-.index-page #captain-note-title span::after {
-  content: "";
-  flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, currentColor);
-  box-shadow: 0 1px 3px #041120;
-}
-
-.index-page #captain-note-title span::after {
-  margin-left: -.55em;
-  transform: scaleX(-1);
-}
-
-@media (min-width: 600px) and (orientation: portrait) {
-  .index-page #captain-note-title {
-    font-size: min(8.5vw, 4.75rem);
-  }
-}
-
-@media (max-height: 580px) and (orientation: landscape) {
-  .index-page .playing .index-scene-note[data-scene="1"] {
-    left: 4vw;
-    translate: none;
-    bottom: 5svh;
-  }
-}
-
 .index-page .voyage-stills > :nth-child(1) {
   --still: url("../img/voyage/ship-storm.webp?v=stern60");
 }
@@ -1567,13 +1320,6 @@ html.alien-planet body {
     --still: url("../img/beacon-phone.webp?v=surf61");
   }
 }
-
-@media (orientation: landscape) {
-  .index-page .playing .index-scene-note[data-scene="2"] {
-    bottom: 5svh;
-  }
-}
-
 /* Shared Blackbeard presentation — preserve the existing artwork and glass finish. */
 :root {
   --site-ink: #eef8fc;
@@ -1804,7 +1550,6 @@ body.contact-page {
 
 .contact-page .header {
   border: 0;
-  position: relative;
   background: linear-gradient(#02060ac9, #02060a55 65%, transparent);
 }
 
@@ -1888,10 +1633,6 @@ body.index-page {
   overflow-y: auto;
   background: #04080c;
 }
-.portfolio-page .header,
-.index-page .header {
-  position: relative;
-}
 #voyage {
   background: radial-gradient(ellipse, #152228, #020306);
 }
@@ -1966,189 +1707,10 @@ html:has(.index-page #voyage.playing),
   position: absolute;
   inset: 0;
 }
-.index-page .index-outreach {
-  position: absolute;
-  left: clamp(1rem, 5vw, 5rem);
-  bottom: clamp(5rem, 11vh, 8rem);
-  z-index: 12;
-  width: min(590px, calc(100% - 2rem));
-  opacity: var(--index-copy-opacity, 0);
-  visibility: hidden;
-  pointer-events: none;
-}
-.index-page .index-outreach-card {
-  transform: translateY(var(--index-copy-offset, 18px));
-}
-.index-page .index-outreach p {
-  display: block;
-  width: auto;
-  padding: 0;
-  color: #e3f4f7;
-  text-align: left;
-  text-shadow: 0 1px 8px #000;
-  background: transparent;
-  animation: none;
-}
-.index-page .index-outreach .index-outreach-eyebrow {
-  margin-bottom: .8rem;
-  color: #80efff;
-  font-size: .9rem;
-  font-weight: 800;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, .9), 0 0 18px rgba(31, 221, 228, .42);
-}
-.index-page .index-outreach h1 {
-  display: block;
-  width: auto;
-  margin-bottom: 1rem;
-  color: #fff;
-  -webkit-text-fill-color: #fff;
-  font-family: system-ui, sans-serif;
-  font-size: clamp(2.5rem, 7vw, 5.25rem);
-  font-weight: 900;
-  letter-spacing: -.055em;
-  line-height: .96;
-  text-align: left;
-  text-wrap: balance;
-  background: none;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 22px rgba(31, 221, 228, .24);
-  filter: drop-shadow(0 3px 15px rgba(0, 0, 0, .8)) drop-shadow(0 0 20px rgba(31, 221, 228, .24));
-  animation: none;
-}
-.index-page .index-outreach-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .85rem;
-  margin-top: 1.5rem;
-  pointer-events: auto;
-}
-.index-page .index-outreach-actions a {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  text-shadow: 0 1px 3px #061318;
-  -webkit-backdrop-filter: blur(7px);
-  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
-}
-.index-page .index-outreach-actions a:hover {
-  transform: translateY(-2px);
-  border-color: #b6f5ff;
-}
-.index-page .index-outreach-actions a:focus-visible {
-  outline: 2px solid #74e5ff;
-  outline-offset: 4px;
-}
-.index-page .index-outreach-actions .index-outreach-primary {
-  color: #04151c;
-  border-color: #b6f5ff;
-  background: linear-gradient(145deg, #c0f7ff, #50d7eb);
-  box-shadow: 0 5px 22px rgba(31, 221, 228, .26), inset 0 1px 0 rgba(255, 255, 255, .65);
-  text-shadow: none;
-}
-.index-page .index-scene-note {
-  position: absolute;
-  left: clamp(1rem, 7vw, 7rem);
-  z-index: 11;
-  width: min(680px, calc(100% - 2rem));
-  opacity: var(--scene-opacity, 0);
-  visibility: hidden;
-  transform: translateY(var(--scene-offset, 20px));
-  filter: blur(var(--scene-blur, 14px));
-  mix-blend-mode: normal;
-  pointer-events: none;
-}
-.index-page .index-scene-note.is-visible {
-  visibility: visible;
-}
-.index-page .index-scene-note p {
-  display: block;
-  width: auto;
-  padding: 0;
-  color: #e8fbff;
-  text-align: left;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 20px rgba(74, 224, 248, .35);
-  background: transparent;
-  animation: none;
-}
-.index-page .index-scene-note .index-scene-eyebrow {
-  margin-bottom: .8rem;
-  color: #8df1ff;
-  font-size: .85rem;
-  font-weight: 800;
-  letter-spacing: .15em;
-  text-transform: uppercase;
-}
-.index-page .index-scene-note h2 {
-  display: block;
-  width: auto;
-  max-width: 18ch;
-  margin-bottom: .9rem;
-  color: #fff;
-  font-family: system-ui, sans-serif;
-  font-size: clamp(2.2rem, 6vw, 4.5rem);
-  font-weight: 850;
-  letter-spacing: -.045em;
-  line-height: .98;
-  text-align: left;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 22px rgba(31, 221, 228, .24);
-  animation: none;
-}
-.index-page:not(:has(#voyage.playing)) .index-scene-note {
-  display: none;
-}
-.playing .voyage-stills {
-  display: none;
-}
-.index-page .index-outreach.is-visible,
-.index-page:not(:has(#voyage.playing)) .index-outreach {
-  visibility: visible;
-}
-.index-page:not(:has(#voyage.playing)) .index-outreach {
-  opacity: 1;
-}
-.index-page:not(:has(#voyage.playing)) .index-outreach-card {
-  transform: none;
-}
-.portfolio-page:has(#voyage.playing) .header,
-.index-page:has(#voyage.playing) .header {
-  position: absolute;
-  inset: 0 0 auto;
-  background: linear-gradient(#02060ac9, #02060a55 78%, transparent);
-}
-.index-page:has(#voyage.playing) .header {
-  position: fixed;
-  z-index: 50;
-}
-/* Keep the middle clear for the captain's eyes and the lighthouse beam. */
-@media (min-width: 640px), (min-width: 480px) and (orientation: landscape) {
-  .index-page:has(#voyage.playing) .header .navBannerFrame {
-    justify-self: end;
-    max-width: clamp(15rem, 37vw, 38rem);
-    --banner-width: 100%;
-  }
-}
-@media (min-width: 480px) and (max-width: 639px) and (orientation: landscape) {
-  .index-page:has(#voyage.playing) .header {
-    grid-template-columns: 34% 1fr;
-    min-height: 0;
-  }
-  .index-page:has(#voyage.playing) .portfolio-logo {
-    width: 100%;
-  }
-}
-@media (max-width: 639px) and (orientation: portrait) {
-  .index-page:has(#voyage.playing) .portfolio-logo {
-    width: min(76vw, 250px, max(8rem, 46svh - 135px));
-  }
-}
 .playing .voyage-cue {
   display: grid;
   place-items: center;
   position: absolute;
-  z-index: 1;
   bottom: max(2%, env(safe-area-inset-bottom));
   padding: 18px 24px;
   border: 0;
@@ -2180,117 +1742,10 @@ html:has(.index-page #voyage.playing),
   visibility: hidden;
   opacity: 0;
 }
-@media (max-width: 640px) {
-  .index-page .index-outreach {
-    left: 1rem;
-    bottom: clamp(5.5rem, 12vh, 7rem);
-    width: calc(100% - 2rem);
-  }
-  .index-page .index-scene-note {
-    left: 1rem;
-    bottom: clamp(5.5rem, 12vh, 7rem);
-    width: calc(100% - 2rem);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .index-page .index-outreach,
-  .index-page .index-outreach-card {
-    transition: none;
-  }
-  .index-page .index-outreach-actions a {
-    transition: none;
-  }
-}
-@media (max-height: 580px) and (orientation: landscape) {
-  .playing .voyage-cue {
-    bottom: 10%;
-    right: 2%;
-  }
-}
 .voyage-cue.restart::after {
   animation: none;
   transform: rotate(225deg);
 }
-
-.playing .voyage-stage .voyage-cue {
-  z-index: 3;
-}
-@media (max-height: 540px) {
-  .index-page .playing .index-outreach,
-  .index-page .playing .index-scene-note {
-    bottom: 10vh;
-    max-width: 61vw;
-  }
-  .index-page .playing .index-scene-note h2,
-  .index-page .playing .index-outreach h1 {
-    font-size: clamp(1.45rem, 6vh, 2.6rem);
-  }
-  .index-page .playing .index-outreach p,
-  .index-page .playing .index-scene-note p {
-    font-size: clamp(.76rem, 3.2vh, 1rem);
-  }
-  .index-page .playing .index-outreach-actions {
-    margin-top: .55rem;
-  }
-}
-
-/* The opening copy now shares the first frame with the navigation. */
-@media (max-height: 700px) {
-  .index-page .playing .index-outreach {
-    bottom: max(3.8rem, 10vh);
-  }
-  .index-page .playing .index-outreach h1 {
-    font-size: clamp(1.35rem, 5.7vh, 2.5rem);
-    margin-bottom: .55rem;
-  }
-  .index-page .playing .index-outreach .index-outreach-eyebrow {
-    font-size: .74rem;
-    margin-bottom: .5rem;
-  }
-  .index-page .playing .index-outreach-actions {
-    gap: .45rem;
-    margin-top: .7rem;
-  }
-  .index-page .playing .index-outreach-actions a {
-    padding: .5rem .75rem;
-    min-height: 44px;
-    font-size: .84rem;
-  }
-}
-@media (max-height: 410px) and (orientation: landscape) {
-  .index-page .playing .index-outreach {
-    max-width: 84vw;
-    bottom: 2.9rem;
-  }
-  .index-page .playing .index-outreach-actions a {
-    padding-inline: .6rem;
-    font-size: .79rem;
-  }
-  .index-page .playing .index-outreach .index-outreach-eyebrow {
-    font-size: .67rem;
-    margin-bottom: .25rem;
-  }
-  .index-page .playing .index-outreach h1 {
-    margin-bottom: .3rem;
-  }
-  .index-page .playing .index-outreach-actions {
-    margin-top: .45rem;
-  }
-}
-
-/* Keep the compact shared navigation above the cinematic focal points. */
-.index-page:has(#voyage.playing) .header .navBannerFrame { max-width: min(100%, 37rem); }
-.index-page:has(#voyage.playing) .header .portfolio-logo { width: min(100%, 250px, 43svh); }
-.index-page .scene-contact {
-  display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem;
-  background: #123643de; border: 1px solid #95deec99; border-radius: 9px;
-  color: #f3fbff; font-weight: 650;
-}
-@media (max-width: 600px) {
-  .index-page:has(#voyage.playing) .header { grid-template-columns: minmax(90px,2fr) minmax(0,3fr); }
-  .index-page:has(#voyage.playing) .header .portfolio-logo { width: min(100%,180px,37svh); }
-}
-.index-page .index-scene-note.is-visible .scene-contact { pointer-events: auto; margin-top: .7rem; }
 
 .back-to-top{justify-content:center;margin:2rem auto 1rem}.back-to-top button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;min-height:46px;padding:.65rem 1.4rem;font:inherit;font-weight:600;cursor:pointer}.back-to-top button:hover{filter:brightness(1.2)}.back-to-top button:focus-visible{outline:3px solid #74e5ff;outline-offset:3px}
 
@@ -2349,7 +1804,6 @@ body.products-page {
   background: #061017;
 }
 .products-page .header {
-  position: relative;
   flex-shrink: 0;
   border: 0;
   background: linear-gradient(#02060ac9, #02060a55 65%, transparent);
@@ -2555,232 +2009,6 @@ body.products-page {
   .product-card-image { aspect-ratio: 5 / 4; }
 }
 
-/* Homepage headline: identical styling/animation to the splash title. */
-.index-outreach h1.hero-anim {
-  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  perspective: 900px;
-}
-
-.hero-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.hero-letter {
-  display: inline-block;
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero-anim .hero-letter {
-  opacity: 0;
-  transform: translateY(0.55em) rotateX(-82deg);
-  transform-origin: 50% 100%;
-  filter: blur(10px);
-}
-
-.hero-anim.is-in .hero-letter {
-  animation:
-    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
-    splash-title-shine 2.4s ease 0.55s both;
-  animation-delay: calc(var(--i) * 55ms), 0.55s;
-}
-
-.hero-letter:nth-child(odd) {
-  --tilt: -3deg;
-  --lift: -0.03em;
-}
-
-.hero-letter:nth-child(even) {
-  --tilt: 2.5deg;
-  --lift: 0.02em;
-}
-
-.index-outreach-eyebrow {
-  color: #d8cfb8 !important;
-  letter-spacing: 0.32em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-anim .hero-letter {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    animation: none;
-  }
-}
-
-/* Four homepage scenes: cutting-edge gold type treatment.
-   Brighter, higher-contrast gold so it reads over storm footage. */
-.index-outreach h1.hero-anim,
-.index-scene-note h2.hero-anim {
-  font-family: "Pirata One", "adobe-caslon-pro", Baskerville, Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: #f0d27a;
-  text-shadow: 0 3px 0 #2a1d05, 0 7px 0 rgb(0 0 0 / 50%), 0 16px 38px rgb(0 0 0 / 85%);
-}
-
-.hero-letter {
-  background: linear-gradient(100deg, #a67c2e 0%, #e9c766 28%, #fff0b8 50%, #e9c766 72%, #a67c2e 100%);
-  -webkit-text-stroke: 1px rgb(42 29 5 / 45%);
-  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
-}
-
-/* Scene-note letters ride the existing scroll reveal (--scene-opacity),
-   rising and untilting as each scene arrives. */
-.index-scene-note h2.scene-anim .hero-letter {
-  opacity: var(--scene-opacity, 1);
-  transform:
-    translateY(calc((1 - var(--scene-opacity, 1)) * 0.45em))
-    rotate(calc(var(--tilt, 0deg) * var(--scene-opacity, 1)));
-  filter: blur(calc((1 - var(--scene-opacity, 1)) * 8px)) drop-shadow(0 2px 6px rgb(0 0 0 / 65%));
-  animation: splash-title-shine 2.8s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * 60ms);
-}
-
-/* Dark cinematic backplate so gold type pops over bright surf/sky. */
-.index-outreach-card,
-.index-scene-note {
-  border-radius: 24px;
-}
-
-.index-scene-note .index-scene-eyebrow,
-.index-outreach-eyebrow {
-  color: #e8dcc0 !important;
-  letter-spacing: 0.34em;
-  text-shadow: 0 2px 10px rgb(0 0 0 / 80%);
-}
-
-.index-scene-note p,
-.index-outreach-card > p {
-  color: #f3ead2;
-  text-shadow: 0 2px 12px rgb(0 0 0 / 85%);
-}
-
-/* Gold-rule accent under scene eyebrows. */
-.index-scene-eyebrow::after,
-.index-outreach-eyebrow::after {
-  content: "";
-  display: block;
-  width: 72px;
-  height: 3px;
-  margin-top: 0.55rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #a67c2e, #f0d27a, transparent);
-}
-
-/* Buttons: muted-gold outline, fills on hover. */
-.index-outreach-actions a {
-  border: 1px solid rgb(233 199 102 / 75%) !important;
-  color: #f0d27a !important;
-  background: rgb(2 8 14 / 45%) !important;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
-}
-
-.index-outreach-actions a:hover {
-  background: linear-gradient(100deg, #a67c2e, #e9c766) !important;
-  color: #1c1204 !important;
-  transform: translateY(-2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .index-scene-note h2.scene-anim .hero-letter {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    animation: none;
-  }
-}
-
-/* Clean gold type fix: solid gold (gradient-clipped letters render as
-   gold blocks on Android Chrome), no stroke, no backplate, gentle
-   continuous letter motion so the animation is always visible. */
-.splash-title-main .splash-letter,
-.hero-letter {
-  background: none;
-  -webkit-background-clip: initial;
-  background-clip: initial;
-  -webkit-text-fill-color: #e3b959;
-  color: #e3b959;
-  -webkit-text-stroke: 0;
-  filter: none;
-}
-
-.splash-title-main {
-  transform: none;
-  color: #e3b959;
-  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 80%);
-}
-
-.index-outreach-card,
-.index-scene-note {
-  background: none;
-}
-
-.index-outreach h1.hero-anim {
-  line-height: 1.05;
-  color: #e3b959;
-  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 85%);
-}
-
-.index-page .index-scene-note h2.hero-anim {
-  line-height: 1.05;
-  color: #e3b959;
-  text-shadow: 0 2px 0 #2a1d05, 0 10px 28px rgb(0 0 0 / 85%);
-}
-
-@keyframes hero-bob {
-  from {
-    transform: translateY(0) rotate(var(--tilt, 0deg));
-  }
-  to {
-    transform: translateY(-0.055em) rotate(calc(var(--tilt, 0deg) * -0.6));
-  }
-}
-
-.hero-anim.is-in .hero-letter,
-.index-scene-note h2.scene-anim .hero-letter {
-  opacity: 1;
-  filter: none;
-  animation:
-    splash-letter-in 0.85s cubic-bezier(0.16, 1.1, 0.3, 1) forwards,
-    hero-bob 2.6s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * 55ms), calc(900ms + var(--i) * 90ms);
-}
-
-.hero-letter:nth-child(odd),
-.splash-title-main .splash-letter:nth-child(odd) {
-  --tilt: -1.6deg;
-  --lift: -0.015em;
-}
-
-.hero-letter:nth-child(even),
-.splash-title-main .splash-letter:nth-child(even) {
-  --tilt: 1.4deg;
-  --lift: 0.01em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-anim.is-in .hero-letter,
-  .index-scene-note h2.scene-anim .hero-letter {
-    animation: none;
-  }
-}
-
-/* Scene notes: fully visible, no mask slicing the type. */
-.index-page .index-scene-note {
-  -webkit-mask-image: none;
-  mask-image: none;
-  bottom: clamp(7.5rem, 17vh, 11rem);
-}
-
 /* Site-wide text treatment matching the homepage/splash type. */
 body h1,
 body h2 {
@@ -2817,35 +2045,6 @@ main h1 {
   main h1 {
     animation: none;
   }
-}
-
-/* Captain scene heading: reset the legacy span treatment that shrank
-   the split letters to tiny letter-spaced text. */
-.index-page #captain-note-title {
-  font-family: "Pirata One", Georgia, serif;
-  font-weight: 400;
-  text-transform: none;
-  white-space: normal;
-  text-align: left;
-  color: #e3b959;
-}
-
-.index-page #captain-note-title span.hero-word,
-.index-page #captain-note-title span.hero-letter {
-  display: inline-block;
-  font-size: 1em;
-  font-weight: 400;
-  letter-spacing: normal;
-  line-height: inherit;
-  margin: 0;
-  color: #e3b959;
-}
-
-.index-page #captain-note-title span.hero-word::before,
-.index-page #captain-note-title span.hero-word::after,
-.index-page #captain-note-title span.hero-letter::before,
-.index-page #captain-note-title span.hero-letter::after {
-  content: none;
 }
 
 /* Subpage headings: win over page-specific heading rules. */
@@ -2893,184 +2092,134 @@ main button.voyage-cue,
   outline: none;
 }
 
-/* New logo lockup needs a touch more width for the GRAPHICS sub-line. */
-.header .portfolio-logo { width: min(100%, 300px, 43svh); }
-@media (max-width: 639px) {
-  .header .portfolio-logo { width: min(76vw, 245px, 40svh); }
+/* Keep the logo and navigation in their own layer above every shot. */
+body .header {
+  min-height: 0;
+  padding-top: max(.35rem, env(safe-area-inset-top));
+}
+body.index-page .header {
+  position: fixed;
+  inset: 0 0 auto;
+  background: linear-gradient(#02080cbd, transparent);
+}
+.header .brandCluster .portfolio-logo { width: min(100%, 14rem, 32svh); }
+.header .portfolio-logo img { width: 100%; height: auto; }
+.header .navBannerFrame .navBar a { font-size: clamp(.68rem, 1.2vw, .95rem); }
+@media (max-width: 750px) {
+  .header .navBannerFrame .nav-menu { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .header .navBannerFrame .navBar a { width: 100%; padding: .55rem .1rem; letter-spacing: .035em; }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .header .navBannerFrame .nav-menu { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 
-/* Homepage buttons match subpage pill style. */
-.index-page .index-outreach-actions a {
-  border: 1px solid rgb(127 196 201 / 55%) !important;
-  border-radius: 999px !important;
-  background: linear-gradient(155deg, rgb(225 248 255 / 20%), rgb(68 119 140 / 11%) 45%, rgb(8 25 37 / 42%)) !important;
-  color: #f1fbff !important;
-  padding: .8rem 1.6rem !important;
-  text-transform: none !important;
-  letter-spacing: normal !important;
-  font-weight: 600;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 5px 18px rgb(0 0 0 / 22%);
-  backdrop-filter: blur(12px) saturate(125%);
+/* The opening film lands on the same moving shot as the stage. */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  background: #04080c;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
 }
-.index-page .index-outreach-actions a:hover {
-  background: linear-gradient(100deg, #2e6f78, #7fc4c9) !important;
-  color: #04161a !important;
+@media (prefers-reduced-motion: reduce) { .splash-screen { display: none; } }
+.splash-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.splash-title {
+  position: absolute;
+  bottom: 12%;
+  text-align: center;
+  color: #f4d398;
+  font: 400 min(13vw, 15svh, 10rem)/1 "Pirata One", Georgia, serif;
+  text-shadow: 0 .04em .2em #000, 0 0 .6em #000;
+  opacity: 0;
+  transform: translateY(.12em);
+  transition: opacity .85s, transform 1.3s ease-out;
 }
+.splash-title.is-in { opacity: 1; transform: none; }
+.splash-title-slash {
+  display: block;
+  height: 1px;
+  margin: .12em auto .16em;
+  background: linear-gradient(90deg,transparent,#f3ce87,transparent);
+}
+.splash-title-sub { display: block; font: 600 .21em/1.3 system-ui; text-transform: uppercase; letter-spacing: .48em; padding-left: .48em; }
 
-/* ===== Unique text choreography per homepage scene ===== */
-/* Scene 1 CAPTAIN: letters slam in from alternating sides, settle like a wheel catching. */
-.index-scene-note[data-scene="1"].is-visible h2 .hero-letter {
-  animation: captain-slam .7s cubic-bezier(.16,1.4,.3,1) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
+.playing .voyage-stills, .playing .back-to-top { display: none; }
+.playing .voyage-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(0deg,#02070caa,transparent 48%), linear-gradient(70deg,#02070cd9,transparent 52%);
 }
-@keyframes captain-slam {
-  0% { opacity: 0; transform: translateY(-70px) rotate(-14deg) scale(1.6); filter: blur(6px); }
-  60% { opacity: 1; transform: translateY(6px) rotate(2deg) scale(.97); filter: blur(0); }
-  100% { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+.index-outreach, .index-scene-note {
+  position: absolute;
+  z-index: 4;
+  left: max(5vw, env(safe-area-inset-left));
+  bottom: max(9svh, 3.6rem);
+  text-align: left;
+  width: min(42vw, 39rem);
+  opacity: var(--opacity, 0);
+  transform: translateY(var(--offset, 0));
+  color: #f5ede0;
+  text-shadow: 0 2px 8px #000;
+  visibility: hidden;
 }
-.index-scene-note[data-scene="1"].is-leaving h2 {
-  transform: translateY(46px) rotate(-2.5deg); filter: blur(7px); transition: transform .5s ease, filter .5s ease;
+.index-outreach.is-visible, .index-scene-note.is-visible { visibility: visible; }
+.index-page .voyage-stage :is(h1,h2) {
+  font-size: clamp(2rem, min(5.4vw, 9svh), 6.5rem);
+  text-align: inherit;
+  line-height: .99;
+  text-wrap: balance;
+  margin: .16em 0 .2em;
+  animation: none;
 }
-/* Scene 2 ISLAND: tide reveal — letters rise in a wave, keep bobbing like swells. */
-.index-scene-note[data-scene="2"].is-visible h2 .hero-letter {
-  animation: tide-rise 1s cubic-bezier(.22,1,.36,1) both, tide-bob 3.2s ease-in-out 1s infinite;
-  animation-delay: calc(var(--i, 0) * 60ms), calc(1s + var(--i, 0) * 120ms);
+.index-page .voyage-stage p {
+  display: block;
+  animation: none;
+  font: 400 clamp(.9rem, 1.24vw, 1.24rem)/1.38 system-ui;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  background: none;
+  max-width: 100%;
+  text-align: inherit;
+  text-wrap: pretty;
 }
-@keyframes tide-rise {
-  0% { opacity: 0; transform: translateY(64px) scaleY(1.25); filter: blur(8px); }
-  100% { opacity: 1; transform: translateY(0) scaleY(1); filter: blur(0); }
+.index-page .voyage-stage :is(.index-outreach-eyebrow,.index-scene-eyebrow) {
+  font: 650 clamp(.68rem, .92vw, .92rem)/1.45 system-ui;
+  letter-spacing: .14em;
+  color: #b6e1df;
 }
-@keyframes tide-bob {
-  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
-  50% { transform: translateY(-7px) rotate(calc(var(--tilt, 0deg) * -1)); }
-}
-.index-scene-note[data-scene="2"].is-visible .index-scene-eyebrow {
-  animation: eyebrow-track 1.4s ease both;
-}
-.index-scene-note[data-scene="2"].is-leaving h2 {
-  transform: translateY(58px); filter: blur(9px); transition: transform .55s ease, filter .55s ease;
-}
-/* Scene 3 BEACON: lighthouse beam illuminates letters in sequence, then sweeps. */
-.index-scene-note[data-scene="3"].is-visible h2 .hero-letter {
-  animation: beacon-light 2.6s ease both;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
-@keyframes beacon-light {
-  0% { opacity: .08; filter: brightness(.35) blur(3px); text-shadow: none; }
-  35% { opacity: 1; filter: brightness(1.9); text-shadow: 0 0 34px rgb(255 214 120 / 95%), 0 3px 0 rgb(0 0 0 / 45%); }
-  100% { opacity: 1; filter: brightness(1); text-shadow: 0 0 18px rgb(227 185 89 / 35%), 0 3px 0 rgb(0 0 0 / 45%); }
-}
-.index-scene-note[data-scene="3"].is-visible .index-scene-eyebrow {
-  animation: eyebrow-track 1.8s ease both;
-}
-.index-scene-note[data-scene="3"].is-visible .scene-contact {
-  animation: beacon-cta .8s cubic-bezier(.16,1.3,.3,1) 1.5s both;
-}
-@keyframes beacon-cta {
-  0% { opacity: 0; transform: translateY(26px) scale(.92); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-.index-scene-note[data-scene="3"].is-leaving h2 {
-  filter: brightness(.3) blur(6px); transition: filter .5s ease;
-}
-@keyframes eyebrow-track {
-  0% { opacity: 0; letter-spacing: .05em; }
-  100% { opacity: 1; letter-spacing: .32em; }
-}
-/* Hero ship scene: eyebrow expands, buttons stagger up. */
-.index-outreach.is-visible .index-outreach-eyebrow { animation: eyebrow-track 1.6s ease both; }
-.index-outreach.is-visible .index-outreach-actions a { animation: beacon-cta .8s cubic-bezier(.16,1.3,.3,1) both; }
-.index-outreach.is-visible .index-outreach-actions a:nth-child(2) { animation-delay: .18s; }
-@media (prefers-reduced-motion: reduce) {
-  .index-scene-note h2 .hero-letter, .index-scene-note .index-scene-eyebrow,
-  .index-outreach .index-outreach-eyebrow, .index-outreach-actions a { animation: none !important; }
-}
-
-/* Prominence pass: hero + captain match island/lighthouse scale. */
-.index-outreach h1.hero-anim { font-size: clamp(3.1rem, 10vw, 6.4rem); max-width: 14ch; }
-.index-page .index-scene-note h2.hero-anim { font-size: clamp(3.4rem, 11vw, 6.6rem); max-width: 15ch; }
-.index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.9rem, 12.5vw, 7.4rem); max-width: 12ch; }
-.index-page .index-scene-note[data-scene="1"] { bottom: clamp(6rem, 13vh, 9rem); }
-@media (max-width: 640px) {
-  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: 14.5vw; max-width: 11ch; line-height: 1.02; }
-  .index-page .index-scene-note[data-scene="3"] .index-scene-eyebrow { font-size: .95rem; }
-  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: 15vw; }
-  .index-outreach h1.hero-anim { font-size: 13.5vw; }
-}
-
-/* Scene CTA matches pill buttons. */
-.index-scene-note .scene-contact {
+.index-outreach-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.index-outreach-actions, .scene-contact { margin-top: min(2.3svh, 1.35rem); }
+.index-page .voyage-stage :is(.scene-contact,.index-outreach-actions a) {
   display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid rgb(127 196 201 / 55%) !important;
-  border-radius: 999px !important;
-  background: linear-gradient(155deg, rgb(225 248 255 / 20%), rgb(68 119 140 / 11%) 45%, rgb(8 25 37 / 42%)) !important;
-  color: #f1fbff !important;
-  padding: .8rem 1.6rem !important;
-  font-weight: 600; text-decoration: none;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 5px 18px rgb(0 0 0 / 22%);
-  backdrop-filter: blur(12px) saturate(125%);
+  font: 600 clamp(.8rem,1.08vw,1rem)/1.2 system-ui;
+  text-decoration: none; padding: .85em 1.15em;
 }
+.index-page #voyage:not(.playing) .index-scene-notes { display: none; }
+.playing .voyage-cue { z-index: 5; }
+.playing .voyage-cue:focus-visible { outline: 2px solid #a4efff; }
+@media (max-aspect-ratio: 6/5) {
+  .playing .voyage-stage::after { background: linear-gradient(0deg,#02070cfa, #02070ca1 26%,transparent 55%); }
+  .index-outreach, .index-scene-note { text-align: center; width: 90vw; bottom: max(4.5rem, 8svh); }
+  .index-outreach-actions { justify-content: center; }
+  .index-page .voyage-stage :is(h1,h2) { font-size: min(10.5vw, 6.4svh, 5.25rem); }
+}
+@media (max-height: 560px), (max-width: 370px) {
 
-/* Tablet/landscape: scale type to height so nothing clips under header. */
-@media (orientation: landscape) and (max-height: 950px) {
-  .index-page .index-scene-note { bottom: 7vh; }
-  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2.4rem, 13.5vh, 5.2rem); max-width: 15ch; }
-  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 15vh, 5.8rem); }
-  .index-page .index-scene-note[data-scene="1"] { bottom: 6vh; }
-  .index-outreach h1.hero-anim { font-size: clamp(2.6rem, 13vh, 5.4rem); max-width: 15ch; }
-  .index-scene-eyebrow, .index-outreach-eyebrow { font-size: .82rem; }
-  .index-page .index-scene-note p { font-size: 1rem; }
-}
-@media (orientation: landscape) and (max-height: 600px) {
-  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2rem, 12vh, 3.6rem); }
-  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.3rem, 13.5vh, 4rem); }
-  .index-outreach h1.hero-anim { font-size: clamp(2.2rem, 12vh, 3.8rem); }
-  .index-page .index-scene-note { bottom: 5vh; }
-}
+  .index-page .voyage-stage p { font-size: .8rem; }
+  .index-page .voyage-stage :is(.index-outreach-eyebrow,.index-scene-eyebrow) { font-size: .62rem; }
+  .index-page .voyage-stage :is(.scene-contact,.index-outreach-actions a) { padding: .72em .8em; font-size: .74rem; }
 
-/* Composition pass: text blocks fit under header, balanced per scene. */
-.index-page .index-scene-note { max-height: calc(100svh - 170px); }
-@media (orientation: landscape) {
-  .index-page .index-scene-note { bottom: 4.5vh; max-width: min(64vw, 920px); }
-  .index-page .index-scene-note h2.hero-anim { line-height: 1.02; }
-  .index-scene-eyebrow, .index-outreach-eyebrow { margin-bottom: .45rem; }
-  .index-page .index-scene-note p { margin-top: .5rem; }
-  .index-page .index-scene-note .scene-contact { margin-top: .7rem; padding: .6rem 1.3rem !important; }
 }
-@media (orientation: landscape) and (max-height: 560px) {
-  .index-page .index-scene-note { bottom: 3.5vh; }
+@media (max-height: 560px) and (orientation: landscape) {
+  .playing .voyage-cue { right: .2rem; bottom: 0; padding-inline: .9rem; }
+  .index-outreach, .index-scene-note { width: 53vw; bottom: max(4svh,env(safe-area-inset-bottom)); }
+  .index-page .voyage-stage :is(h1,h2) { font-size: min(5.2vw, 9svh); }
 }
-
-/* Landscape headlines fill the frame. */
-@media (orientation: landscape) {
-  .index-outreach h1.hero-anim { font-size: clamp(3rem, 14.5vh, 6.2rem); max-width: 17ch; }
-  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2.8rem, 13.5vh, 5.8rem); max-width: 17ch; }
-  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.2rem, 15.5vh, 6.6rem); max-width: 15ch; }
-  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.5rem, 11.5vh, 5rem); max-width: 19ch; }
+@media (max-height: 355px), (max-height: 450px) and (max-width: 590px) {
+  .index-page .voyage-stage :is(.index-outreach-eyebrow,.index-scene-eyebrow) { display: none; }
 }
-@media (orientation: landscape) and (max-height: 560px) {
-  .index-outreach h1.hero-anim { font-size: clamp(2.6rem, 13vh, 4.6rem); }
-  .index-page .index-scene-note h2.hero-anim { font-size: clamp(2.4rem, 12vh, 4.2rem); }
-  .index-page .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem); }
-  .index-page .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem); }
-}
-
-/* Fix: legacy .playing caps were overriding landscape headline sizes. */
-@media (orientation: landscape) {
-  .index-page .playing .index-outreach h1.hero-anim { font-size: clamp(3rem, 14.5vh, 6.2rem) !important; max-width: 17ch; }
-  .index-page .playing .index-scene-note h2.hero-anim { font-size: clamp(2.8rem, 13.5vh, 5.8rem) !important; max-width: 17ch; }
-  .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(3.2rem, 15.5vh, 6.6rem) !important; }
-  .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.5rem, 11.5vh, 5rem) !important; max-width: 19ch; }
-  .index-page .playing .index-outreach, .index-page .playing .index-scene-note { max-width: min(72vw, 980px); }
-}
-@media (orientation: landscape) and (max-height: 560px) {
-  .index-page .playing .index-outreach h1.hero-anim { font-size: clamp(2.6rem, 13vh, 4.6rem) !important; }
-  .index-page .playing .index-scene-note h2.hero-anim { font-size: clamp(2.4rem, 12vh, 4.2rem) !important; }
-  .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem) !important; }
-  .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem) !important; }
-}
-/* The selected video cut determines the poster during rotation. */
-.splash-screen.is-ending { background-size: cover; background-repeat: no-repeat; background-color: #04101a; }
-.splash-screen.splash-desktop.is-ending { background-image: url("../img/splash-poster-desktop.jpg"); }
-.splash-screen.splash-tablet.is-ending { background-image: url("../img/splash-poster-tablet.jpg"); }
-.splash-screen.splash-mobile.is-ending { background-image: url("../img/splash-poster-mobile.jpg"); }

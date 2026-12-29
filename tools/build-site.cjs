@@ -53,7 +53,9 @@ function renderDirectory(directory) {
     if (entry.isDirectory()) renderDirectory(file);
     else if (entry.name === 'index.html') {
       const route = path.relative(output, file).split(path.sep).join('/');
-      fs.writeFileSync(file, renderPage(route));
+      const html = renderPage(route);
+      fs.writeFileSync(file, html);
+      if (process.argv.includes('--sync')) fs.writeFileSync(path.join(root, route), html);
     }
   }
 }
