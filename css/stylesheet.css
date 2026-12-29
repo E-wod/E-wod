@@ -519,7 +519,7 @@ body.index-page .header {
 
 /* The same fixed ocean sits behind Contact and Portfolio. */
 .storm-sea,
-.storm-sea canvas,
+.storm-sea video,
 .storm-sea::after {
   position: fixed;
   inset: 0;
@@ -529,7 +529,11 @@ body.index-page .header {
 }
 
 .storm-sea {
-  background: #08151e url("../img/voyage/open-sea.webp?v=surf55") center / cover;
+  background: #08151e url("../img/beacon-poster.webp?v=hyper3") center / cover;
+}
+
+.storm-sea video {
+  object-fit: cover;
 }
 
 .storm-sea::after {
@@ -2336,7 +2340,7 @@ html:has(.index-page #voyage.playing),
 .about-page .bkg > .obJects:has(.resume-pages) > .picFrame{width:100%;margin:0 auto;flex:none}
 .about-page .bkg > .obJects:has(.resume-pages) > .resume-download{display:flex;flex:none;width:100%;justify-content:center;align-items:center;margin:0 auto 1.5rem}
 
-/* Products: preserve the shared header and animated open-sea background. */
+/* Products: preserve the shared header and animated beacon-sea background. */
 body.products-page {
   display: flex;
   flex-direction: column;
