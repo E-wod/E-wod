@@ -339,16 +339,6 @@ body.index-page .header {
   cursor: pointer;
 }
 
-.splash-screen.is-ending {
-  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
-}
-
-@media (max-width: 1100px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-tablet.jpg");
-  }
-}
-
 /* Animated end title: pirate blackletter with a modern staggered reveal,
    gold-foil shine, expanding tracking, and a cutlass-slash rule in the
    logo's pink-to-cyan colors. Triggered by main.js (.is-in) as the ship
@@ -478,12 +468,6 @@ body.index-page .header {
   }
 }
 
-@media (max-width: 640px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-mobile.jpg");
-  }
-}
-
 /* Splash: fill the visible viewport at every aspect ratio, including rotation. */
 .splash-screen video {
   display: block;
@@ -529,7 +513,7 @@ body.index-page .header {
 }
 
 .storm-sea {
-  background: #08151e url("../img/beacon-poster.webp?v=hyper4") center / cover;
+  background: #08151e url("../img/beacon-poster.webp?v=hyper6") center / cover;
 }
 
 .storm-sea video {
@@ -1546,28 +1530,6 @@ html.alien-planet body {
   }
 }
 
-.index-page .voyage-stills > :nth-child(1) {
-  --still: url("../img/voyage/ship-storm.webp?v=stern60");
-}
-/* Separate reduced-motion frames keep the skull and beacon in view. */
-.index-page .voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=moon70");
-}
-.index-page .voyage-stills a:nth-child(4) {
-  --still: url("../img/beacon.webp?v=surf61");
-}
-@media (orientation: portrait) {
-  .index-page .voyage-stills > :nth-child(1) {
-    --still: url("../img/voyage/ship-storm-phone.webp?v=stern60");
-  }
-  .index-page .voyage-stills a:nth-child(3) {
-    --still: url("../img/island-phone.webp?v=moon70");
-  }
-  .index-page .voyage-stills a:nth-child(4) {
-    --still: url("../img/beacon-phone.webp?v=surf61");
-  }
-}
-
 @media (orientation: landscape) {
   .index-page .playing .index-scene-note[data-scene="2"] {
     bottom: 5svh;
@@ -1755,8 +1717,8 @@ body h1,body h2,body h3,body h4,body h5,body h6{font-family:"adobe-caslon-pro",B
 body h1{font-size:clamp(2.7rem,5vw,5.6rem)}body h2{font-size:clamp(1.8rem,3vw,3.3rem)}body h3{font-size:clamp(1.3rem,2vw,2.1rem)}
 .header .navBannerFrame .nav-menu{display:flex;flex-wrap:nowrap;gap:.55rem;justify-content:flex-end}
 .header .navBannerFrame .nav-menu>li,.header .navBannerFrame .navBar a{animation:none!important}
-.header .navBannerFrame .navBar a,.home-actions a,.portfolio-next a,.artist-intro a,.contact-links a,.index-outreach-actions a,.scene-contact,.portfolio-categories a,.voyage-stills a,.project-dialog button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);transition:background .22s,border-color .22s,box-shadow .22s;transform:none}
-.header .navBannerFrame .navBar a:hover,.home-actions a:hover,.portfolio-next a:hover,.artist-intro a:hover,.contact-links a:hover,.index-outreach-actions a:hover,.scene-contact:hover,.portfolio-categories a:hover,.voyage-stills a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65);transform:none}
+.header .navBannerFrame .navBar a,.home-actions a,.portfolio-next a,.artist-intro a,.contact-links a,.index-outreach-actions a,.scene-contact,.portfolio-categories a,.project-dialog button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);transition:background .22s,border-color .22s,box-shadow .22s;transform:none}
+.header .navBannerFrame .navBar a:hover,.home-actions a:hover,.portfolio-next a:hover,.artist-intro a:hover,.contact-links a:hover,.index-outreach-actions a:hover,.scene-contact:hover,.portfolio-categories a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65);transform:none}
 .header .navBannerFrame .navBar a[aria-current="page"]{border-color:rgba(175,238,247,.75);background:linear-gradient(155deg,rgba(172,235,247,.27),rgba(13,62,82,.32))}
 .header .navBannerFrame .navBar a:focus-visible,.portfolio-categories a:focus-visible{outline:2px solid #9ee8f3;outline-offset:3px}
 .portfolio-categories{scroll-margin-top:170px}.portfolio-categories a{min-height:105px;padding:1.2rem;border-radius:24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.35rem}.portfolio-categories a strong{font-size:clamp(1.35rem,2vw,1.9rem)}
@@ -1898,43 +1860,6 @@ body.index-page {
 .voyage-cue,
 .voyage-view {
   display: none;
-}
-.voyage-stills > * {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  padding-bottom: 12vh;
-  color: white;
-  font:
-    bold clamp(1rem, 5vw, 2rem) Georgia,
-    serif;
-  text-shadow: 0 2px 6px #000;
-  background: linear-gradient(transparent 60%, #02080dc9), var(--still) center / cover;
-}
-.voyage-stills > :nth-child(1) {
-  --still: url("../img/black-tide.jpg");
-}
-.voyage-stills a:nth-child(2) {
-  --still: url("../img/captain.webp?v=helm71");
-  background-position: 50% 17%;
-}
-@media (max-width: 699px), (max-height: 480px) and (pointer: coarse) {
-  .voyage-stills a:nth-child(2) {
-    --still: url("../img/captain-wide.webp?v=helm71");
-    background-position: 50% 36%;
-  }
-}
-.voyage-stills a:nth-child(3) {
-  --still: url("../img/island.webp?v=moon70");
-}
-.voyage-stills a:nth-child(4) {
-  --still: url("../img/beacon.webp");
 }
 #voyage.playing {
   height: 100vh;
@@ -2097,9 +2022,6 @@ html:has(.index-page #voyage.playing),
   animation: none;
 }
 .index-page:not(:has(#voyage.playing)) .index-scene-note {
-  display: none;
-}
-.playing .voyage-stills {
   display: none;
 }
 .index-page .index-outreach.is-visible,
@@ -3069,8 +2991,3 @@ main button.voyage-cue,
   .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem) !important; }
   .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem) !important; }
 }
-/* The selected video cut determines the poster during rotation. */
-.splash-screen.is-ending { background-size: cover; background-repeat: no-repeat; background-color: #04101a; }
-.splash-screen.splash-desktop.is-ending { background-image: url("../img/splash-poster-desktop.jpg"); }
-.splash-screen.splash-tablet.is-ending { background-image: url("../img/splash-poster-tablet.jpg"); }
-.splash-screen.splash-mobile.is-ending { background-image: url("../img/splash-poster-mobile.jpg"); }

@@ -324,7 +324,7 @@
     const variant = splashVariant();
     splash.classList.add("splash-" + variant);
     video.poster = assetURL(`img/splash-first-${variant}.jpg`);
-    video.src = assetURL(`video/splash-${variant}.mp4?v=splash28`);
+    video.src = assetURL(`video/splash-${variant}.mp4?v=splash29`);
     let currentVariant = variant;
     addEventListener("resize", () => {
       if (!splash.isConnected) return;
@@ -333,7 +333,7 @@
       currentVariant = next;
       splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
       const t = video.currentTime;
-      video.src = assetURL(`video/splash-${next}.mp4?v=splash28`);
+      video.src = assetURL(`video/splash-${next}.mp4?v=splash29`);
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
     });
 
@@ -372,6 +372,21 @@
 
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
+      // Preload the hero (first voyage) clip in the same cut the voyage
+      // will pick, so it sits buffered on its first frame — the exact
+      // frame this splash ends on — before the fade begins. The splash
+      // is an extension of the homepage: no still can appear between.
+      const hero = document.querySelector("#voyage .voyage-view");
+      if (hero && !hero.getAttribute("src")) {
+        const heroRatio = innerWidth / Math.max(1, innerHeight);
+        const heroCut = heroRatio >= 1.25 ? "Wide" : heroRatio <= 0.78 ? "Phone" : "Tablet";
+        const heroSrc = hero.dataset["src" + heroCut];
+        if (heroSrc) {
+          hero.preload = "auto";
+          hero.src = heroSrc;
+          hero.load();
+        }
+      }
       // The animated "Blackbeard Graphics" title lands as the ship settles,
       // then the splash crossfades into the homepage a little sooner,
       // over the held final ship frame.
@@ -740,7 +755,7 @@
 
     // The homepage scenes always play their videos: there is no still-image
     // fallback mode. Reduced-motion and load errors never drop the voyage
-    // back to the stills layout.
+    // back to a fallback layout.
     function updateMode() {
       voyage.classList.toggle("playing", true);
       if (document.hidden) {
@@ -836,8 +851,8 @@
     video.loop = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.poster = assetURL("img/beacon-poster.webp?v=hyper4");
-    video.src = assetURL("video/beacon-bg.mp4?v=hyper4");
+    video.poster = assetURL("img/beacon-poster.webp?v=hyper6");
+    video.src = assetURL("video/beacon-bg.mp4?v=hyper6");
 
     function update() {
       if (reduced.matches) {
