@@ -839,8 +839,8 @@
     video.loop = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.poster = assetURL("img/beacon-poster.webp?v=hyper3");
-    video.src = assetURL("video/beacon-bg.mp4?v=hyper3");
+    video.poster = assetURL("img/beacon-poster.webp?v=hyper4");
+    video.src = assetURL("video/beacon-bg.mp4?v=hyper4");
 
     function update() {
       if (reduced.matches) {
