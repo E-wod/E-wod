@@ -1938,7 +1938,9 @@ html:has(.index-page #voyage.playing),
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #04080c url("../img/black-tide.jpg") 50% 51% / cover;
+  /* No still behind the hero: the stage stays dark until the scene video
+     itself paints, so a still can never show through the splash handoff. */
+  background: #04080c;
 }
 .playing .voyage-view {
   object-fit: cover;

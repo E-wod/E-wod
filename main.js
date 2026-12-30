@@ -352,26 +352,53 @@
 
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      // The animated "Blackbeard Graphics" title lands as the ship settles,
-      // then the splash crossfades into the homepage a little sooner,
-      // over the held final ship frame.
+      // The animated "Blackbeard Graphics" title lands as the ship settles.
+      // The splash cuts hold their final frame for the rest of the runtime
+      // (the picture freezes at 79% of the runtime, measured), so the
+      // crossfade into the homepage is scheduled to finish before that hold
+      // begins — and it starts only once the hero ship video underneath is
+      // loaded and playing, so the fade reveals live motion, never a still.
       const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
       const titleDelay = Math.max(600, durationMs * 0.58);
-      const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
+      const fadeDuration = 1200;
+      const fadeEarliest = titleDelay + 1200;
+      const fadeLatest = Math.max(fadeEarliest, durationMs * 0.79 - fadeDuration);
       setTimeout(() => {
         if (splash.isConnected) title.classList.add("is-in");
       }, titleDelay);
-      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        delay: fadeDelay,
-        duration: 1200,
-        fill: "forwards",
-      });
-      fade.startTime = document.timeline.currentTime;
-      setTimeout(() => {
-        if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
-      }, fadeDelay);
-      clearTimeout(timeout);
-      timeout = setTimeout(dismiss, fadeDelay + 1400);
+
+      const hero = document.querySelector("#voyage .voyage-view");
+      const heroLive = () =>
+        Boolean(
+          hero &&
+            hero.classList.contains("is-visible") &&
+            !hero.paused &&
+            hero.readyState >= 2,
+        );
+
+      // The watch runs on the splash video's own clock, so a buffering
+      // stall pauses the schedule instead of desyncing it from the picture.
+      const fadeWatch = setInterval(() => {
+        if (!splash.isConnected) {
+          clearInterval(fadeWatch);
+          return;
+        }
+        const elapsed = video.currentTime * 1000;
+        if (elapsed >= fadeLatest || (elapsed >= fadeEarliest && heroLive()))
+          startFade();
+      }, 100);
+
+      function startFade() {
+        if (!splash.isConnected) return;
+        clearInterval(fadeWatch);
+        splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: fadeDuration,
+          fill: "forwards",
+        });
+        document.dispatchEvent(new Event("splashreveal"));
+        clearTimeout(timeout);
+        timeout = setTimeout(dismiss, fadeDuration + 200);
+      }
     }, { once: true });
 
     video.play().catch(dismiss);
