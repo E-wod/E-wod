@@ -1,0 +1,43 @@
+name: Deploy site to GitHub Pages
+
+# The custom domain is served by GitHub Pages, which does not run the
+# Netlify build. Build the site the same way Netlify does (tools/build-site.cjs
+# renders the {{include}}/{{version}} templates into dist/) and publish the
+# rendered output so production pages ship with their header and assets
+# resolved instead of raw template placeholders.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the site into dist/
+        run: node tools/build-site.cjs
+      - name: Upload the rendered site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
