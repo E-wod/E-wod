@@ -295,6 +295,12 @@
       return;
     }
 
+    // Keep keyboard focus out of the covered page until the overlay is gone.
+    const covered = document.querySelectorAll(".header, #voyage");
+    covered.forEach(element => { element.inert = true; });
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+
     // Responsive cut: portrait phones, tablets, then desktop. Each variant
     // is framed for its screen and ends on the pirate-ship homepage
     // background, so the splash crossfades seamlessly into the page. No
@@ -314,14 +320,21 @@
       currentVariant = next;
       const t = video.currentTime;
       video.src = assetURL(`video/splash-${next}.mp4?v=splash27`);
-      video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
-    });
+      video.addEventListener("loadedmetadata", () => {
+        if (next !== currentVariant) return;
+        video.currentTime = t;
+        playSplash();
+      }, { ...options, once: true });
+    }, options);
 
+    let fadeWatch;
     let timeout = setTimeout(dismiss, 25000);
     function dismiss() {
       if (!splash.isConnected) return;
       clearTimeout(timeout);
-      reduced.removeEventListener("change", dismiss);
+      clearInterval(fadeWatch);
+      listeners.abort();
+      covered.forEach(element => { element.inert = false; });
       video.pause();
       splash.remove();
       document.dispatchEvent(new Event("splashcomplete"));
@@ -329,10 +342,10 @@
 
     // Touching the screen does not cancel the splash; only Escape
     // dismisses it early.
-    reduced.addEventListener("change", dismiss);
+    reduced.addEventListener("change", dismiss, options);
     addEventListener("keydown", (event) => {
       if (event.key === "Escape") dismiss();
-    });
+    }, options);
     video.addEventListener("error", dismiss);
     video.addEventListener("ended", dismiss);
 
@@ -352,23 +365,20 @@
 
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
-      // The animated "Blackbeard Graphics" title lands as the ship settles.
-      // The splash cuts hold their final frame for the rest of the runtime
-      // (the picture freezes at 79% of the runtime, measured), so the
-      // crossfade into the homepage is scheduled to finish before that hold
-      // begins — and it starts only once the hero ship video underneath is
-      // loaded and playing, so the fade reveals live motion, never a still.
+      // Wait for the ship and logo on slower connections. Leave enough
+      // time to fade before the video ends if an asset never arrives.
       const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
       const titleDelay = Math.max(600, durationMs * 0.58);
       const fadeDuration = 1200;
       const fadeEarliest = titleDelay + 1200;
-      const fadeLatest = Math.max(fadeEarliest, durationMs * 0.79 - fadeDuration);
+      const fadeLatest = Math.max(fadeEarliest, durationMs - fadeDuration - 200);
       setTimeout(() => {
         if (splash.isConnected) title.classList.add("is-in");
       }, titleDelay);
 
       const hero = document.querySelector("#voyage .voyage-view");
-      const heroLive = () =>
+      const logo = document.querySelector(".portfolio-logo img");
+      const pageReady = () =>
         Boolean(
           hero &&
             hero.classList.contains("is-visible") &&
@@ -378,30 +388,34 @@
 
       // The watch runs on the splash video's own clock, so a buffering
       // stall pauses the schedule instead of desyncing it from the picture.
-      const fadeWatch = setInterval(() => {
-        if (!splash.isConnected) {
-          clearInterval(fadeWatch);
-          return;
-        }
+      fadeWatch = setInterval(() => {
         const elapsed = video.currentTime * 1000;
-        if (elapsed >= fadeLatest || (elapsed >= fadeEarliest && heroLive()))
+        if (elapsed >= fadeLatest || (elapsed >= fadeEarliest && pageReady()))
           startFade();
       }, 100);
 
       function startFade() {
         if (!splash.isConnected) return;
         clearInterval(fadeWatch);
-        splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+        splash.classList.add("is-revealing");
+        const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: fadeDuration,
           fill: "forwards",
         });
         document.dispatchEvent(new Event("splashreveal"));
         clearTimeout(timeout);
-        timeout = setTimeout(dismiss, fadeDuration + 200);
+        fade.finished.then(dismiss, dismiss);
+        timeout = setTimeout(dismiss, fadeDuration + 500);
       }
     }, { once: true });
 
-    video.play().catch(dismiss);
+    function playSplash() {
+      const source = video.src;
+      video.play().catch(() => {
+        if (video.src === source) dismiss();
+      });
+    }
+    playSplash();
   }
 
   // Clicking the homepage button/logo always replays the splash, which
@@ -425,7 +439,7 @@
     if (!heading) return;
     function animateWords(element, scene) {
       const words = element.textContent.trim().split(/\s+/);
-      if (scene) element.setAttribute("aria-label", words.join(" "));
+      element.setAttribute("aria-label", words.join(" "));
       element.textContent = "";
       element.classList.add("hero-anim");
       if (scene) element.classList.add("scene-anim");
@@ -433,7 +447,7 @@
       words.forEach((word, wordIndex) => {
         const wordSpan = document.createElement("span");
         wordSpan.className = "hero-word";
-        if (scene) wordSpan.setAttribute("aria-hidden", "true");
+        wordSpan.setAttribute("aria-hidden", "true");
         [...word].forEach((char) => {
           const letter = document.createElement("span");
           letter.className = "hero-letter";
@@ -447,14 +461,9 @@
     }
     document.querySelectorAll(".index-scene-note h2").forEach((note) => animateWords(note, true));
     animateWords(heading, false);
-    const reveal = () => heading.classList.add("is-in");
-    if (document.querySelector(".splash-screen")) {
-      document.addEventListener("splashreveal", reveal, { once: true });
-      document.addEventListener("splashcomplete", reveal, { once: true });
-      setTimeout(reveal, 14000);
-    } else {
-      requestAnimationFrame(reveal);
-    }
+    // Finish the letter animation behind the splash so the whole headline
+    // is readable on the first uncovered frame.
+    heading.classList.add("is-in");
   })();
 
   function initGalleryPreview() {

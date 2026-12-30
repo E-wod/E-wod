@@ -30,7 +30,7 @@ body {
   width: 100%;
   min-height: 100%;
   background: #000;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body.index-page {
@@ -98,23 +98,6 @@ li {
   }
 }
 
-@keyframes menuAnim {
-  0% {
-    transform: translateY(-200px) scale(1);
-    opacity: 0;
-  }
-  90% {
-    transform: translateY(10px) scale(1);
-  }
-  92% {
-    transform: translateY(8px) scale(1.175);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-
 @keyframes pAnim {
   from {
     opacity: 0;
@@ -130,7 +113,7 @@ li {
   width: 100%;
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 1100;
   display: grid;
   align-items: center;
   overflow: visible;
@@ -262,7 +245,6 @@ body.index-page .header {
   letter-spacing: 0.01em;
   font-family: Lobster, "Kristen ITC", Script;
   line-height: 1.05;
-  opacity: 0;
   overflow: hidden;
   border-radius: var(--radius-md);
   border: 1px solid rgba(3,153,158,0.3);
@@ -275,8 +257,6 @@ body.index-page .header {
     0 0 12px #000;
   backdrop-filter: blur(0);
   -webkit-backdrop-filter: blur(0);
-  animation: menuAnim 2.5s ease forwards;
-  animation-delay: calc(0.085s * var(--i));
   transition:
     color 0.35s ease,
     background 0.35s ease,
@@ -331,12 +311,17 @@ body.index-page .header {
 .splash-screen {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1200;
   display: grid;
   place-items: center;
   height: 100dvh;
   background: radial-gradient(120% 90% at 50% 42%, #0a2233 0%, #04101a 55%, #02070c 100%);
-  cursor: pointer;
+  cursor: default;
+}
+
+/* Keep the page inaccessible until the splash starts to dissolve. */
+.splash-screen:not(.is-revealing) ~ .header[inert] {
+  visibility: hidden;
 }
 
 /* Animated end title: pirate blackletter with a modern staggered reveal,
@@ -946,7 +931,7 @@ p {
   body.index-page {
     height: auto;
     min-height: 100svh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
   }
 
@@ -966,7 +951,6 @@ p {
     background: rgba(0,0,0,0.82);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-bottom: 1px solid rgba(255,255,255,0.12);
   }
 
   .brandCluster {
@@ -1404,27 +1388,9 @@ p {
 /* Homepage */
 body.index-page {
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   color: #f4f7fb;
   font-family: system-ui, sans-serif;
-}
-.header .nav-menu .nav-item:nth-child(1) a {
-  --i: 1;
-}
-.header .nav-menu .nav-item:nth-child(2) a {
-  --i: 2;
-}
-.header .nav-menu .nav-item:nth-child(3) a {
-  --i: 3;
-}
-.header .nav-menu .nav-item:nth-child(4) a {
-  --i: 4;
-}
-.header .nav-menu .nav-item:nth-child(5) a {
-  --i: 5;
-}
-.header .nav-menu .nav-item:nth-child(6) a {
-  --i: 6;
 }
 @media (prefers-reduced-motion: reduce) {
   .splash-screen {
@@ -1570,6 +1536,7 @@ html.alien-planet body {
   min-height: var(--site-header-height);
   gap: clamp(.5rem, 2vw, 2rem);
   padding: .35rem clamp(.75rem, 4vw, 3.5rem);
+  padding-top: max(.35rem, env(safe-area-inset-top));
   background: linear-gradient(#02070cea, #02070c91 72%, transparent);
 }
 .header .brandCluster { justify-content: flex-start; height: auto; }
@@ -1738,7 +1705,6 @@ body{font-family:"proxima-nova","Avenir Next","Segoe UI",sans-serif}
 body h1,body h2,body h3,body h4,body h5,body h6{font-family:"adobe-caslon-pro",Baskerville,Georgia,serif;font-weight:600;letter-spacing:-.03em;line-height:1.12;text-wrap:balance}
 body h1{font-size:clamp(2.7rem,5vw,5.6rem)}body h2{font-size:clamp(1.8rem,3vw,3.3rem)}body h3{font-size:clamp(1.3rem,2vw,2.1rem)}
 .header .navBannerFrame .nav-menu{display:flex;flex-wrap:nowrap;gap:.55rem;justify-content:flex-end}
-.header .navBannerFrame .nav-menu>li,.header .navBannerFrame .navBar a{animation:none!important}
 .header .navBannerFrame .navBar a,.home-actions a,.portfolio-next a,.artist-intro a,.contact-links a,.index-outreach-actions a,.scene-contact,.portfolio-categories a,.voyage-stills a,.project-dialog button{border:1px solid rgba(220,246,255,.35);border-radius:999px;background:linear-gradient(155deg,rgba(225,248,255,.2),rgba(68,119,140,.11) 45%,rgba(8,25,37,.42));color:#f1fbff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.22);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);transition:background .22s,border-color .22s,box-shadow .22s;transform:none}
 .header .navBannerFrame .navBar a:hover,.home-actions a:hover,.portfolio-next a:hover,.artist-intro a:hover,.contact-links a:hover,.index-outreach-actions a:hover,.scene-contact:hover,.portfolio-categories a:hover,.voyage-stills a:hover{background:linear-gradient(150deg,rgba(230,250,255,.28),rgba(22,83,104,.32));border-color:rgba(220,250,255,.65);transform:none}
 .header .navBannerFrame .navBar a[aria-current="page"]{border-color:rgba(175,238,247,.75);background:linear-gradient(155deg,rgba(172,235,247,.27),rgba(13,62,82,.32))}
@@ -1788,7 +1754,6 @@ body.contact-page {
 
 .contact-page .header {
   border: 0;
-  position: relative;
   background: linear-gradient(#02060ac9, #02060a55 65%, transparent);
 }
 
@@ -1871,10 +1836,6 @@ body.index-page {
   min-height: 100svh;
   overflow-y: auto;
   background: #04080c;
-}
-.portfolio-page .header,
-.index-page .header {
-  position: relative;
 }
 #voyage {
   background: radial-gradient(ellipse, #152228, #020306);
@@ -2098,15 +2059,8 @@ html:has(.index-page #voyage.playing),
 .index-page:not(:has(#voyage.playing)) .index-outreach-card {
   transform: none;
 }
-.portfolio-page:has(#voyage.playing) .header,
-.index-page:has(#voyage.playing) .header {
-  position: absolute;
-  inset: 0 0 auto;
+body.index-page .header {
   background: linear-gradient(#02060ac9, #02060a55 78%, transparent);
-}
-.index-page:has(#voyage.playing) .header {
-  position: fixed;
-  z-index: 50;
 }
 /* Keep the middle clear for the captain's eyes and the lighthouse beam. */
 @media (min-width: 640px), (min-width: 480px) and (orientation: landscape) {
@@ -2335,7 +2289,6 @@ body.products-page {
   background: #061017;
 }
 .products-page .header {
-  position: relative;
   flex-shrink: 0;
   border: 0;
   background: linear-gradient(#02060ac9, #02060a55 65%, transparent);
@@ -2478,13 +2431,24 @@ body.products-page {
   .product-card-image:hover img { transform: none; }
 }
 
-/* Four primary links: an even grid beside the logo on smaller screens. */
+/* Reserve the full label width at intermediate tablet and landscape sizes. */
+@media (min-width: 560px) and (max-width: 960px) {
+  .header .navBannerFrame .navBar a {
+    padding-inline: .25rem;
+    font-size: clamp(.69rem, 1.6vw, .875rem);
+    letter-spacing: .04em;
+  }
+}
+@media (min-width: 560px) and (max-height: 500px) {
+  .header .navBannerFrame .nav-menu { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
 @media (max-width: 700px) {
   .header .navBannerFrame .nav-menu {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 660px) and (min-height: 501px), (max-width: 559px) {
   .header .navBannerFrame .nav-menu {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2878,9 +2842,9 @@ main button.voyage-cue,
 }
 
 /* New logo lockup needs a touch more width for the GRAPHICS sub-line. */
-.header .portfolio-logo { width: min(100%, 300px, 43svh); }
+.header .portfolio-logo { width: min(100%, 250px, 34svh); }
 @media (max-width: 639px) {
-  .header .portfolio-logo { width: min(76vw, 245px, 40svh); }
+  .header .portfolio-logo { width: min(100%, 180px, 34svh); }
 }
 
 /* Homepage buttons match subpage pill style. */
