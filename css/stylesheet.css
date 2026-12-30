@@ -324,10 +324,9 @@ body.index-page .header {
   opacity: 1;
 }
 
-/* Homepage intro: responsive splash animation. The poster still behind
-   the video is the animation's final frame (pirate ship in rough seas),
-   matched per screen size, so the splash lands seamlessly on the
-   homepage background at every aspect ratio. */
+/* Homepage intro: responsive splash animation. Each cut ends on the
+   pirate-ship homepage hero, which plays underneath the splash, so the
+   splash fades straight into the live homepage at every aspect ratio. */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -337,16 +336,6 @@ body.index-page .header {
   height: 100dvh;
   background: radial-gradient(120% 90% at 50% 42%, #0a2233 0%, #04101a 55%, #02070c 100%);
   cursor: pointer;
-}
-
-.splash-screen.is-ending {
-  background: #04080c url("../img/splash-poster-desktop.jpg") center / cover;
-}
-
-@media (max-width: 1100px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-tablet.jpg");
-  }
 }
 
 /* Animated end title: pirate blackletter with a modern staggered reveal,
@@ -475,12 +464,6 @@ body.index-page .header {
   to {
     opacity: 1;
     transform: scaleX(1) rotate(-2deg);
-  }
-}
-
-@media (max-width: 640px) {
-  .splash-screen.is-ending {
-    background-image: url("../img/splash-poster-mobile.jpg");
   }
 }
 
@@ -3069,8 +3052,3 @@ main button.voyage-cue,
   .index-page .playing .index-scene-note[data-scene="1"] h2.hero-anim { font-size: clamp(2.8rem, 14vh, 4.8rem) !important; }
   .index-page .playing .index-scene-note[data-scene="3"] h2.hero-anim { font-size: clamp(2.2rem, 10.5vh, 3.8rem) !important; }
 }
-/* The selected video cut determines the poster during rotation. */
-.splash-screen.is-ending { background-size: cover; background-repeat: no-repeat; background-color: #04101a; }
-.splash-screen.splash-desktop.is-ending { background-image: url("../img/splash-poster-desktop.jpg"); }
-.splash-screen.splash-tablet.is-ending { background-image: url("../img/splash-poster-tablet.jpg"); }
-.splash-screen.splash-mobile.is-ending { background-image: url("../img/splash-poster-mobile.jpg"); }

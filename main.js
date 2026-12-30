@@ -314,16 +314,15 @@
     }
 
     // Responsive cut: portrait phones, tablets, then desktop. Each variant
-    // is framed for its screen and ends on the pirate-ship homepage
-    // background, with a matching poster still behind it, so the splash
-    // crossfades seamlessly into the page.
+    // is framed for its screen and ends on the pirate-ship homepage hero,
+    // which is already playing underneath, so the splash can fade straight
+    // into the live page with no still frame in between.
     function splashVariant() {
       const ratio = innerWidth / Math.max(1, innerHeight);
       return ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
     }
     const variant = splashVariant();
     splash.classList.add("splash-" + variant);
-    video.poster = assetURL(`img/splash-first-${variant}.jpg`);
     video.src = assetURL(`video/splash-${variant}.mp4?v=splash27`);
     let currentVariant = variant;
     addEventListener("resize", () => {
@@ -347,6 +346,22 @@
       document.dispatchEvent(new Event("splashcomplete"));
     }
 
+    // The exit is always a fade: the splash layer dissolves over the
+    // homepage hero, which has been playing underneath since page load,
+    // and the splash is removed only once it has fully faded out.
+    let fading = false;
+    function fadeOut() {
+      if (fading || !splash.isConnected) return;
+      fading = true;
+      document.dispatchEvent(new Event("splashreveal"));
+      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 1200,
+        fill: "forwards",
+      });
+      fade.onfinish = () => dismiss();
+      setTimeout(dismiss, 1600);
+    }
+
     // Touching the screen does not cancel the splash; only Escape
     // dismisses it early.
     reduced.addEventListener("change", dismiss);
@@ -354,7 +369,7 @@
       if (event.key === "Escape") dismiss();
     });
     video.addEventListener("error", dismiss);
-    video.addEventListener("ended", dismiss);
+    video.addEventListener("ended", fadeOut);
 
     // Split the title into letters for the staggered end-title animation.
     const title = splash.querySelector(".splash-title");
@@ -373,25 +388,16 @@
     video.addEventListener("playing", () => {
       if (!splash.isConnected) return;
       // The animated "Blackbeard Graphics" title lands as the ship settles,
-      // then the splash crossfades into the homepage a little sooner,
-      // over the held final ship frame.
+      // then the splash fades out over the live homepage hero.
       const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 18000;
       const titleDelay = Math.max(600, durationMs * 0.58);
       const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
       setTimeout(() => {
-        if (splash.isConnected) { title.classList.add("is-in"); splash.classList.add("is-ending"); }
+        if (splash.isConnected) title.classList.add("is-in");
       }, titleDelay);
-      const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
-        delay: fadeDelay,
-        duration: 1200,
-        fill: "forwards",
-      });
-      fade.startTime = document.timeline.currentTime;
-      setTimeout(() => {
-        if (splash.isConnected) document.dispatchEvent(new Event("splashreveal"));
-      }, fadeDelay);
+      setTimeout(fadeOut, fadeDelay);
       clearTimeout(timeout);
-      timeout = setTimeout(dismiss, fadeDelay + 1400);
+      timeout = setTimeout(dismiss, fadeDelay + 2000);
     }, { once: true });
 
     video.play().catch(dismiss);
