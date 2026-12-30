@@ -10,24 +10,6 @@
   if (document.querySelector(".storm-sea")) initStormSea();
 
   document.addEventListener("DOMContentLoaded", () => {
-    // Keep the original file available when a resized image cannot be served.
-    const responsiveImages = 'img[srcset*="/.netlify/images?"]';
-    document.addEventListener(
-      "error",
-      (event) => {
-        if (
-          event.target instanceof HTMLImageElement &&
-          event.target.matches(responsiveImages)
-        ) {
-          event.target.removeAttribute("srcset");
-        }
-      },
-      true,
-    );
-    document.querySelectorAll(responsiveImages).forEach((image) => {
-      if (image.complete && !image.naturalWidth)
-        image.removeAttribute("srcset");
-    });
     applyImageReady();
     setupPortfolio();
     function startPageMotion() {
