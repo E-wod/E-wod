@@ -1,5 +1,5 @@
 # Gmail apparel invoice delivery
-The owner-hosted Google Apps Script uses only `MailApp` to send actual binary attachments to the fixed destination `mrericsouza@gmail.com`. It does not read Gmail, create customer accounts, collect payment, or configure Netlify.
+The owner-hosted Google Apps Script uses only `MailApp` to send actual binary attachments to the fixed destination `mrericsouza@gmail.com`. It does not read Gmail, create customer accounts, collect payment, or configure site hosting.
 
 ## Owner deployment and maintenance
 1. Sign into the receiving Google account at https://script.google.com/ and create a new project named Blackbeard Graphics Invoice Mailer.
@@ -22,4 +22,4 @@ Official documentation: https://developers.google.com/apps-script/guides/web ; h
 
 
 ## Carbon fiber kit quote requests
-Deployment version 4 adds a backward-compatible `kind: "kit"` branch to the existing endpoint. The four independently selected component styles and vehicle are validated against the storefront options. The browser composites the front and rear mockups on the aligned vehicle atlas and sends two JPEG attachments. The server attaches a separate design specification, formats an escaped, readable quote email, and supplies the existing fixed recipient and customer Reply-To. Pricing is on request, not a charge; a stored configuration link is reconstructed from validated selections. Existing apparel clients that omit `kind` and all existing rate and duplicate safeguards remain supported. Health now reports `emailFormat: 3` and `kitQuotes: true`. No new permission or Netlify setup is needed.
+Deployment version 4 adds a backward-compatible `kind: "kit"` branch to the existing endpoint. The four independently selected component styles and vehicle are validated against the storefront options. The browser composites the front and rear mockups on the aligned vehicle atlas and sends two JPEG attachments. The server attaches a separate design specification, formats an escaped, readable quote email, and supplies the existing fixed recipient and customer Reply-To. Pricing is on request, not a charge; a stored configuration link is reconstructed from validated selections. Existing apparel clients that omit `kind` and all existing rate and duplicate safeguards remain supported. Health now reports `emailFormat: 3` and `kitQuotes: true`. No new permission or hosting setup is needed.

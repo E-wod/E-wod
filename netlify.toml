@@ -1,4 +1,0 @@
-# Stage only the public website; keep development files in the repository.
-[build]
-  command = "node tools/build-site.cjs"
-  publish = "dist"
