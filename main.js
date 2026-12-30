@@ -315,15 +315,14 @@
 
     // Responsive cut: portrait phones, tablets, then desktop. Each variant
     // is framed for its screen and ends on the pirate-ship homepage
-    // background, with a matching poster still behind it, so the splash
-    // crossfades seamlessly into the page.
+    // background, so the splash crossfades seamlessly into the page. No
+    // poster still is used: the splash video plays through the fade and
+    // hands off directly to the live hero video underneath.
     function splashVariant() {
       const ratio = innerWidth / Math.max(1, innerHeight);
       return ratio >= 1.25 ? "desktop" : ratio <= 0.78 ? "mobile" : "tablet";
     }
     const variant = splashVariant();
-    splash.classList.add("splash-" + variant);
-    video.poster = assetURL(`img/splash-first-${variant}.jpg`);
     video.src = assetURL(`video/splash-${variant}.mp4?v=splash27`);
     let currentVariant = variant;
     addEventListener("resize", () => {
@@ -331,7 +330,6 @@
       const next = splashVariant();
       if (next === currentVariant) return;
       currentVariant = next;
-      splash.className = splash.className.replace(/splash-(desktop|tablet|mobile)/, "splash-" + next);
       const t = video.currentTime;
       video.src = assetURL(`video/splash-${next}.mp4?v=splash27`);
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; video.play().catch(() => {}); }, { once: true });
@@ -379,7 +377,7 @@
       const titleDelay = Math.max(600, durationMs * 0.58);
       const fadeDelay = Math.max(titleDelay + 1500, durationMs * 0.87);
       setTimeout(() => {
-        if (splash.isConnected) { title.classList.add("is-in"); splash.classList.add("is-ending"); }
+        if (splash.isConnected) title.classList.add("is-in");
       }, titleDelay);
       const fade = splash.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: fadeDelay,
