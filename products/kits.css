@@ -58,4 +58,4 @@
 .kit-honeypot { position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none; }
 #kit-response,#kit-render-status { overflow-wrap:anywhere; }
 .kit-dialog .apparel-invoice-preview canvas { background:#272727; }
-@media(min-width:851px) and (min-height:740px) { .kit-preview { position:sticky;top:1rem; } }
+@media(min-width:851px) and (min-height:740px) { .kit-preview { position:sticky;top:calc(var(--site-header-height) + 1rem); } }
