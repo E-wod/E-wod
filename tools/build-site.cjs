@@ -19,7 +19,6 @@ const publicPaths = [
   "products",
   "video",
   "AlienPlanet.html",
-  "CNAME",
   "favicon.ico",
   "apple-touch-icon.png",
   "index.html",
